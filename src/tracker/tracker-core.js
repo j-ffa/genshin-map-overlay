@@ -24,6 +24,10 @@
     // Farbverteilung so weit weg vom letzten Kartenbild → Karte zu, sofort loslassen (0 = aus).
     // Aufnahmen: Ziehen/Zoomen ≤ 0,28, Karte schließen 0,56–0,76
     sceneCut: 0.4,
+    // So viele Prüfungen hintereinander müssen eine andere Ebene sehen, bevor die Ebene wechselt
+    layerChecks: 2,
+    // (img, now) → Ergebnis wie Matcher.locate oder null: letzter Versuch, wenn die Suche nichts fand (Stockwerke)
+    hint: null,
   };
 
   // Grobe Farbverteilung (4×4×4 Fächer), jedes 8. Pixel
@@ -68,6 +72,10 @@
 
     reset() {
       this.prior = null;
+      // Ebene der Karte (0 = Oberfläche), layerHits: Prüfungen hintereinander, die eine andere Ebene sehen
+      this.layer = 0;
+      this.layerHits = 0;
+      this.layerHitsOf = null;
       this.recovery = null;
       this.hist = null;
       this.lostFrames = 0;
@@ -104,10 +112,19 @@
         if (!res || !res.ok) res = this.matcher.locate(data, width, height, this.prior);
         // Nachführen gescheitert (z. B. schneller Zoom) → gleich im selben Bild neu suchen
         if (!res.ok && this.prior) res = this.matcher.locate(data, width, height, null);
+        // Nichts auf Oberfläche/Zusatzkarten: Stockwerke nahe der letzten Position versuchen
+        if (!res.ok && this.o.hint) {
+          const hinted = this.o.hint(img, now);
+          if (hinted && hinted.ok) res = hinted;
+        }
         if (res.ok) this.anchor(img, res, now);
       }
       if (res.ok) {
         this.recovery = null;
+        // Treffer aus der Suche bringen die Ebene mit (Stimmen der Inlier), Nachführen behält sie
+        if (res.layer === undefined) res.layer = this.layer;
+        else this.layer = res.layer;
+        this.layerHits = 0;
         this.prior = res;
         this.hist = hist;
         this.lostFrames = 0;
@@ -144,9 +161,10 @@
     follow(img, now) {
       let res = this.flow.track(img.data, img.width, img.height);
       if (!res.ok) return res;
+      res.layer = this.layer;
       if (this.correction) {
         // Prüfung aus dem Worker: Fehler von damals auf das jetzige Bild übertragen
-        res = { ...res, ...compose(res, this.correction), mode: 'check' };
+        res = { ...res, ...compose(res, this.correction), mode: 'check', layer: this.layer };
         this.anchor(img, res, now);
         return res;
       }
@@ -158,6 +176,10 @@
     checkNow(img, res, now) {
       this.lastCheck = now;
       const orb = this.matcher.locate(img.data, img.width, img.height, res);
+      if (orb.ok) {
+        this.checkLayer(orb);
+        res.layer = this.layer;
+      }
       if (!orb.ok || MatcherCore.fitDistance(res, orb, img.width, img.height) <= this.o.driftPx) {
         this.driftHits = 0;
         return res;
@@ -165,6 +187,23 @@
       if (++this.driftHits < 2) return res;
       this.anchor(img, orb, now);
       return orb;
+    }
+
+    // Prüfung sieht eine andere Ebene (z. B. Stockwerk statt Oberfläche) → erst nach zwei gleichen Prüfungen wechseln,
+    // das Bild bleibt dasselbe (Karten teilen Kartenpixel), nur die Marker ändern sich
+    checkLayer(orb) {
+      if (orb.layer === undefined || orb.layer === this.layer) {
+        this.layerHits = 0;
+        this.layerHitsOf = null;
+        return;
+      }
+      this.layerHits = this.layerHitsOf === orb.layer ? this.layerHits + 1 : 1;
+      this.layerHitsOf = orb.layer;
+      if (this.layerHits < this.o.layerChecks) return;
+      this.layer = orb.layer;
+      if (this.prior) this.prior = { ...this.prior, layer: this.layer };
+      this.layerHits = 0;
+      this.layerHitsOf = null;
     }
 
     // Worker prüft das Bild, der Fluss läuft weiter
@@ -186,6 +225,7 @@
       if (!p || p.id !== id) return;
       this.pending = null;
       if (!orb || !orb.ok || !this.prior) return;
+      this.checkLayer(orb);
       if (MatcherCore.fitDistance(p.then, orb, p.width, p.height) <= this.o.driftPx) {
         this.driftHits = 0;
         return;

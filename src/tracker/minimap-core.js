@@ -48,10 +48,16 @@
   // - zoomCheckEvery: so oft (Schritte) auch die anderen Zoomstufen prüfen, zoomCheckBelow: bei schwächerer Korrelation immer
   // - zoomSwitchCorr/zoomSwitchMargin: Wechsel nur bei so guter Korrelation und so viel Vorsprung
   // - waitRender: auf neues Kachelbild warten statt im Hintergrund (Messbank)
+  // Ebenen (Oberfläche, Stockwerke): wird die aktuelle Ebene probeAfterMs lang schlecht erkannt, prüft der Tracker alle
+  // probeEveryMs die anderen Ebenen an derselben Stelle (Unterwasser, Verlies, Stockwerk) und wechselt bei
+  // layerSwitchCorr mit layerSwitchMargin Vorsprung, wenn es zweimal hintereinander dieselbe Ebene ist
   const DEFAULTS = {
     tplRadius: 86, arrowRadius: 18, search: 24, margin: 160, minCorr: 0.5, lostMs: 3000, maxJump: 40,
     zoomCheckEvery: 8, zoomCheckBelow: 0.8, zoomSwitchCorr: 0.75, zoomSwitchMargin: 0.08,
     holdMs: 350, reacquireMs: 600, motionMaxAgeMs: 900, waitRender: false,
+    probeAfterMs: 200, probeEveryMs: 150, probeSearch: 16, layerSwitchCorr: 0.65, layerSwitchMargin: 0.15,
+    // layers: Layers.create-Ergebnis (null = nur eine Ebene), log: (text) → Meldung bei Ebenenwechsel
+    layers: null, log: null,
   };
 
   const MOTION_RADIUS = 8;
@@ -72,11 +78,18 @@
   }
 
   class MinimapTracker {
-    // render(cx, cy, scale, size) → Promise<{ data (RGBA), width, height }>: Kachelbild size×size um Kartenpunkt cx/cy
+    // render(layer, cx, cy, scale, size) → Promise<{ data (RGBA), width, height }>: Kachelbild size×size um Kartenpunkt cx/cy
+    // der Ebene layer (Index, 0 = Oberfläche)
     constructor(cv, render, options) {
       this.cv = cv;
       this.render = render;
       this.o = { ...DEFAULTS, ...(options || {}) };
+      this.layers = this.o.layers;
+      this.layer = 0;
+      this.probeSince = null;
+      this.lastProbe = -Infinity;
+      this.layerVote = null;
+      this.frameCorr = NaN;
       const R = this.o.tplRadius;
       this.mask = new cv.Mat(2 * R, 2 * R, cv.CV_8U, new cv.Scalar(0));
       cv.circle(this.mask, new cv.Point(R, R), R - 3, new cv.Scalar(255), -1);
@@ -101,8 +114,9 @@
       return !!this.pos;
     }
 
-    start(x, y, now, arrival = false) {
+    start(x, y, now, arrival = false, layer = 0) {
       this.clearMotion();
+      this.setLayer(layer);
       this.pos = { x, y };
       this.lastGood = now;
       this.recovering = false;
@@ -117,6 +131,25 @@
       this.clearMotion();
       this.pos = null;
       this.recovering = false;
+      this.probeSince = null;
+      this.layerVote = null;
+    }
+
+    // Ebene wechseln: Kachelbilder anderer Ebenen werden nicht mehr gebraucht
+    setLayer(layer) {
+      if (layer !== this.layer) this.dropRegions(layer);
+      this.layer = layer;
+      this.probeSince = null;
+      this.layerVote = null;
+    }
+
+    dropRegions(keepLayer) {
+      for (const [key, region] of this.regions) {
+        if (region.layer !== keepLayer) {
+          region.mat.delete();
+          this.regions.delete(key);
+        }
+      }
     }
 
     clearMotion() {
@@ -153,29 +186,31 @@
     // Kachelbild (Grau, float) je Zoomstufe um p, groß genug für Vergleichskreis + Suche + Vorrat.
     // Neu rendern läuft im Hintergrund (erstes Laden der Kacheln dauert bis ~1 s), solange gilt das alte.
     // wait: auf das Rendern warten (Messbank, für wiederholbare Ergebnisse)
-    async ensureRegion(p, s, wait) {
-      const r = this.regions.get(s);
+    async ensureRegion(p, s, wait, layer = this.layer) {
+      const id = `${layer}|${s}`;
+      const r = this.regions.get(id);
       const keep = this.o.margin - this.o.search;
       if (r && Math.abs(p.x - r.x) * s < keep && Math.abs(p.y - r.y) * s < keep) return;
-      if (!this.rendering.has(s)) {
+      if (!this.rendering.has(id)) {
         const size = 2 * (this.o.tplRadius + this.o.margin);
         const at = { x: p.x, y: p.y };
-        this.rendering.set(s, this.render(at.x, at.y, s, size).then((img) => {
+        this.rendering.set(id, this.render(layer, at.x, at.y, s, size).then((img) => {
           const cv = this.cv;
           const f = mapSignal(cv, img.data, img.width, img.height);
-          const old = this.regions.get(s);
+          const old = this.regions.get(id);
           if (old) old.mat.delete();
-          this.regions.set(s, { x: at.x, y: at.y, size, mat: f });
-        }).finally(() => { this.rendering.delete(s); }));
+          // Ebene inzwischen gewechselt (Probe, Anker): das Bild gehört niemandem mehr
+          this.regions.set(id, { x: at.x, y: at.y, size, mat: f, layer });
+        }).finally(() => { this.rendering.delete(id); }));
       }
-      if (wait) await this.rendering.get(s);
+      if (wait) await this.rendering.get(id);
     }
 
     // Vergleich bei Zoomstufe s um die letzte Position → { corr, x, y } oder null (Kachelbild fehlt/zu klein)
-    match(tpl, s, S, pos = this.pos) {
+    match(tpl, s, S, pos = this.pos, layer = this.layer) {
       const cv = this.cv;
       const R = this.o.tplRadius;
-      const reg = this.regions.get(s);
+      const reg = this.regions.get(`${layer}|${s}`);
       if (!reg) return null;
       const half = reg.size / 2;
       const px = half + (pos.x - reg.x) * s;
@@ -228,10 +263,77 @@
       const tpl = signal.roi(new cv.Rect(GEOMETRY.cx - R, GEOMETRY.cy - R, 2 * R, 2 * R));
       signal.delete();
       try {
-        return this.locate(tpl, scales, S, now);
+        this.frameCorr = NaN;
+        const result = this.locate(tpl, scales, S, now);
+        return await this.probeLayers(tpl, result, now) || result;
       } finally {
         tpl.delete();
       }
+    }
+
+    // Ebenen, die an der Stelle der Figur in Frage kommen (nur Oberfläche und Stockwerke teilen Kartenpixel)
+    layerCandidates() {
+      const L = this.layers;
+      if (!L || !this.pos || L.layers[this.layer].frame !== 0) return [];
+      const list = [0, ...L.floorsNear(this.pos.x, this.pos.y, 0)];
+      return list.filter((l, i) => l !== this.layer && list.indexOf(l) === i).slice(0, 8);
+    }
+
+    // Passt die aktuelle Ebene schlecht (Figur taucht, geht in ein Verlies), die anderen Ebenen an derselben Stelle prüfen.
+    // → neues Ergebnis bei Wechsel, sonst null
+    async probeLayers(tpl, result, now) {
+      const weak = !(this.frameCorr >= this.o.minCorr);
+      if (!weak || !this.pos) {
+        this.probeSince = null;
+        this.layerVote = null;
+        return null;
+      }
+      this.probeSince ??= now;
+      if (now - this.probeSince < this.o.probeAfterMs || now - this.lastProbe < this.o.probeEveryMs) return null;
+      const candidates = this.layerCandidates();
+      if (!candidates.length) return null;
+      this.lastProbe = now;
+      const scales = this.scale ? [this.scale] : GEOMETRY.scales;
+      let best = null;
+      for (const layer of candidates) {
+        for (const s of scales) {
+          await this.ensureRegion(this.pos, s, true, layer);
+          const m = this.match(tpl, s, this.o.probeSearch, this.pos, layer);
+          if (m && Number.isFinite(m.corr) && (!best || m.corr > best.corr)) best = { ...m, s, layer };
+        }
+      }
+      const gain = best ? best.corr - (this.frameCorr > 0 ? this.frameCorr : 0) : 0;
+      const clear = !!best && best.corr >= this.o.layerSwitchCorr && gain >= this.o.layerSwitchMargin;
+      this.layerVote = clear ? (this.layerVote && this.layerVote.layer === best.layer
+        ? { layer: best.layer, n: this.layerVote.n + 1 } : { layer: best.layer, n: 1 }) : null;
+      const switching = clear && this.layerVote.n >= 2;
+      // Kachelbilder der geprüften Ebenen wieder freigeben (die gewählte behalten)
+      for (const layer of candidates) {
+        if (switching && layer === best.layer) continue;
+        for (const s of scales) {
+          const id = `${layer}|${s}`;
+          const region = this.regions.get(id);
+          if (region) {
+            region.mat.delete();
+            this.regions.delete(id);
+          }
+        }
+      }
+      if (!switching) return null;
+      if (this.o.log) this.o.log(`minimap: layer ${this.layers.layers[this.layer].key} → ${this.layers.layers[best.layer].key} corr=${best.corr.toFixed(2)} (was ${Number.isFinite(this.frameCorr) ? this.frameCorr.toFixed(2) : 'none'})`);
+      this.setLayer(best.layer);
+      this.pos = { x: best.x, y: best.y };
+      this.scale = best.s;
+      this.lastCorr = best.corr;
+      this.lastGood = now;
+      this.recovering = false;
+      this.fresh = false;
+      this.needsConfirmation = false;
+      this.confirmSince = null;
+      this.confirmPosition = null;
+      this.arrival = false;
+      this.rememberMotion(tpl, now);
+      return { ok: true, x: best.x, y: best.y, scale: best.s, corr: best.corr, layer: this.layer };
     }
 
     locate(tpl, scales, S, now) {
@@ -248,6 +350,7 @@
         if (!best || m.corr > best.corr) best = { ...m, s };
       }
       if (!best) return this.useMotion(tpl, now, motion, NaN);
+      this.frameCorr = best.corr;
       // Zoom nur wechseln, wenn die andere Stufe deutlich besser passt, und das zweimal hintereinander
       // (sonst springt die Figur bei unscharfer Minimap, z. B. 768p, auf einen Zufallstreffer)
       if (this.scale && !this.fresh && best.s !== this.scale) {
@@ -289,14 +392,14 @@
       this.recovering = false;
       this.fresh = false;
       this.rememberMotion(tpl, now);
-      return { ok: true, x: best.x, y: best.y, scale: best.s, corr: best.corr };
+      return { ok: true, x: best.x, y: best.y, scale: best.s, corr: best.corr, layer: this.layer };
     }
 
     useMotion(tpl, now, motion, corr) {
       if (!motion || now - this.lastGood > this.o.motionMaxAgeMs) return this.unsure(now, corr);
       this.pos = motion;
       this.rememberMotion(tpl, now);
-      return { ok: true, ...motion, scale: this.scale, corr };
+      return { ok: true, ...motion, scale: this.scale, corr, layer: this.layer };
     }
 
     unsure(now, corr) {
@@ -305,7 +408,7 @@
       // Keep the confirmed pose briefly through weak frames. The loading-screen
       // detector stops the tracker immediately when the old pose is invalid.
       if (!this.needsConfirmation && sinceMatch <= this.o.holdMs) {
-        return { ok: true, x: this.pos.x, y: this.pos.y, scale: this.scale, corr };
+        return { ok: true, x: this.pos.x, y: this.pos.y, scale: this.scale, corr, layer: this.layer };
       }
       // Nach einem Menü ist die letzte Position weiterhin ein brauchbarer Suchanker.
       this.recovering = sinceMatch > this.o.lostMs;

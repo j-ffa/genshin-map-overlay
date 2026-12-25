@@ -1,6 +1,6 @@
 // Overlay: Marker auf der Ingame-Karte + Panel.
 // Maus nur über Marker/Panel abfangen, sonst geht alles ans Spiel (ziehen, zoomen, Wegpunkte).
-/* global I18n, Media, Hud */
+/* global I18n, Media, Hud, Layers */
 const api = window.overlayApi;
 const $ = (id) => document.getElementById(id);
 
@@ -22,6 +22,11 @@ let trackerStatus = { phase: 'starting', message: '', progress: 0 };
 let target = null;
 let velocity = null;
 let view = null;
+// Ebene der erkannten großen Karte (0 = Oberfläche); Marker anderer Ebenen werden nicht gezeichnet
+let mapLayer = 0;
+let layerShowFor = -1;
+let layerShow = null;
+let layerShowData = null;
 // Spielfigur auf der Minimap (Kartenpixel), vom Tracker; null = keine Minimap-Marker
 let minimap = null;
 // angebotener Marker in der Nähe (Index in data.markers) und kurz die Bestätigung nach dem Markieren
@@ -271,6 +276,16 @@ function tick(now) {
   if (animating) requestDraw();
 }
 
+// Je Marker-Ebene: auf der angezeigten Ebene zeigen? (Layers.visible), nur neu berechnet, wenn sich Ebene oder Daten ändern
+function layerFilter(layer) {
+  if (layerShowFor !== layer || layerShowData !== data || !layerShow) {
+    layerShowFor = layer;
+    layerShowData = data;
+    layerShow = Uint8Array.from(data.layers, (_, marker) => (Layers.visible(data.layers, layer, marker) ? 1 : 0));
+  }
+  return layerShow;
+}
+
 function draw() {
   const W = innerWidth;
   const H = innerHeight;
@@ -293,7 +308,8 @@ function draw() {
   // keine Marker über den Knöpfen der Ingame-Karte (verdecken sie, fangen Klicks ab)
   const hud = Hud.rects(W, H);
   const underHud = (x, y) => hud.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
-  const { x: mx, y: my, id: ids } = data.markers;
+  const { x: mx, y: my, id: ids, layer: layerOf } = data.markers;
+  const showLayer = layerFilter(mapLayer);
   const ax = view.sx * W;
   const bx = view.ox * W;
   const ay = view.sy * H;
@@ -308,6 +324,7 @@ function draw() {
     const icon = iconBitmap(data.types[t].key);
     for (let k = 0; k < list.length && drawnCount < MAX_DRAWN; k++) {
       const i = list[k];
+      if (!showLayer[layerOf[i]]) continue;
       const x = ax * mx[i] + bx;
       const y = ay * my[i] + by;
       if (x < -half || y < 0 || x > W + half || y > H + size) continue;
@@ -376,7 +393,8 @@ function drawMinimap() {
   const reach = (r + size) / s;
   // „in der Nähe“: Kartenpixel (z13) zwischen Spielfigur und Marker, einstellbar (nearbyRadius)
   const near = settings.nearbyRadius || 7;
-  const { x: mx, y: my, id: ids } = data.markers;
+  const { x: mx, y: my, id: ids, layer: layerOf } = data.markers;
+  const showLayer = layerFilter(minimap.layer || 0);
   let closest = -1;
   let closestD = Infinity;
   ctx.save();
@@ -388,6 +406,7 @@ function drawMinimap() {
     if (!list) continue;
     const icon = iconBitmap(data.types[t].key);
     for (const i of list) {
+      if (!showLayer[layerOf[i]]) continue;
       const dx = mx[i] - minimap.x;
       const dy = my[i] - minimap.y;
       if (Math.abs(dx) > reach || Math.abs(dy) > reach) continue;
@@ -1243,6 +1262,7 @@ api.on('tracker:status', (next) => {
 
 api.on('view', (next) => {
   lastViewAt = performance.now();
+  mapLayer = next.locked ? next.layer || 0 : 0;
   const wasLocked = !!target;
   if (next.locked) {
     const now = performance.now();
