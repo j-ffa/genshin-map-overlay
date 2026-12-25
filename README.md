@@ -18,6 +18,9 @@ Deutsche Anleitung: [README.de.md](README.de.md)
 - Click a marker for the community's top-voted photo of the spot, plus a video where there is one.
 - Right-click marks a marker as found. Hide found ones with one key and see your progress per type.
 - Profiles: a separate list of found markers for each account, with automatic backups.
+- Other layers and maps: underwater and underground floors (for example Fontaine's depths, dungeons,
+  mountains) and the special maps Enkanomiya, The Chasm: Underground Mines, the Sea of Bygone Eras,
+  Ancient Sacred Mountain, Temple of Space and Frost Moon.
 - 690+ marker types in categories, with search.
 - Hotkeys that work in game, English and German, scales with your resolution up to 4K.
 
@@ -101,6 +104,20 @@ Found markers are saved only on your PC (`%APPDATA%\Genshin Map Overlay\found.js
   as found. The key is only taken while the prompt shows.
 - Tested at 16:9 resolutions in fullscreen or borderless. In window mode or at other aspect ratios
   (16:10, 21:9) the minimap markers may not show yet; the map markers work everywhere.
+
+### Layers and special maps
+
+- The overlay recognises which map the game shows. On a special map it shows that map's markers, on an
+  underwater or underground floor it shows the markers of that floor, and on the surface everything
+  stays as before.
+- Floors are found near where you were last: open the map (**M**) while still on the surface, or let
+  the minimap lock on, then dive or go underground. The overlay keeps your position and switches to
+  the floor by itself, on the big map and on the minimap. It switches back when you come up.
+- The first start downloads the extra map tiles and floor images and builds their recognition data once
+  (a few minutes, then cached next to the other map data).
+- Limits: very small floors and maps with little detail (Frost Moon, small caves) may not be
+  recognised. If a layer is missed, `overlay.log` has lines starting with `layers:` that say what the
+  overlay saw. Please post them in the Discord with a screenshot.
 
 ## Is it safe for my account?
 

@@ -1,7 +1,7 @@
 // Unsichtbares Tracker-Fenster: Aufnahme + Bildvergleich, Ergebnis an den Hauptprozess.
 // Ablauf (Fluss, Verankern, Drift) in tracker-core.js, Drift-Prüfung im Worker (check-worker.js),
 // Spielfigur auf der Minimap (Weltansicht) in minimap-core.js.
-/* global MatcherCore, ReferenceBuilder, TrackerCore, MinimapCore, TeleportCore, Hud */
+/* global MatcherCore, ReferenceBuilder, TrackerCore, MinimapCore, TeleportCore, Hud, Layers */
 const api = window.trackerApi;
 const CAPTURE_WIDTH = 1280;
 const FLOW_FPS = 30;
@@ -19,9 +19,21 @@ const TELEPORT_TARGET_MAX_AGE_MS = 1200;
 const TELEPORT_ARRIVAL_MS = 5000;
 const TELEPORT_SCAN_INTERVAL_MS = 80;
 const TELEPORT_EXIT_CONFIRM_MS = 250;
+// Zusatzebenen: Kachelstufen der Zusatzkarten und der Stockwerk-Bilder in der Referenz
+const MAP_LEVELS = [10, 11, 12, 13];
+const FLOOR_LEVELS = [11, 12, 13, 14];
+// Ohne Treffer auf Oberfläche/Zusatzkarten: Stockwerke nahe der letzten Position suchen, höchstens so oft
+const FLOOR_SEARCH_INTERVAL_MS = 1000;
+const FLOOR_SEARCH_MAX_AGE_MS = 120000;
+const FLOOR_SEARCH_RADIUS = 400;
+// Minimap-Ecke als Anteil des Bildes (420×330 bei 1920×1080): zeigt das Stockwerk auch ohne offene Karte → nicht als Karte werten
+const MINIMAP_AREA = [0, 0, 0.23, 0.32];
 
 let cv = null;
 let settings = null;
+// Ebenen (Layers.create): Oberfläche, Zusatzkarten, Stockwerke
+let registry = null;
+let lastKnown = null;
 let matcher = null;
 let core = null;
 let checker = null;
@@ -90,10 +102,10 @@ const tileCanvas = new OffscreenCanvas(256, 256);
 const tileCtx = tileCanvas.getContext('2d', { willReadFrequently: true });
 const tileCache = new Map();
 
-async function tileRgba(z, x, y) {
-  const key = `${z}/${x}/${y}`;
+async function tileRgba(z, x, y, layerKey = null) {
+  const key = `${layerKey || ''}/${z}/${x}/${y}`;
   if (tileCache.has(key)) return tileCache.get(key);
-  const bytes = await api.tile(z, x, y);
+  const bytes = await api.tile(z, x, y, layerKey);
   let rgba = null;
   if (bytes && bytes.length) {
     const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }));
@@ -111,10 +123,10 @@ async function tileRgba(z, x, y) {
 
 const tileBitmaps = new Map();
 
-function tileBitmap(z, x, y) {
-  const key = `${z}/${x}/${y}`;
+function tileBitmap(z, x, y, layerKey = null) {
+  const key = `${layerKey || ''}/${z}/${x}/${y}`;
   if (tileBitmaps.has(key)) return tileBitmaps.get(key);
-  const loading = api.tile(z, x, y)
+  const loading = api.tile(z, x, y, layerKey)
     .then((bytes) => (bytes && bytes.length ? createImageBitmap(new Blob([bytes], { type: 'image/jpeg' })) : null))
     .catch(() => null);
   tileBitmaps.set(key, loading);
@@ -126,22 +138,51 @@ function tileBitmap(z, x, y) {
   return loading;
 }
 
-// size×size um Kartenpunkt cx/cy, scale = Bildpixel je Kartenpixel (z13); Kachelstufe passend zum Maßstab
-async function renderRegion(cx, cy, scale, size) {
-  const z = Math.min(15, Math.max(11, 13 + Math.ceil(Math.log2(scale) - 0.25)));
+// Stockwerk-Bilder für die Minimap, nach Ebenen-Index (Bild als Bitmap, nur einmal laden)
+const floorBitmaps = new Map();
+
+function floorBitmap(index) {
+  if (floorBitmaps.has(index)) return floorBitmaps.get(index);
+  const loading = api.floorImage(index)
+    .then((bytes) => (bytes && bytes.length ? createImageBitmap(new Blob([bytes], { type: 'image/png' })) : null))
+    .catch(() => null);
+  floorBitmaps.set(index, loading);
+  if (floorBitmaps.size > 12) {
+    const [oldKey, old] = floorBitmaps.entries().next().value;
+    floorBitmaps.delete(oldKey);
+    old.then((bmp) => bmp && bmp.close());
+  }
+  return loading;
+}
+
+// size×size um Kartenpunkt cx/cy der Ebene `layer` (Index), scale = Bildpixel je Kartenpixel (z13);
+// Kachelstufe passend zum Maßstab, bei Zusatzkarten höchstens deren feinste Stufe, Stockwerk: das Bild selbst
+async function renderRegion(layer, cx, cy, scale, size) {
+  const def = registry ? registry.layers[layer] : null;
   const canvas = new OffscreenCanvas(size, size);
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   ctx.imageSmoothingQuality = 'high';
   ctx.fillStyle = '#000';
   ctx.fillRect(0, 0, size, size);
-  const tilePx = 256 * 2 ** (13 - z);
   const x0 = cx - size / (2 * scale);
   const y0 = cy - size / (2 * scale);
+  if (def && def.kind === 'floor') {
+    const bmp = await floorBitmap(layer);
+    if (bmp) {
+      const r = def.rect;
+      ctx.drawImage(bmp, (r.x - x0) * scale, (r.y - y0) * scale, r.w * scale, r.h * scale);
+    }
+    return ctx.getImageData(0, 0, size, size);
+  }
+  const map = def && def.kind === 'map' ? def.map : null;
+  const layerKey = map ? def.key : null;
+  const z = Math.min(map ? map.maxZoom : 15, Math.max(11, 13 + Math.ceil(Math.log2(scale) - 0.25)));
+  const tilePx = 256 * 2 ** (13 - z);
   const half = 2 ** (z - 1);
   const jobs = [];
   for (let ty = Math.floor(y0 / tilePx); ty <= Math.floor((y0 + size / scale) / tilePx); ty++) {
     for (let tx = Math.floor(x0 / tilePx); tx <= Math.floor((x0 + size / scale) / tilePx); tx++) {
-      jobs.push(tileBitmap(z, tx - half, half - ty - 1).then((bmp) => {
+      jobs.push(tileBitmap(z, tx - half, half - ty - 1, layerKey).then((bmp) => {
         if (bmp) ctx.drawImage(bmp, (tx * tilePx - x0) * scale, (ty * tilePx - y0) * scale, tilePx * scale, tilePx * scale);
       }));
     }
@@ -152,6 +193,65 @@ async function renderRegion(cx, cy, scale, size) {
 
 function referenceKey() {
   return `refdb-v1-${settings.tileset.version}-${settings.levels.join('_')}`;
+}
+
+// Referenz der Zusatzebenen (Zusatzkarten + Stockwerke); ändert sich mit layers.json und den Stufen
+function layersReferenceKey() {
+  const text = JSON.stringify(settings.layers);
+  let hash = 0;
+  for (let i = 0; i < text.length; i++) hash = (Math.imul(hash, 31) + text.charCodeAt(i)) >>> 0;
+  return `refdb-layers-v2-${hash.toString(16)}-${MAP_LEVELS.join('_')}-${FLOOR_LEVELS.join('_')}`;
+}
+
+function decodeImage(bytes) {
+  return createImageBitmap(new Blob([bytes], { type: 'image/png' })).then((bitmap) => {
+    const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(bitmap, 0, 0);
+    bitmap.close();
+    return ctx.getImageData(0, 0, canvas.width, canvas.height);
+  });
+}
+
+// Merkmale der Zusatzkarten und aller Stockwerk-Bilder, einmal gebaut und gespeichert.
+// Scheitert etwas (offline …), läuft die Oberfläche trotzdem → null
+async function prepareLayerReference(force, options) {
+  const key = layersReferenceKey();
+  try {
+    const cached = force ? null : await api.loadReference(key);
+    if (cached && cached.length) return MatcherCore.deserializeReference(cached).ref;
+    status('download', 'status.downloadStart');
+    await api.prefetchLayers(MAP_LEVELS);
+    const blocks = [];
+    const maps = registry.layers.filter((l) => l.kind === 'map');
+    const floors = registry.layers.filter((l) => l.kind === 'floor');
+    const total = maps.length + floors.length;
+    let done = 0;
+    status('building', 'status.building', { percent: 0 });
+    for (const layer of maps) {
+      const ref = await ReferenceBuilder.build(cv, Layers.tileset(layer.map), MAP_LEVELS,
+        (z, x, y) => tileRgba(z, x, y, layer.key), options, null, layer.index);
+      blocks.push(ref);
+      tileCache.clear();
+      done++;
+      status('building', 'status.building', { percent: Math.round((100 * done) / total) }, done / total);
+    }
+    for (const layer of floors) {
+      const bytes = await api.floorImage(layer.index);
+      if (bytes && bytes.length) {
+        const img = await decodeImage(bytes);
+        blocks.push(MatcherCore.buildReference(ReferenceBuilder.buildFloor(cv, layer, img, FLOOR_LEVELS, options)));
+      }
+      done++;
+      if (done % 10 === 0 || done === total) status('building', 'status.building', { percent: Math.round((100 * done) / total) }, done / total);
+    }
+    const ref = MatcherCore.mergeReferences(blocks);
+    await api.saveReference(key, MatcherCore.serializeReference(ref, { layers: true, levels: { maps: MAP_LEVELS, floors: FLOOR_LEVELS } }));
+    return ref;
+  } catch (err) {
+    api.log(`layers: Referenz der Zusatzebenen nicht gebaut – ${err.message}`);
+    return null;
+  }
 }
 
 // ---------- Drift-Prüfung im Worker ----------
@@ -211,9 +311,34 @@ function checkInWorker(img, prior) {
     checker.waiting.set(id, { resolve, reject });
     checker.worker.postMessage({
       type: 'check', id, data: copy.buffer, width: img.width, height: img.height,
-      prior: { s: prior.s, tx: prior.tx, ty: prior.ty },
+      prior: { s: prior.s, tx: prior.tx, ty: prior.ty, layer: prior.layer },
     }, [copy.buffer]);
   });
+}
+
+// Letzte Position: Mitte der großen Karte oder Spielfigur auf der Minimap, in Kartenpixeln der Oberfläche
+function rememberPosition(x, y, now, layer) {
+  lastKnown = { x, y, at: now, layer: layer || 0 };
+}
+
+let lastFloorSearch = -Infinity;
+
+// Die Suche fand nichts (Karte zeigt kein Teyvat und keine Zusatzkarte): Stockwerke nahe der letzten Position,
+// im ganzen Bild und mit voller Auflösung. Selten und nur, wo es Stockwerke gibt → kostet sonst nichts.
+function floorHint(img, now) {
+  if (!registry || !matcher || !lastKnown || now - lastKnown.at > FLOOR_SEARCH_MAX_AGE_MS) return null;
+  // Zusatzkarten haben eigene Kartenpixel: dort gibt es keine Stockwerke der Oberfläche
+  if (registry.layers[lastKnown.layer].frame !== 0) return null;
+  if (now - lastFloorSearch < FLOOR_SEARCH_INTERVAL_MS) return null;
+  const near = registry.floorsNear(lastKnown.x, lastKnown.y, FLOOR_SEARCH_RADIUS);
+  if (!near.length) return null;
+  lastFloorSearch = now;
+  const layerOk = new Uint8Array(registry.count);
+  for (const index of near) layerOk[index] = 1;
+  const res = matcher.locate(img.data, img.width, img.height, null, false, null,
+    { layerOk, x: lastKnown.x, y: lastKnown.y, radius: Infinity, exclude: [MINIMAP_AREA] });
+  if (res.ok) api.log(`layers: Stockwerk gefunden ${registry.layers[res.layer].key} inliers=${res.inliers} (${near.length} Kandidaten, ${res.ms} ms)`);
+  return res;
 }
 
 async function prepareReference(force) {
@@ -239,14 +364,23 @@ async function prepareReference(force) {
       await api.saveReference(key, bytes);
       tileCache.clear();
     }
+    // Oberfläche + Zusatzebenen in eine Referenz; die Ebene je Punkt steht im Index
+    registry = Layers.create(settings.layers);
+    const layerRef = await prepareLayerReference(force, null);
+    const merged = layerRef ? MatcherCore.mergeReferences([ref, layerRef]) : ref;
+    if (layerRef) bytes = MatcherCore.serializeReference(merged, { layers: true });
     // Stufen 14+ nur fürs Nachführen, hält die Grobsuche schnell
     const coarse = settings.levels.filter((z) => z <= 13);
-    const options = { globalLevels: coarse.length ? coarse : null, mask: MASK, globalMask: null };
-    matcher = new MatcherCore.Matcher(cv, ref, options);
+    const layerFrames = Uint8Array.from(registry.layers.map((l) => l.frame));
+    const layerRelaxed = Uint8Array.from(registry.layers.map((l) => (l.kind === 'floor' ? 1 : 0)));
+    const options = { globalLevels: coarse.length ? coarse : null, mask: MASK, globalMask: null, layerFrames, layerRelaxed };
+    matcher = new MatcherCore.Matcher(cv, merged, options);
+    api.log(`layers: ${layerRef ? `${layerRef.count} Merkmale der Zusatzebenen` : 'ohne Zusatzebenen'}, ${registry.count} Ebenen`);
     if (core) core.reset();
-    core = new TrackerCore.TrackerCore(cv, matcher, { exclude: Hud.trackerRects, mask: MASK, trustInliers: 30, checkMs: CHECK_MS_INLINE });
+    core = new TrackerCore.TrackerCore(cv, matcher, { exclude: Hud.trackerRects, mask: MASK, trustInliers: 30, checkMs: CHECK_MS_INLINE, hint: floorHint });
     startChecker(bytes, options);
-    if (!minimap) minimap = new MinimapCore.MinimapTracker(cv, renderRegion);
+    if (!minimap) minimap = new MinimapCore.MinimapTracker(cv, renderRegion, { layers: registry, log: (text) => api.log(text) });
+    else minimap.layers = registry;
     status('ready', 'status.ready');
   } catch (err) {
     status('error', 'status.buildFailed', { error: err.message });
@@ -324,7 +458,8 @@ async function grabFrame(wantFull, wantCorner, watchLoading) {
 // null = keine Marker auf der Minimap
 function reportMinimap(m) {
   const show = !!m && m.ok;
-  if (show) api.minimap({ x: m.x, y: m.y, scale: m.scale });
+  if (show) rememberPosition(m.x, m.y, performance.now(), m.layer);
+  if (show) api.minimap({ x: m.x, y: m.y, scale: m.scale, layer: m.layer || 0 });
   else if (minimapShown) api.minimap(null);
   minimapShown = show;
 }
@@ -354,7 +489,7 @@ function rememberTeleportTarget(img, now) {
   const x = (point.x - view.tx) / view.s;
   const y = (point.y - view.ty) / view.s;
   const same = teleportTarget && Math.hypot(x - teleportTarget.x, y - teleportTarget.y) <= 12;
-  teleportTarget = { x, y, at: now, confirmed: !!same };
+  teleportTarget = { x, y, layer: view.layer || 0, at: now, confirmed: !!same };
 }
 
 function newTeleportSelectionStats() {
@@ -380,6 +515,7 @@ function endTeleportArrival(confirmed) {
 function report(res, width, height) {
   const nowLocked = !!res && res.ok;
   if (nowLocked) {
+    rememberPosition((width / 2 - res.tx) / res.s, (height / 2 - res.ty) / res.s, performance.now(), res.layer);
     // relativ zur Bildgröße: bildschirm = (sx * karte + ox) * Breite
     api.view({
       locked: true,
@@ -390,6 +526,7 @@ function report(res, width, height) {
       inliers: res.inliers,
       ms: res.ms,
       mode: res.mode,
+      layer: res.layer || 0,
     });
   } else if (locked) {
     // closed: ganz anderes Bild (Karte sicher zu), nicht nur kurz beim Ziehen verloren
@@ -436,7 +573,7 @@ async function loop() {
         api.log(`minimap: waypoint selection ${JSON.stringify(teleportSelectionStats)}`);
         teleportSelectionStats = newTeleportSelectionStats();
         minimap.stop();
-        minimapAnchor = teleportTarget?.confirmed ? { x: teleportTarget.x, y: teleportTarget.y } : null;
+        minimapAnchor = teleportTarget?.confirmed ? { x: teleportTarget.x, y: teleportTarget.y, layer: teleportTarget.layer || 0 } : null;
         teleportTarget = null;
         teleportArrivalUntil = 0;
         teleportArrivalStats = null;
@@ -448,6 +585,7 @@ async function loop() {
           report({ scene: true });
         }
         api.log('minimap: anchor cleared on loading screen');
+        if (minimapAnchor) rememberPosition(minimapAnchor.x, minimapAnchor.y, now, minimapAnchor.layer);
         if (minimapAnchor) api.log(`minimap: selected waypoint saved for arrival x=${minimapAnchor.x.toFixed(1)} y=${minimapAnchor.y.toFixed(1)}`);
         else api.log('minimap: no confirmed waypoint at loading');
         continue;
@@ -479,7 +617,7 @@ async function loop() {
         if (res.ok) {
           // Karte frisch geöffnet (vorher Weltansicht) → Mitte = Spielfigur, Anker für die Minimap
           if (!wasLocked && res.mode !== 'local-recovery' && now - unlockedSince > ANCHOR_AFTER_MS && minimap) {
-            minimapAnchor = { x: (img.width / 2 - res.tx) / res.s, y: (img.height / 2 - res.ty) / res.s };
+            minimapAnchor = { x: (img.width / 2 - res.tx) / res.s, y: (img.height / 2 - res.ty) / res.s, layer: res.layer || 0 };
             teleportArrivalUntil = 0;
             teleportArrivalStats = null;
             minimap.stop();
@@ -500,7 +638,7 @@ async function loop() {
         reportMinimap(null);
       } else if (frame.corner) {
         if (minimapAnchor) {
-          minimap.start(minimapAnchor.x, minimapAnchor.y, now, !!teleportArrivalUntil);
+          minimap.start(minimapAnchor.x, minimapAnchor.y, now, !!teleportArrivalUntil, minimapAnchor.layer);
           minimapAnchor = null;
         }
         const pos = await minimap.step(frame.corner, now);

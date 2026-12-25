@@ -13,6 +13,7 @@ const { FoundStore } = require('./data/found');
 const { ProfileStore } = require('./data/profiles');
 const backup = require('./data/backup');
 const TILESET = require('./data/tileset');
+const LAYERS = require('./data/layers.json');
 const hotkeyHelper = require('./hotkey-helper');
 
 const ICON_PATH = path.join(__dirname, '..', 'assets', 'icon.png');
@@ -42,6 +43,9 @@ const state = {
   helperConnected: false,
   // Marker-Id, die das Overlay gerade „in der Nähe“ anbietet (Nähe-Taste), sonst null
   nearby: null,
+  // Ebene der Karte bzw. der Minimap (Index in markerData.layers), nur fürs Protokoll
+  mapLayer: 0,
+  minimapLayer: 0,
   // Panel nimmt gerade eine neue Taste auf: Kürzel solange abgemeldet
   keyCapture: false,
 };
@@ -381,6 +385,7 @@ function trackerSettings() {
     active: cfg.active,
     levels: cfg.referenceLevels,
     tileset: TILESET,
+    layers: LAYERS,
     fps: cfg.trackingFps,
     searchIntervalMs: cfg.searchIntervalMs,
     minimap: cfg.minimap,
@@ -1024,13 +1029,39 @@ ipcMain.on('overlay:open-link', (event, url) => {
 // Tracker
 ipcMain.handle('tracker:settings', (event) => (fromTracker(event) ? trackerSettings() : null));
 
-ipcMain.handle('tracker:tile', async (event, z, x, y) => {
+ipcMain.handle('tracker:tile', async (event, z, x, y, layerKey) => {
   if (!fromTracker(event)) return null;
+  if (layerKey !== null && !(typeof layerKey === 'string' && /^[\w-]+$/.test(layerKey))) return null;
   try {
-    return await store.tile(z, x, y);
+    return await store.tile(z, x, y, layerKey);
   } catch {
     return null;
   }
+});
+
+// Bild eines Stockwerks (PNG) nach Ebenen-Index
+ipcMain.handle('tracker:floor-image', async (event, index) => {
+  if (!fromTracker(event) || !Number.isInteger(index)) return null;
+  try {
+    return await store.floorImage(index);
+  } catch {
+    return null;
+  }
+});
+
+// Kacheln der Zusatzkarten und Stockwerk-Bilder vorladen (einmalig, vor dem Bau der Referenz)
+ipcMain.handle('tracker:prefetch-layers', async (event, levels) => {
+  if (!fromTracker(event) || !Array.isArray(levels) || !levels.every((z) => Number.isInteger(z) && z >= 10 && z <= 15)) return;
+  const maps = store.layers.layers.filter((l) => l.kind === 'map');
+  const report = (progress) => setTrackerStatus({ phase: 'download', key: 'status.downloadStart', progress });
+  for (let i = 0; i < maps.length; i++) {
+    await store.prefetchLayerTiles(maps[i].key, levels, (key, z, done, total) => {
+      if (done % 40 === 0 || done === total) report((i + done / total / levels.length) / (maps.length + 1));
+    });
+  }
+  await store.prefetchFloorImages((done, total) => {
+    if (done % 20 === 0 || done === total) report((maps.length + done / total) / (maps.length + 1));
+  });
 });
 
 ipcMain.handle('tracker:prefetch', async (event, levels) => {
@@ -1084,6 +1115,7 @@ ipcMain.on('tracker:log', (event, text) => {
 
 ipcMain.on('tracker:view', (event, view) => {
   if (!fromTracker(event)) return;
+  logLayer('map', view.locked ? view.layer : 0, view.locked);
   if (view.locked !== state.locked) {
     state.locked = view.locked;
     log(view.locked
@@ -1110,8 +1142,20 @@ ipcMain.on('overlay:nearby', (event, id) => {
 
 // Spielfigur auf der Minimap (Kartenpixel) oder null
 ipcMain.on('tracker:minimap', (event, pos) => {
-  if (fromTracker(event)) sendToOverlay('minimap', pos);
+  if (!fromTracker(event)) return;
+  logLayer('minimap', pos ? pos.layer : 0, !!pos);
+  sendToOverlay('minimap', pos);
 });
+
+// Ebenenwechsel ins Protokoll (Fehlersuche: welche Ebene hat die Erkennung gewählt?)
+function logLayer(kind, layer, tracking) {
+  const field = kind === 'map' ? 'mapLayer' : 'minimapLayer';
+  const next = tracking ? layer || 0 : 0;
+  if (next === state[field]) return;
+  state[field] = next;
+  const def = store.layers.layers[next];
+  if (def) log(`layers: ${kind} → ${def.key}${def.kind === 'floor' ? ` (${def.name})` : def.kind === 'map' ? ` (${def.name})` : ''}`);
+}
 
 // Profil-Abfrage
 function fromProfiles(event) {
