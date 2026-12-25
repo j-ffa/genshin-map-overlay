@@ -19,9 +19,9 @@ const TELEPORT_TARGET_MAX_AGE_MS = 1200;
 const TELEPORT_ARRIVAL_MS = 5000;
 const TELEPORT_SCAN_INTERVAL_MS = 80;
 const TELEPORT_EXIT_CONFIRM_MS = 250;
-// Zusatzebenen: Kachelstufen der Zusatzkarten und der Stockwerk-Bilder in der Referenz
-const MAP_LEVELS = [10, 11, 12, 13];
-const FLOOR_LEVELS = [11, 12, 13, 14];
+// Zusatzebenen: Kachelstufen der Zusatzkarten und der Stockwerk-Bilder in der Referenz (Layers.MAP_LEVELS …)
+const MAP_LEVELS = Layers.MAP_LEVELS;
+const FLOOR_LEVELS = Layers.FLOOR_LEVELS;
 // Ohne Treffer auf Oberfläche/Zusatzkarten: Stockwerke nahe der letzten Position suchen, höchstens so oft
 const FLOOR_SEARCH_INTERVAL_MS = 1000;
 const FLOOR_SEARCH_MAX_AGE_MS = 120000;
@@ -106,6 +106,8 @@ async function tileRgba(z, x, y, layerKey = null) {
   const key = `${layerKey || ''}/${z}/${x}/${y}`;
   if (tileCache.has(key)) return tileCache.get(key);
   const bytes = await api.tile(z, x, y, layerKey);
+  // false = Laden gescheitert (null = gibt es nicht/schwarz). Bei Zusatzkarten nichts Halbes in die Referenz bauen
+  if (bytes === false && layerKey) throw new Error(`Kachel ${layerKey} ${z}/${x}/${y} nicht geladen`);
   let rgba = null;
   if (bytes && bytes.length) {
     const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }));
@@ -127,7 +129,10 @@ function tileBitmap(z, x, y, layerKey = null) {
   const key = `${layerKey || ''}/${z}/${x}/${y}`;
   if (tileBitmaps.has(key)) return tileBitmaps.get(key);
   const loading = api.tile(z, x, y, layerKey)
-    .then((bytes) => (bytes && bytes.length ? createImageBitmap(new Blob([bytes], { type: 'image/jpeg' })) : null))
+    .then((bytes) => {
+      if (bytes === false) tileBitmaps.delete(key); // Laden gescheitert: beim nächsten Mal neu versuchen
+      return bytes && bytes.length ? createImageBitmap(new Blob([bytes], { type: 'image/jpeg' })) : null;
+    })
     .catch(() => null);
   tileBitmaps.set(key, loading);
   if (tileBitmaps.size > 200) {
@@ -144,7 +149,10 @@ const floorBitmaps = new Map();
 function floorBitmap(index) {
   if (floorBitmaps.has(index)) return floorBitmaps.get(index);
   const loading = api.floorImage(index)
-    .then((bytes) => (bytes && bytes.length ? createImageBitmap(new Blob([bytes], { type: 'image/png' })) : null))
+    .then((bytes) => {
+      if (bytes === false) floorBitmaps.delete(index);
+      return bytes && bytes.length ? createImageBitmap(new Blob([bytes], { type: 'image/png' })) : null;
+    })
     .catch(() => null);
   floorBitmaps.set(index, loading);
   if (floorBitmaps.size > 12) {
@@ -195,14 +203,6 @@ function referenceKey() {
   return `refdb-v1-${settings.tileset.version}-${settings.levels.join('_')}`;
 }
 
-// Referenz der Zusatzebenen (Zusatzkarten + Stockwerke); ändert sich mit layers.json und den Stufen
-function layersReferenceKey() {
-  const text = JSON.stringify(settings.layers);
-  let hash = 0;
-  for (let i = 0; i < text.length; i++) hash = (Math.imul(hash, 31) + text.charCodeAt(i)) >>> 0;
-  return `refdb-layers-v2-${hash.toString(16)}-${MAP_LEVELS.join('_')}-${FLOOR_LEVELS.join('_')}`;
-}
-
 function decodeImage(bytes) {
   return createImageBitmap(new Blob([bytes], { type: 'image/png' })).then((bitmap) => {
     const canvas = new OffscreenCanvas(bitmap.width, bitmap.height);
@@ -213,45 +213,123 @@ function decodeImage(bytes) {
   });
 }
 
-// Merkmale der Zusatzkarten und aller Stockwerk-Bilder, einmal gebaut und gespeichert.
-// Scheitert etwas (offline …), läuft die Oberfläche trotzdem → null
-async function prepareLayerReference(force, options) {
-  const key = layersReferenceKey();
+// ---------- Zusatzebenen im Hintergrund ----------
+
+// Zählt Neustarts der Vorbereitung; Hintergrundarbeit einer älteren Runde bricht ab
+let prepareToken = 0;
+// Die Referenz enthält Zusatzkarten und Stockwerke (sonst nur Teyvat)
+let layersLoaded = false;
+
+function setExtras(key, percent) {
+  api.extras(key ? { key, params: { percent: Math.round(percent * 100) }, progress: percent } : null);
+}
+
+// Referenz der Zusatzebenen (Zusatzkarten + Stockwerke), in dieser Reihenfolge:
+// 1. fertige Datei im Cache (frühere Versionen), 2. fertige Datei aus dem Installer,
+// 3. Teile im Cache, fehlende werden geladen und gebaut und sofort einzeln gespeichert (Abbruch kostet nur den laufenden Teil).
+// → { ref, complete } oder null; bricht ab (null), sobald eine neuere Vorbereitung läuft
+async function prepareLayerReference(force, token) {
+  const raw = settings.layers;
+  const key = Layers.referenceKey(raw);
+  const stale = () => token !== prepareToken;
+  const t0 = performance.now();
+  const took = () => `${((performance.now() - t0) / 1000).toFixed(1)} s`;
   try {
-    const cached = force ? null : await api.loadReference(key);
-    if (cached && cached.length) return MatcherCore.deserializeReference(cached).ref;
-    status('download', 'status.downloadStart');
-    await api.prefetchLayers(MAP_LEVELS);
-    const blocks = [];
-    const maps = registry.layers.filter((l) => l.kind === 'map');
-    const floors = registry.layers.filter((l) => l.kind === 'floor');
-    const total = maps.length + floors.length;
-    let done = 0;
-    status('building', 'status.building', { percent: 0 });
-    for (const layer of maps) {
-      const ref = await ReferenceBuilder.build(cv, Layers.tileset(layer.map), MAP_LEVELS,
-        (z, x, y) => tileRgba(z, x, y, layer.key), options, null, layer.index);
-      blocks.push(ref);
-      tileCache.clear();
-      done++;
-      status('building', 'status.building', { percent: Math.round((100 * done) / total) }, done / total);
-    }
-    for (const layer of floors) {
-      const bytes = await api.floorImage(layer.index);
-      if (bytes && bytes.length) {
-        const img = await decodeImage(bytes);
-        blocks.push(MatcherCore.buildReference(ReferenceBuilder.buildFloor(cv, layer, img, FLOOR_LEVELS, options)));
+    if (!force) {
+      const cached = await api.loadReference(key, true);
+      if (cached && cached.length) {
+        api.log(`layers: Referenz aus dem Cache (${took()})`);
+        return { ref: MatcherCore.deserializeReference(cached).ref, complete: true };
       }
-      done++;
-      if (done % 10 === 0 || done === total) status('building', 'status.building', { percent: Math.round((100 * done) / total) }, done / total);
+      const shipped = await api.shippedLayerReference();
+      if (shipped && shipped.length) {
+        const { ref, meta } = MatcherCore.deserializeReference(shipped);
+        if (meta.layersKey === key) {
+          api.log(`layers: Referenz aus dem Installer (${took()})`);
+          return { ref, complete: true };
+        }
+        api.log('layers: Referenz im Installer passt nicht zu den Kartendaten – wird selbst gebaut');
+      }
     }
-    const ref = MatcherCore.mergeReferences(blocks);
-    await api.saveReference(key, MatcherCore.serializeReference(ref, { layers: true, levels: { maps: MAP_LEVELS, floors: FLOOR_LEVELS } }));
-    return ref;
+
+    const pieces = Layers.pieces(registry, raw);
+    const parts = new Array(pieces.length).fill(null);
+    const missing = [];
+    for (let i = 0; i < pieces.length; i++) {
+      const bytes = force ? null : await api.loadReference(pieces[i].key, true);
+      if (bytes && bytes.length) parts[i] = MatcherCore.deserializeReference(bytes).ref;
+      else missing.push(i);
+    }
+    if (stale()) return null;
+
+    let failed = 0;
+    if (missing.length) {
+      api.log(`layers: ${pieces.length - missing.length} von ${pieces.length} Teilen im Cache, ${missing.length} werden gebaut`);
+      // Nur laden, was die fehlenden Teile brauchen
+      const maps = missing.filter((i) => pieces[i].kind === 'map').map((i) => pieces[i].layers[0].key);
+      const floors = missing.filter((i) => pieces[i].kind === 'floors').flatMap((i) => pieces[i].layers.map((l) => l.index));
+      setExtras('status.extrasDownload', 0);
+      await api.prefetchLayers({ levels: MAP_LEVELS, maps, floors });
+      if (stale()) return null;
+
+      const io = {
+        tile: (z, x, y, layerKey) => tileRgba(z, x, y, layerKey),
+        floorImage: async (index) => {
+          const bytes = await api.floorImage(index);
+          if (bytes === false) throw new Error(`Stockwerk-Bild ${index} nicht geladen`);
+          return bytes && bytes.length ? decodeImage(bytes) : null;
+        },
+      };
+      const totalWeight = missing.reduce((sum, i) => sum + pieces[i].weight, 0);
+      let doneWeight = 0;
+      setExtras('status.extrasBuild', 0);
+      for (const i of missing) {
+        if (stale()) return null;
+        const piece = pieces[i];
+        const t = performance.now();
+        try {
+          const ref = await ReferenceBuilder.buildPiece(cv, piece, io, { maps: MAP_LEVELS, floors: FLOOR_LEVELS }, null,
+            (fraction) => setExtras('status.extrasBuild', (doneWeight + fraction * piece.weight) / totalWeight));
+          parts[i] = ref;
+          await api.saveReference(piece.key, MatcherCore.serializeReference(ref, { layers: true, piece: piece.id }));
+          api.log(`layers: ${piece.id} gebaut, ${ref.count} Merkmale (${((performance.now() - t) / 1000).toFixed(1)} s)`);
+        } catch (err) {
+          failed++;
+          api.log(`layers: ${piece.id} nicht gebaut – ${err.message}`);
+        }
+        tileCache.clear();
+        doneWeight += piece.weight;
+        setExtras('status.extrasBuild', doneWeight / totalWeight);
+      }
+    }
+    if (stale()) return null;
+    const present = parts.filter(Boolean);
+    if (!present.length) return null;
+    api.log(`layers: Referenz aus Teilen zusammengesetzt (${took()}${failed ? `, ${failed} Teile fehlen` : ''})`);
+    return { ref: MatcherCore.mergeReferences(present), complete: failed === 0 };
   } catch (err) {
     api.log(`layers: Referenz der Zusatzebenen nicht gebaut – ${err.message}`);
     return null;
   }
+}
+
+// Läuft nach der Oberfläche: Zusatzebenen vorbereiten, dann Matcher gegen die ganze Referenz tauschen.
+async function prepareExtras(force, token, surfaceRef) {
+  const t0 = performance.now();
+  const result = await prepareLayerReference(force, token);
+  if (token !== prepareToken) return;
+  if (!result) {
+    setExtras('status.extrasFailed', 0);
+    return;
+  }
+  const merged = MatcherCore.mergeReferences([surfaceRef, result.ref]);
+  // Nicht mitten in einer gehaltenen Karte tauschen (der Tausch setzt die Verfolgung zurück): kurz warten
+  for (let waited = 0; core && core.locked && waited < 30000 && token === prepareToken; waited += 500) await sleep(500);
+  if (token !== prepareToken) return;
+  installMatcher(merged, MatcherCore.serializeReference(merged, { layers: true }), true);
+  api.log(`layers: ${result.ref.count} Merkmale der Zusatzebenen, ${registry.count} Ebenen (${((performance.now() - t0) / 1000).toFixed(1)} s)`);
+  if (result.complete) setExtras(null);
+  else setExtras('status.extrasFailed', 0);
 }
 
 // ---------- Drift-Prüfung im Worker ----------
@@ -326,7 +404,7 @@ let lastFloorSearch = -Infinity;
 // Die Suche fand nichts (Karte zeigt kein Teyvat und keine Zusatzkarte): Stockwerke nahe der letzten Position,
 // im ganzen Bild und mit voller Auflösung. Selten und nur, wo es Stockwerke gibt → kostet sonst nichts.
 function floorHint(img, now) {
-  if (!registry || !matcher || !lastKnown || now - lastKnown.at > FLOOR_SEARCH_MAX_AGE_MS) return null;
+  if (!layersLoaded || !registry || !matcher || !lastKnown || now - lastKnown.at > FLOOR_SEARCH_MAX_AGE_MS) return null;
   // Zusatzkarten haben eigene Kartenpixel: dort gibt es keine Stockwerke der Oberfläche
   if (registry.layers[lastKnown.layer].frame !== 0) return null;
   if (now - lastFloorSearch < FLOOR_SEARCH_INTERVAL_MS) return null;
@@ -341,9 +419,33 @@ function floorHint(img, now) {
   return res;
 }
 
+// Matcher, Tracker-Kern, Prüf-Worker und Minimap gegen eine Referenz (nur Teyvat oder mit Zusatzebenen)
+function installMatcher(ref, bytes, withLayers) {
+  // Stufen 14+ nur fürs Nachführen, hält die Grobsuche schnell
+  const coarse = settings.levels.filter((z) => z <= 13);
+  const layerFrames = Uint8Array.from(registry.layers.map((l) => l.frame));
+  const layerRelaxed = Uint8Array.from(registry.layers.map((l) => (l.kind === 'floor' ? 1 : 0)));
+  const options = { globalLevels: coarse.length ? coarse : null, mask: MASK, globalMask: null, layerFrames, layerRelaxed };
+  layersLoaded = withLayers;
+  matcher = new MatcherCore.Matcher(cv, ref, options);
+  if (core) core.reset();
+  core = new TrackerCore.TrackerCore(cv, matcher, { exclude: Hud.trackerRects, mask: MASK, trustInliers: 30, checkMs: CHECK_MS_INLINE, hint: floorHint });
+  startChecker(bytes, options);
+  // Ebenen prüfen/wechseln erst, wenn die Referenz sie kennt
+  const layers = withLayers ? registry : null;
+  if (!minimap) minimap = new MinimapCore.MinimapTracker(cv, renderRegion, { layers, log: (text) => api.log(text) });
+  else minimap.layers = layers;
+}
+
+// Oberfläche (Teyvat) zuerst: Sobald sie bereit ist, läuft der Tracker. Die Zusatzebenen folgen im Hintergrund
+// (prepareExtras) und ersetzen den Matcher, wenn sie fertig sind.
 async function prepareReference(force) {
+  const token = ++prepareToken;
   building = true;
   matcher = null;
+  layersLoaded = false;
+  setExtras(null);
+  let surfaceRef = null;
   try {
     const key = referenceKey();
     const cached = force ? null : await api.loadReference(key);
@@ -364,29 +466,17 @@ async function prepareReference(force) {
       await api.saveReference(key, bytes);
       tileCache.clear();
     }
-    // Oberfläche + Zusatzebenen in eine Referenz; die Ebene je Punkt steht im Index
+    if (token !== prepareToken) return;
     registry = Layers.create(settings.layers);
-    const layerRef = await prepareLayerReference(force, null);
-    const merged = layerRef ? MatcherCore.mergeReferences([ref, layerRef]) : ref;
-    if (layerRef) bytes = MatcherCore.serializeReference(merged, { layers: true });
-    // Stufen 14+ nur fürs Nachführen, hält die Grobsuche schnell
-    const coarse = settings.levels.filter((z) => z <= 13);
-    const layerFrames = Uint8Array.from(registry.layers.map((l) => l.frame));
-    const layerRelaxed = Uint8Array.from(registry.layers.map((l) => (l.kind === 'floor' ? 1 : 0)));
-    const options = { globalLevels: coarse.length ? coarse : null, mask: MASK, globalMask: null, layerFrames, layerRelaxed };
-    matcher = new MatcherCore.Matcher(cv, merged, options);
-    api.log(`layers: ${layerRef ? `${layerRef.count} Merkmale der Zusatzebenen` : 'ohne Zusatzebenen'}, ${registry.count} Ebenen`);
-    if (core) core.reset();
-    core = new TrackerCore.TrackerCore(cv, matcher, { exclude: Hud.trackerRects, mask: MASK, trustInliers: 30, checkMs: CHECK_MS_INLINE, hint: floorHint });
-    startChecker(bytes, options);
-    if (!minimap) minimap = new MinimapCore.MinimapTracker(cv, renderRegion, { layers: registry, log: (text) => api.log(text) });
-    else minimap.layers = registry;
+    surfaceRef = ref;
+    installMatcher(ref, bytes, false);
     status('ready', 'status.ready');
   } catch (err) {
     status('error', 'status.buildFailed', { error: err.message });
   } finally {
-    building = false;
+    if (token === prepareToken) building = false;
   }
+  if (surfaceRef && token === prepareToken) prepareExtras(force, token, surfaceRef).catch((err) => api.log(`layers: ${err.message}`));
 }
 
 async function startCapture() {

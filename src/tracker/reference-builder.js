@@ -34,11 +34,19 @@
     const rgba = new Uint8Array(width * height * 4);
     let coreHasContent = false;
 
+    // Kacheln eines Blocks gleichzeitig laden (jede ist ein Aufruf an den Hauptprozess)
+    const jobs = [];
     for (let j = 0; j < tilesH; j++) {
       for (let i = 0; i < tilesW; i++) {
         const tx = block.coreTx - MARGIN_TILES + i;
         const ty = block.coreTy - MARGIN_TILES + j;
-        const tile = await loadTileRgba(block.z, tx - half, half - ty - 1);
+        jobs.push(loadTileRgba(block.z, tx - half, half - ty - 1));
+      }
+    }
+    const tiles = await Promise.all(jobs);
+    for (let j = 0; j < tilesH; j++) {
+      for (let i = 0; i < tilesW; i++) {
+        const tile = tiles[j * tilesW + i];
         if (!tile) continue;
         const inCore = i >= MARGIN_TILES && j >= MARGIN_TILES && i < MARGIN_TILES + block.coreW && j < MARGIN_TILES + block.coreH;
         if (inCore) coreHasContent = true;
@@ -70,6 +78,8 @@
     const all = levels.filter((z) => tileset.tileBounds[z]).flatMap((z) => blocksForLevel(tileset, z));
     const results = [];
     for (let i = 0; i < all.length; i++) {
+      // Zwischen den Blöcken dem Rest der Seite Luft lassen (der Tracker läuft währenddessen weiter)
+      await new Promise((resolve) => setTimeout(resolve, 0));
       const res = await buildLevelBlock(cv, all[i], loadTileRgba, options, layer);
       if (res && res.count) results.push(res);
       if (onProgress) onProgress(i + 1, all.length);
@@ -130,5 +140,25 @@
     return results;
   }
 
-  return { build, blocksForLevel, buildFloor };
+  // Ein Teil der Zusatzebenen-Referenz (Layers.pieces): eine Zusatzkarte oder eine Gruppe Stockwerke.
+  // io = { tile(z, x, y, layerKey) → RGBA | null, floorImage(index) → { data, width, height } | null }
+  // levels = { maps, floors }; onProgress(0…1). Fehlende Kacheln/Bilder (io wirft) brechen den Teil ab: nichts Halbes speichern
+  async function buildPiece(cv, piece, io, levels, options, onProgress) {
+    if (piece.kind === 'map') {
+      const layer = piece.layers[0];
+      return build(cv, piece.tileset, levels.maps, (z, x, y) => io.tile(z, x, y, layer.key), options,
+        onProgress ? (done, total) => onProgress(done / total) : null, layer.index);
+    }
+    const parts = [];
+    for (let i = 0; i < piece.layers.length; i++) {
+      const layer = piece.layers[i];
+      const img = await io.floorImage(layer.index);
+      if (img) parts.push(MatcherCore.buildReference(buildFloor(cv, layer, img, levels.floors, options)));
+      if (onProgress) onProgress((i + 1) / piece.layers.length);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+    return MatcherCore.mergeReferences(parts);
+  }
+
+  return { build, blocksForLevel, buildFloor, buildPiece };
 });

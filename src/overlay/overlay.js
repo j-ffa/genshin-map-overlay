@@ -19,6 +19,8 @@ let enabled = new Set();
 let found = new Set();
 let foundByType = new Uint32Array(0);
 let trackerStatus = { phase: 'starting', message: '', progress: 0 };
+// Zusatzebenen werden im Hintergrund vorbereitet (Teyvat läuft schon): null oder { message, progress }
+let trackerExtras = null;
 let target = null;
 let velocity = null;
 let view = null;
@@ -1115,7 +1117,8 @@ function renderStatus() {
     text = trackerStatus.message;
   }
   $('status').dataset.state = state;
-  $('status-text').textContent = text;
+  // Hinweis im Panel, nicht als Balken über dem Spiel: Teyvat funktioniert ja schon
+  $('status-text').textContent = state !== 'busy' && state !== 'error' && trackerExtras ? `${text} · ${trackerExtras.message}` : text;
 
   // Vorbereitung/Fehler auch bei geschlossenem Panel zeigen
   const hud = $('hud');
@@ -1257,6 +1260,11 @@ api.on('found:changed', ({ id, found: isFound }) => setFound(id, isFound));
 
 api.on('tracker:status', (next) => {
   trackerStatus = next;
+  renderStatus();
+});
+
+api.on('tracker:extras', (next) => {
+  trackerExtras = next;
   renderStatus();
 });
 
