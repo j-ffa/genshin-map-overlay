@@ -1,0 +1,61 @@
+# Windows-Installer auf einem GitHub-Windows-Runner (NSIS), als Workflow-Artefakt.
+# Start: Actions → Windows build → Run workflow, oder automatisch bei jedem Push auf einen Branch.
+#
+# Der Installer überschreibt eine bestehende Installation und lässt %APPDATA%\Genshin Map Overlay
+# (Einstellungen, Profile, Fundlisten) unberührt – solange productName und appId gleich bleiben.
+# Der Schritt "Profil-Pfad prüfen" bricht ab, falls jemand das versehentlich ändert.
+name: Windows build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+
+permissions:
+  contents: read
+
+# Ein neuer Push auf denselben Branch ersetzt den laufenden Build
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+
+      - name: Profil-Pfad prüfen (productName und appId unverändert)
+        shell: bash
+        run: |
+          node -e "
+            const p = require('./package.json');
+            const ok = p.productName === 'Genshin Map Overlay' && p.build.appId === 'local.genshin-map-overlay';
+            if (!ok) { console.error('productName/appId geändert: bestehende Profile in %APPDATA% würden nicht mehr gefunden'); process.exit(1); }
+          "
+
+      - name: Installer bauen
+        run: npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Version und Commit ermitteln
+        id: meta
+        shell: bash
+        run: |
+          echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+          echo "sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GenshinMapOverlay-Setup-${{ steps.meta.outputs.version }}-${{ steps.meta.outputs.sha }}
+          path: dist/GenshinMapOverlay-Setup-*.exe
+          if-no-files-found: error
+          retention-days: 30
