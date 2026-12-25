@@ -33,7 +33,9 @@ let layerShowData = null;
 let minimap = null;
 // angebotener Marker in der Nähe (Index in data.markers) und kurz die Bestätigung nach dem Markieren
 let nearby = -1;
-let nearbyDoneUntil = 0;
+// Bestätigung nach dem Markieren: Typ des gerade markierten Markers (nicht der des nächsten in der Nähe) + Ende der Anzeige
+let nearbyDone = null;
+let shownNearbyType = -1;
 let visibility = 0;
 let hover = -1;
 let drawnCount = 0;
@@ -460,18 +462,20 @@ function setNearby(index) {
 
 function renderNearby() {
   const el = $('nearby');
-  const done = performance.now() < nearbyDoneUntil;
-  el.classList.toggle('done', done);
-  if (nearby < 0 && !done) {
+  if (nearbyDone && performance.now() >= nearbyDone.until) nearbyDone = null;
+  // Bestätigung zeigt den markierten Marker. Der nächste Marker in der Nähe steht in dieser Zeit schon in `nearby`
+  // und würde sonst fälschlich als „markiert“ erscheinen.
+  const shown = nearbyDone ? nearbyDone.type : nearby >= 0 ? data.markers.type[nearby] : -1;
+  el.classList.toggle('done', !!nearbyDone);
+  if (shown < 0) {
     el.hidden = true;
     return;
   }
-  if (nearby >= 0) {
-    const type = data.types[data.markers.type[nearby]];
-    $('nearby-name').textContent = tt('ui.nearby', { name: type.name });
-    iconUrl(type.key).then((url) => { if (url) $('nearby-icon').src = url; });
-  }
-  $('nearby-action').textContent = done ? `✓ ${tt('ui.nearbyDone')}` : tt('ui.nearbyAction', { key: (settings.hotkeys || {}).markNearby || 'Alt+E' });
+  const type = data.types[shown];
+  $('nearby-name').textContent = tt('ui.nearby', { name: type.name });
+  shownNearbyType = shown;
+  iconUrl(type.key).then((url) => { if (url && shownNearbyType === shown) $('nearby-icon').src = url; });
+  $('nearby-action').textContent = nearbyDone ? `✓ ${tt('ui.nearbyDone')}` : tt('ui.nearbyAction', { key: (settings.hotkeys || {}).markNearby || 'Alt+E' });
   el.hidden = false;
 }
 
@@ -1315,8 +1319,10 @@ api.on('minimap', (pos) => {
   minimap = pos;
   requestDraw();
 });
-api.on('nearby:done', () => {
-  nearbyDoneUntil = performance.now() + 1500;
+api.on('nearby:done', (id) => {
+  const i = markerIndexById.get(id);
+  if (i === undefined) return;
+  nearbyDone = { type: data.markers.type[i], until: performance.now() + 1500 };
   renderNearby();
   setTimeout(renderNearby, 1600);
 });
