@@ -113,8 +113,10 @@ Found markers are saved only on your PC (`%APPDATA%\Genshin Map Overlay\found.js
 - Floors are found near where you were last: open the map (**M**) while still on the surface, or let
   the minimap lock on, then dive or go underground. The overlay keeps your position and switches to
   the floor by itself, on the big map and on the minimap. It switches back when you come up.
-- The first start downloads the extra map tiles and floor images and builds their recognition data once
-  (a few minutes, then cached next to the other map data).
+- The installer comes with the recognition data for these maps, so they work from the first start. If it is
+  missing (a build from source), the overlay prepares it once in the background: the surface map works right
+  away, the panel shows "Extra maps: preparing … x%", and finished parts are kept if you close the overlay
+  in between.
 - Limits: very small floors and maps with little detail (Frost Moon, small caves) may not be
   recognised. If a layer is missed, `overlay.log` has lines starting with `layers:` that say what the
   overlay saw. Please post them in the Discord with a screenshot.

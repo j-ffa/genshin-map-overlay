@@ -104,8 +104,10 @@ Gefundene Marker werden nur auf deinem PC gespeichert (`%APPDATA%\Genshin Map Ov
   (**M**) oder lass die Minimap einrasten und tauche dann ab oder geh unter die Erde. Das Overlay behält
   deine Position und wechselt von selbst auf das Stockwerk, auf der großen Karte und auf der Minimap.
   Kommst du wieder hoch, wechselt es zurück.
-- Beim ersten Start lädt es die zusätzlichen Kartenkacheln und Stockwerk-Bilder und baut einmalig die
-  Erkennungsdaten (einige Minuten, danach im Zwischenspeicher).
+- Der Installer bringt die Erkennungsdaten für diese Karten mit, sie funktionieren ab dem ersten Start.
+  Fehlen sie (selbst gebaute Version), bereitet das Overlay sie einmalig im Hintergrund vor: Die
+  Oberflächenkarte läuft sofort, im Panel steht „Zusatzkarten werden vorbereitet … x %“, und Fertiges
+  bleibt erhalten, wenn du das Overlay zwischendurch schließt.
 - Grenzen: Sehr kleine Stockwerke und Karten mit wenig Details (Frostmond, kleine Höhlen) werden
   eventuell nicht erkannt. In `overlay.log` stehen Zeilen mit `layers:`, die zeigen, was das Overlay
   gesehen hat. Poste sie gern mit einem Screenshot im Discord.

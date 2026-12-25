@@ -248,11 +248,41 @@ class DataStore {
     return this.layerTilesets.get(key);
   }
 
+  // Verzeichnis der Kacheln mit Inhalt einer Zusatzkarte (schreibt prefetchLayerTiles am Ende): was dort fehlt, ist
+  // schwarz und wird nicht mehr angefragt. Ohne Verzeichnis (Vorladen nicht fertig) wird wie früher einzeln geholt.
+  layerIndex(key) {
+    if (!this.layerIndexes) this.layerIndexes = new Map();
+    if (!this.layerIndexes.has(key)) {
+      let index = null;
+      try {
+        const set = this.layerTileset(key);
+        const raw = JSON.parse(fs.readFileSync(this.file('tiles', `layer-${set.version}`, 'content.json'), 'utf8'));
+        if (raw && raw.v === 1 && raw.tiles) {
+          index = { levels: new Set(raw.levels), tiles: new Map(Object.entries(raw.tiles).map(([z, list]) => [Number(z), new Set(list)])) };
+        }
+      } catch {
+        index = null;
+      }
+      this.layerIndexes.set(key, index);
+    }
+    return this.layerIndexes.get(key);
+  }
+
+  writeLayerIndex(key, levels, content) {
+    const set = this.layerTileset(key);
+    const tiles = {};
+    for (const [z, x, y] of content) (tiles[z] ||= []).push(`${x}_${y}`);
+    writeFile(this.file('tiles', `layer-${set.version}`, 'content.json'), Buffer.from(JSON.stringify({ v: 1, levels, tiles })));
+    this.layerIndexes?.delete(key);
+  }
+
   // Zusatzkarten haben keine Liste schwarzer Kacheln: schwarz erkennt man am festen Ersatzbild
   async layerTile(key, z, x, y) {
     const set = this.layerTileset(key);
     const bounds = set && set.tileBounds[z];
     if (!bounds || x < bounds.minX || x > bounds.maxX || y < bounds.minY || y > bounds.maxY) return null;
+    const index = this.layerIndex(key);
+    if (index && index.levels.has(z) && !(index.tiles.get(z) && index.tiles.get(z).has(`${x}_${y}`))) return null;
     const url = set.url.replace('{z}', z).replace('{x}', x).replace('{y}', y);
     const file = this.file('tiles', `layer-${set.version}`, String(z), `${x}_${y}.jpg`);
     const buf = await this.fetchCached(url, file);
@@ -294,13 +324,38 @@ class DataStore {
   }
 
   // Kacheln der Zusatzkarte laden; wo eine Kachel schwarz ist, auch die vier darunter (spart die meisten Anfragen)
-  // → Liste der Kacheln mit Inhalt je Stufe: [[z, x, y], …]
-  async prefetchLayerTiles(key, levels, onProgress, concurrency = 12) {
+  // → Liste der Kacheln mit Inhalt: [[z, x, y], …]. onProgress(erledigt, gesamt) zählt auch die übersprungenen Kacheln,
+  // gesamt = Layers.tileSlots (obere Grenze), am Ende erledigt = gesamt. Danach steht das Verzeichnis (layerIndex).
+  async prefetchLayerTiles(key, levels, onProgress, concurrency = 16) {
     const set = this.layerTileset(key);
     if (!set) return [];
     const wanted = levels.filter((z) => set.tileBounds[z]).sort((a, b) => a - b);
+    const total = wanted.reduce((n, z) => n + (set.tileBounds[z].maxX - set.tileBounds[z].minX + 1) * (set.tileBounds[z].maxY - set.tileBounds[z].minY + 1), 0);
+    const known = this.layerIndex(key);
+    if (known && wanted.every((z) => known.levels.has(z))) {
+      // Schon einmal vollständig geladen: Verzeichnis lesen, nur die fehlenden Dateien holen
+      const list = [];
+      for (const z of wanted) for (const id of known.tiles.get(z) || []) list.push([z, ...id.split('_').map(Number)]);
+      let next = 0;
+      const worker = async () => {
+        while (next < list.length) {
+          const [z, x, y] = list[next++];
+          try {
+            await this.layerTile(key, z, x, y);
+          } catch {
+            // fehlt → wird beim Aufbau gemeldet
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: concurrency }, worker));
+      if (onProgress) onProgress(total, total);
+      return list;
+    }
+    this.layerIndexes?.delete(key);
     const found = [];
     let parents = null;
+    let done = 0;
+    let failed = 0;
     for (const z of wanted) {
       const b = set.tileBounds[z];
       const jobs = [];
@@ -310,6 +365,7 @@ class DataStore {
           if (!parents || parents.has(`${x >> 1}_${y >> 1}`)) jobs.push([x, y]);
         }
       }
+      done += (b.maxX - b.minX + 1) * (b.maxY - b.minY + 1) - jobs.length;
       const content = new Set();
       let next = 0;
       const worker = async () => {
@@ -321,21 +377,25 @@ class DataStore {
               found.push([z, x, y]);
             }
           } catch {
-            // fehlt → beim Aufbau wie schwarz behandelt
+            failed++;
           }
-          if (onProgress) onProgress(key, z, next, jobs.length);
+          done++;
+          if (onProgress && (done % 25 === 0 || done === total)) onProgress(Math.min(done, total), total);
         }
       };
       await Promise.all(Array.from({ length: concurrency }, worker));
       // Stufen ohne Lücke (z-1 fehlt in levels) → alle Kacheln laden
       parents = wanted.includes(z + 1) ? content : null;
     }
+    // Verzeichnis nur, wenn nichts fehlte: sonst bliebe eine nicht geladene Kachel für immer „schwarz“
+    if (!failed) this.writeLayerIndex(key, wanted, found);
+    if (onProgress) onProgress(total, total);
     return found;
   }
 
   // Stockwerk-Bilder laden (nur die, die noch fehlen)
-  async prefetchFloorImages(onProgress, concurrency = 8) {
-    const floors = this.layers.layers.filter((l) => l.kind === 'floor');
+  async prefetchFloorImages(onProgress, concurrency = 8, only = null) {
+    const floors = this.layers.layers.filter((l) => l.kind === 'floor' && (!only || only.includes(l.index)));
     let next = 0;
     let done = 0;
     const worker = async () => {

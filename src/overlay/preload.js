@@ -1,7 +1,7 @@
 // Brücke zwischen Overlay-Fenster und Hauptprozess.
 const { contextBridge, ipcRenderer } = require('electron');
 
-const EVENTS = ['settings', 'found:all', 'found:changed', 'tracker:status', 'data:markers', 'view', 'minimap', 'nearby:done', 'notice', 'panel:toggle', 'cursor'];
+const EVENTS = ['settings', 'found:all', 'found:changed', 'tracker:status', 'tracker:extras', 'data:markers', 'view', 'minimap', 'nearby:done', 'notice', 'panel:toggle', 'cursor'];
 
 contextBridge.exposeInMainWorld('overlayApi', {
   on: (channel, callback) => {

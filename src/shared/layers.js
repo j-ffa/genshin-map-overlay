@@ -111,5 +111,67 @@
     return { version: map.key, url: map.url, minZoom: map.minZoom, maxZoom: map.maxZoom, tileBounds: bounds };
   }
 
-  return { SURFACE, TEYVAT_MID, create, visible, tileBounds, tileset };
+  // ---------- Referenz der Zusatzebenen (Erkennungsdaten) ----------
+  // Aus Teilen gebaut und einzeln gespeichert: je Zusatzkarte ein Teil, je FLOOR_CHUNK Stockwerke ein Teil.
+  // So bleibt Fertiges erhalten, wenn die App währenddessen geschlossen wird.
+
+  // Zoomstufen der Referenz; BUILD_VERSION hoch, wenn sich die Merkmale ändern (Dichte, Stufen, Verfahren)
+  const MAP_LEVELS = [10, 11, 12, 13];
+  const FLOOR_LEVELS = [11, 12, 13, 14];
+  const BUILD_VERSION = 2;
+  const FLOOR_CHUNK = 16;
+
+  function hashText(text) {
+    let hash = 0;
+    for (let i = 0; i < text.length; i++) hash = (Math.imul(hash, 31) + text.charCodeAt(i)) >>> 0;
+    return hash.toString(16);
+  }
+
+  // Schlüssel der ganzen Referenz (Datei im Cache oder im Installer); ändert sich mit layers.json
+  function referenceKey(raw) {
+    return `refdb-layers-v${BUILD_VERSION}-${hashText(JSON.stringify(raw))}-${MAP_LEVELS.join('_')}-${FLOOR_LEVELS.join('_')}`;
+  }
+
+  // Kacheln einer Karte über alle Stufen (obere Grenze: Kinder schwarzer Kacheln fallen weg)
+  function tileSlots(map, levels = MAP_LEVELS) {
+    let sum = 0;
+    for (const z of levels) {
+      const b = tileBounds(map, z);
+      if (b) sum += (b.maxX - b.minX + 1) * (b.maxY - b.minY + 1);
+    }
+    return sum;
+  }
+
+  // Teile der Referenz in fester Reihenfolge: Zusatzkarten, dann Stockwerke in Gruppen.
+  // → [{ id, kind: 'map'|'floors', layers: [Ebenen], tileset?, key (Cache), weight (Aufwand, grob) }]
+  function pieces(registry, raw) {
+    const out = [];
+    const mapsRaw = new Map((raw.maps || []).map((m) => [m.key, m]));
+    for (const layer of registry.layers.filter((l) => l.kind === 'map')) {
+      out.push({
+        id: `map-${layer.key}`,
+        kind: 'map',
+        layers: [layer],
+        tileset: tileset(layer.map),
+        key: `refpart-v${BUILD_VERSION}-${hashText(JSON.stringify(mapsRaw.get(layer.key) || layer.key))}-${MAP_LEVELS.join('_')}-${layer.key}`,
+        weight: 5,
+      });
+    }
+    const floors = registry.layers.filter((l) => l.kind === 'floor');
+    const overlays = new Map((raw.overlays || []).map((o) => [o.id, o]));
+    for (let i = 0; i < floors.length; i += FLOOR_CHUNK) {
+      const group = floors.slice(i, i + FLOOR_CHUNK);
+      const text = JSON.stringify(group.map((l) => overlays.get(Number(String(l.key).replace('floor:', ''))) || l.key));
+      out.push({
+        id: `floors-${i / FLOOR_CHUNK}`,
+        kind: 'floors',
+        layers: group,
+        key: `refpart-v${BUILD_VERSION}-${hashText(text)}-${FLOOR_LEVELS.join('_')}-floors-${i / FLOOR_CHUNK}`,
+        weight: 0.5,
+      });
+    }
+    return out;
+  }
+
+  return { SURFACE, TEYVAT_MID, MAP_LEVELS, FLOOR_LEVELS, BUILD_VERSION, FLOOR_CHUNK, create, visible, tileBounds, tileset, tileSlots, referenceKey, pieces };
 });

@@ -32,6 +32,21 @@ jobs:
 
       - run: npm ci
 
+      # Fertige Erkennungsdaten der Zusatzebenen (Zusatzkarten, Stockwerke) kommen mit in den Installer, sonst baut die App
+      # sie beim ersten Start selbst (einige Minuten). Zwischengespeichert nach Kartendaten und Verfahren; scheitert der
+      # Schritt (Netz), geht es ohne weiter und die App baut sie selbst.
+      - name: Erkennungsdaten der Zusatzebenen (Cache)
+        id: layerref
+        uses: actions/cache@v4
+        with:
+          path: src/data/layers.ref.gz
+          key: layers-ref-${{ hashFiles('src/data/layers.json', 'src/shared/layers.js', 'src/shared/geo.js', 'src/tracker/matcher-core.js', 'src/tracker/reference-builder.js', 'tools/build-layer-ref.js') }}
+
+      - name: Erkennungsdaten der Zusatzebenen bauen
+        if: steps.layerref.outputs.cache-hit != 'true'
+        continue-on-error: true
+        run: node tools/build-layer-ref.js --cache "${{ runner.temp }}/layer-cache"
+
       - name: Profil-Pfad prüfen (productName und appId unverändert)
         shell: bash
         run: |
@@ -45,6 +60,15 @@ jobs:
         run: npm run dist -- --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Erkennungsdaten im Installer prüfen
+        shell: bash
+        run: |
+          node -e "
+            const asar = require('@electron/asar');
+            const found = asar.listPackage('dist/win-unpacked/resources/app.asar').some((f) => f.endsWith('/layers.ref.gz'));
+            console.log(found ? 'Fertige Erkennungsdaten der Zusatzebenen sind im Installer' : '::warning::Keine fertigen Erkennungsdaten im Installer, die App baut sie beim ersten Start selbst');
+          "
 
       - name: Version und Commit ermitteln
         id: meta
