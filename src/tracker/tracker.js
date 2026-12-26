@@ -332,6 +332,64 @@ async function prepareExtras(force, token, surfaceRef) {
   else setExtras('status.extrasFailed', 0);
 }
 
+// ---------- Fehlersuche: Minimap auf Stockwerken ----------
+// Folgt die Minimap auf einem Stockwerk/einer Zusatzkarte längere Zeit nicht, wird die Minimap-Ecke neben dem
+// Kartenbild an derselben Stelle gespeichert (Ordner minimap-debug im Datenordner, höchstens 8 Bilder je Sitzung),
+// damit man sieht, wie die Minimap im Spiel und das Kartenbild der Ebene voneinander abweichen.
+const minimapDebug = { since: 0, taken: new Map(), total: 0, busy: false };
+const MINIMAP_DEBUG_AFTER_MS = 2500;
+
+function watchMinimap(pos, corner, now) {
+  if (!minimap || !registry || minimap.layer === 0 || !minimap.pos) {
+    minimapDebug.since = 0;
+    return;
+  }
+  if (pos && pos.ok && pos.corr >= 0.6) {
+    minimapDebug.since = 0;
+    return;
+  }
+  minimapDebug.since ||= now;
+  if (now - minimapDebug.since < MINIMAP_DEBUG_AFTER_MS || minimapDebug.busy || minimapDebug.total >= 8) return;
+  const key = registry.layers[minimap.layer].key;
+  if ((minimapDebug.taken.get(key) || 0) >= 2) return;
+  minimapDebug.taken.set(key, (minimapDebug.taken.get(key) || 0) + 1);
+  minimapDebug.total++;
+  minimapDebug.since = now + 8000;
+  minimapDebug.busy = true;
+  const at = { ...minimap.pos };
+  const layer = minimap.layer;
+  const corr = pos && Number.isFinite(pos.corr) ? pos.corr : NaN;
+  saveMinimapDebug(layer, at, corner, corr).catch((err) => api.log(`minimap: Bild nicht gespeichert – ${err.message}`)).finally(() => { minimapDebug.busy = false; });
+}
+
+async function saveMinimapDebug(layer, at, corner, corr) {
+  const G = MinimapCore.GEOMETRY;
+  const half = 100;
+  const key = registry.layers[layer].key.replace(/[^\w-]/g, '_');
+  const panels = [];
+  const game = new OffscreenCanvas(corner.width, corner.height);
+  game.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(corner.data), corner.width, corner.height), 0, 0);
+  panels.push({ canvas: game, sx: G.cx - half, sy: G.cy - half });
+  for (const scale of G.scales) {
+    const img = await renderRegion(layer, at.x, at.y, scale, 2 * half);
+    const c = new OffscreenCanvas(img.width, img.height);
+    c.getContext('2d').putImageData(img, 0, 0);
+    panels.push({ canvas: c, sx: 0, sy: 0 });
+  }
+  const sheet = new OffscreenCanvas(4 * 2 * half + 15, 2 * half + 30);
+  const ctx = sheet.getContext('2d');
+  ctx.fillStyle = '#222';
+  ctx.fillRect(0, 0, sheet.width, sheet.height);
+  panels.forEach((p, i) => ctx.drawImage(p.canvas, p.sx, p.sy, 2 * half, 2 * half, 5 + i * (2 * half + 5), 25, 2 * half, 2 * half));
+  ctx.fillStyle = '#fff';
+  ctx.font = '14px sans-serif';
+  ctx.fillText(`${registry.layers[layer].key}  x=${at.x.toFixed(0)} y=${at.y.toFixed(0)}  corr=${Number.isFinite(corr) ? corr.toFixed(2) : 'none'}   [game | map at zoom ${G.scales.join(' | ')}]`, 6, 17);
+  const blob = await sheet.convertToBlob({ type: 'image/png' });
+  const name = `minimap-${key}-${Date.now()}.png`;
+  await api.debugImage(name, new Uint8Array(await blob.arrayBuffer()));
+  api.log(`minimap: Vergleichsbild ${name} gespeichert (corr=${Number.isFinite(corr) ? corr.toFixed(2) : 'none'})`);
+}
+
 // ---------- Drift-Prüfung im Worker ----------
 // Ohne Worker (Fehler beim Start) prüft der Kern wie bisher im selben Bild.
 
@@ -732,6 +790,7 @@ async function loop() {
           minimapAnchor = null;
         }
         const pos = await minimap.step(frame.corner, now);
+        watchMinimap(pos, frame.corner, now);
         if (teleportArrivalStats) {
           teleportArrivalStats.samples++;
           if (Number.isFinite(pos.corr) &&
