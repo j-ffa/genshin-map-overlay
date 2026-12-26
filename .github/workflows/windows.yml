@@ -1,6 +1,10 @@
 # Windows-Installer auf einem GitHub-Windows-Runner (NSIS), als Workflow-Artefakt.
 # Start: Actions → Windows build → Run workflow, oder automatisch bei jedem Push auf einen Branch.
 #
+# Release: "Run workflow" auf main mit gesetztem Haken "release" legt auf der Releases-Seite einen ENTWURF an
+# (Tag v<Version aus package.json>, Installer als Anhang). Der Entwurf ist nur für Mitwirkende sichtbar; veröffentlicht
+# wird von Hand auf GitHub. Für ein neues Release vorher die Version in package.json hochzählen (1.1.5-fork.1 → -fork.2).
+#
 # Der Installer überschreibt eine bestehende Installation und lässt %APPDATA%\Genshin Map Overlay
 # (Einstellungen, Profile, Fundlisten) unberührt – solange productName und appId gleich bleiben.
 # Der Schritt "Profil-Pfad prüfen" bricht ab, falls jemand das versehentlich ändert.
@@ -8,6 +12,11 @@ name: Windows build
 
 on:
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Zusätzlich einen ENTWURF auf der Releases-Seite anlegen (nur auf main)'
+        type: boolean
+        default: false
   push:
     branches: ['**']
 
@@ -59,3 +68,51 @@ jobs:
           path: dist/GenshinMapOverlay-Setup-*.exe
           if-no-files-found: error
           retention-days: 30
+
+  # Entwurf auf der Releases-Seite: nur von Hand, nur auf main, nie veröffentlicht (das macht man auf GitHub selbst)
+  release:
+    needs: build
+    if: inputs.release && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: GenshinMapOverlay-Setup-*
+          path: release
+          merge-multiple: true
+
+      - name: Entwurf anlegen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./package.json').version")
+          TAG="v$VERSION"
+          ls -la release
+          test "$(ls release/*.exe | wc -l)" = 1
+
+          # Schon veröffentlicht: abbrechen. Alter Entwurf derselben Version: ersetzen (erneutes Ausführen).
+          EXISTING=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq ".[] | select(.tag_name == \"$TAG\") | \"\(.id) \(.draft)\"")
+          if echo "$EXISTING" | grep -q ' false$'; then
+            echo "::error::Release $TAG ist schon veröffentlicht. Version in package.json hochzählen."
+            exit 1
+          fi
+          echo "$EXISTING" | while read -r id draft; do
+            if [ -n "$id" ]; then gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$id"; fi
+          done
+
+          cat > notes.md <<NOTES
+          Unofficial build of a fork of Genshin Map Overlay (original by FlavioForci), based on 1.1.5. Windows only.
+
+          Installs over an existing 1.1.5 and keeps its profiles, found markers and settings (%APPDATA%\Genshin Map Overlay). The app has no self-updater: to update, download and run the newer installer.
+
+          Built from commit $GITHUB_SHA.
+          NOTES
+
+          gh release create "$TAG" release/*.exe --draft --target "$GITHUB_SHA" \
+            --title "Genshin Map Overlay $VERSION (fork build)" --notes-file notes.md
