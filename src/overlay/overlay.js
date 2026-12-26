@@ -1,6 +1,6 @@
 // Overlay: Marker auf der Ingame-Karte + Panel.
 // Maus nur über Marker/Panel abfangen, sonst geht alles ans Spiel (ziehen, zoomen, Wegpunkte).
-/* global I18n, Media, Hud */
+/* global I18n, Media, Hud, Layers */
 const api = window.overlayApi;
 const $ = (id) => document.getElementById(id);
 
@@ -19,9 +19,16 @@ let enabled = new Set();
 let found = new Set();
 let foundByType = new Uint32Array(0);
 let trackerStatus = { phase: 'starting', message: '', progress: 0 };
+// Zusatzebenen werden im Hintergrund vorbereitet (Teyvat läuft schon): null oder { message, progress }
+let trackerExtras = null;
 let target = null;
 let velocity = null;
 let view = null;
+// Ebene der erkannten großen Karte (0 = Oberfläche); Marker anderer Ebenen werden nicht gezeichnet
+let mapLayer = 0;
+let layerShowFor = -1;
+let layerShow = null;
+let layerShowData = null;
 // Spielfigur auf der Minimap (Kartenpixel), vom Tracker; null = keine Minimap-Marker
 let minimap = null;
 // angebotener Marker in der Nähe (Index in data.markers) und kurz die Bestätigung nach dem Markieren
@@ -271,7 +278,37 @@ function tick(now) {
   if (animating) requestDraw();
 }
 
+// Je Marker-Ebene: auf der angezeigten Ebene zeigen? (Layers.visible), nur neu berechnet, wenn sich Ebene oder Daten ändern
+function layerFilter(layer) {
+  if (layerShowFor !== layer || layerShowData !== data || !layerShow) {
+    layerShowFor = layer;
+    layerShowData = data;
+    layerShow = Uint8Array.from(data.layers, (_, marker) => (Layers.visible(data.layers, layer, marker) ? 1 : 0));
+  }
+  return layerShow;
+}
+
+// Minimap-Symbole dieser Zeichnung (x, y, Breite, Höhe in 1080p-Pixeln, flach). Ist „In Screenshots sichtbar“ an, sieht auch
+// die Erkennung die Symbole auf der Minimap; sie blendet diese Stellen beim Vergleich aus (sonst verliert sie die Figur,
+// die Symbole verschwinden, sie findet sie wieder, die Symbole kehren zurück … = Flackern)
+const minimapIconRects = [];
+let lastMinimapIconKey = '';
+
+function reportMinimapIcons() {
+  const rects = settings.showInCaptures ? minimapIconRects : [];
+  const key = rects.join(',');
+  if (key === lastMinimapIconKey) return;
+  lastMinimapIconKey = key;
+  api.minimapIcons(rects);
+}
+
 function draw() {
+  minimapIconRects.length = 0;
+  paint();
+  reportMinimapIcons();
+}
+
+function paint() {
   const W = innerWidth;
   const H = innerHeight;
   ctx.clearRect(0, 0, W, H);
@@ -293,7 +330,8 @@ function draw() {
   // keine Marker über den Knöpfen der Ingame-Karte (verdecken sie, fangen Klicks ab)
   const hud = Hud.rects(W, H);
   const underHud = (x, y) => hud.some(([x0, y0, x1, y1]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
-  const { x: mx, y: my, id: ids } = data.markers;
+  const { x: mx, y: my, id: ids, layer: layerOf } = data.markers;
+  const showLayer = layerFilter(mapLayer);
   const ax = view.sx * W;
   const bx = view.ox * W;
   const ay = view.sy * H;
@@ -308,6 +346,7 @@ function draw() {
     const icon = iconBitmap(data.types[t].key);
     for (let k = 0; k < list.length && drawnCount < MAX_DRAWN; k++) {
       const i = list[k];
+      if (!showLayer[layerOf[i]]) continue;
       const x = ax * mx[i] + bx;
       const y = ay * my[i] + by;
       if (x < -half || y < 0 || x > W + half || y > H + size) continue;
@@ -362,7 +401,7 @@ function draw() {
 
 // Minimap (Weltansicht): Marker im Kreis oben links, kleiner, ohne Klicks.
 // Geometrie wie MinimapCore.GEOMETRY bei 1080p, skaliert mit der Höhe; Zoom (scale) meldet der Tracker.
-const MINIMAP = { cx: 168, cy: 125, radius: 98, iconScale: 0.6 };
+const MINIMAP = { cx: 168, cy: 125, radius: 98, iconScale: 0.6, maxIconRects: 400 };
 
 function drawMinimap() {
   const u = uiScale();
@@ -376,7 +415,8 @@ function drawMinimap() {
   const reach = (r + size) / s;
   // „in der Nähe“: Kartenpixel (z13) zwischen Spielfigur und Marker, einstellbar (nearbyRadius)
   const near = settings.nearbyRadius || 7;
-  const { x: mx, y: my, id: ids } = data.markers;
+  const { x: mx, y: my, id: ids, layer: layerOf } = data.markers;
+  const showLayer = layerFilter(minimap.layer || 0);
   let closest = -1;
   let closestD = Infinity;
   ctx.save();
@@ -388,6 +428,7 @@ function drawMinimap() {
     if (!list) continue;
     const icon = iconBitmap(data.types[t].key);
     for (const i of list) {
+      if (!showLayer[layerOf[i]]) continue;
       const dx = mx[i] - minimap.x;
       const dy = my[i] - minimap.y;
       if (Math.abs(dx) > reach || Math.abs(dy) > reach) continue;
@@ -402,6 +443,9 @@ function drawMinimap() {
         closestD = d;
       }
       ctx.globalAlpha = settings.opacity * (isFound ? 0.35 : 1);
+      if (minimapIconRects.length < MINIMAP.maxIconRects * 4 && d * s <= r + half) {
+        minimapIconRects.push(Math.round((x - half) / u), Math.round((y - size) / u), Math.round(size / u), Math.round(size / u));
+      }
       if (icon) ctx.drawImage(icon, Math.round(x - half), Math.round(y - size), Math.round(size), Math.round(size));
       else {
         ctx.fillStyle = '#d3bc8e';
@@ -422,6 +466,8 @@ function drawMinimap() {
     ctx.beginPath();
     ctx.arc(x, y, half + (3 + 2 * pulse) * u, 0, Math.PI * 2);
     ctx.stroke();
+    const ring = half + 6 * u;
+    minimapIconRects.push(Math.round((x - ring) / u), Math.round((y - ring) / u), Math.round(2 * ring / u), Math.round(2 * ring / u));
     requestDraw();
   }
   ctx.restore();
@@ -1096,7 +1142,8 @@ function renderStatus() {
     text = trackerStatus.message;
   }
   $('status').dataset.state = state;
-  $('status-text').textContent = text;
+  // Hinweis im Panel, nicht als Balken über dem Spiel: Teyvat funktioniert ja schon
+  $('status-text').textContent = state !== 'busy' && state !== 'error' && trackerExtras ? `${text} · ${trackerExtras.message}` : text;
 
   // Vorbereitung/Fehler auch bei geschlossenem Panel zeigen
   const hud = $('hud');
@@ -1241,8 +1288,14 @@ api.on('tracker:status', (next) => {
   renderStatus();
 });
 
+api.on('tracker:extras', (next) => {
+  trackerExtras = next;
+  renderStatus();
+});
+
 api.on('view', (next) => {
   lastViewAt = performance.now();
+  mapLayer = next.locked ? next.layer || 0 : 0;
   const wasLocked = !!target;
   if (next.locked) {
     const now = performance.now();

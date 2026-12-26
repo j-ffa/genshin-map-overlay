@@ -89,7 +89,8 @@ function corner(cv, meta, k) {
   if (!meta.crop) throw new Error('Aufnahme ohne Minimap-Ecke (record.js --minimap)');
   const big = await bigMap(cv, meta);
   const { renderView } = createRenderer(new DataStore(cacheDir));
-  const render = async (cx, cy, scale, size) => {
+  // Messbank: nur Oberfläche (Ebene 0)
+  const render = async (layer, cx, cy, scale, size) => {
     const v = await renderView(cv, cx, cy, scale, size, size);
     const img = { data: new Uint8ClampedArray(v.mat.data), width: size, height: size };
     v.mat.delete();
