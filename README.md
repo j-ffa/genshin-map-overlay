@@ -42,8 +42,10 @@ What has been checked in the game so far, on Windows with a 1440p monitor:
 - The Alt+E fix works, and the close-game window appears.
 
 Not confirmed in the game yet: the lower level of Ancient Sacred Mountain, the Sea of Bygone Eras, and the
-other underground floors such as dungeons and mountains. On some lower levels nothing has shown up so
-far, and it isn't known yet whether those levels simply have no markers or whether that is a bug.
+other underground floors such as dungeons and mountains. On some lower levels nothing showed up at
+first. The cause was found: the data import had skipped 44 floors of Ancient Sacred Mountain, Temple of
+Space, Frost Moon and the Sea of Bygone Eras. They are included now, which still has to be confirmed in
+the game.
 
 ## Features
 

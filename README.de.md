@@ -44,8 +44,10 @@ Im Spiel geprüft ist bisher, unter Windows mit einem 1440p-Monitor:
 - Die Alt+E-Korrektur funktioniert, und das Fenster beim Schließen des Spiels erscheint.
 
 Im Spiel noch nicht bestätigt: die untere Ebene des Uralten heiligen Bergs, das Meer vergangener Zeiten und
-die übrigen Untergrund-Stockwerke wie Dungeons und Berge. Auf manchen unteren Ebenen ist bisher nichts
-erschienen, und es ist noch nicht bekannt, ob es dort einfach keine Marker gibt oder ob das ein Fehler ist.
+die übrigen Untergrund-Stockwerke wie Dungeons und Berge. Auf manchen unteren Ebenen erschien zunächst
+nichts. Die Ursache ist gefunden: Der Datenimport hatte 44 Stockwerke des Uralten heiligen Bergs, des Tempels
+des Raums, von Frostmond und des Meers vergangener Zeiten übersprungen. Sie sind jetzt enthalten, was im Spiel
+noch bestätigt werden muss.
 
 ## Installieren
 
