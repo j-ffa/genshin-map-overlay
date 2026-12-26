@@ -1,5 +1,5 @@
 // Prüft die Minimap-Verfolgung an echten Minimap-Bildern aus dem Spiel (tools/samples/minimap, aus minimap-debug/).
-//   node tools/minimap-real-test.js [--cache dir]
+//   node tools/minimap-real-test.js [--cache dir] [--only teil-des-dateinamens,...]
 // Jedes Bild ist der Ausschnitt 200×200 um die Spielfigur; samples.json nennt Ebene und Ankerposition, bei der es entstand.
 // Die Minimap startet dort auf der Ebene und soll die Figur finden (richtige Ebene, Korrelation ≥ 0,6).
 // iconsFrom: Aufnahme mit Overlay-Symbolen auf der Minimap („In Screenshots sichtbar“); die Stellen der Symbole werden aus dem
@@ -43,15 +43,22 @@ async function loadCv() {
   };
   const samples = JSON.parse(fs.readFileSync(path.join(dir, 'samples.json'), 'utf8'));
   let failed = 0;
+  const only = opt('only', '') ? opt('only').split(',') : null;
   for (const smp of samples) {
+    if (only && !only.some((name) => smp.file.includes(name))) continue;
     // layer: Ebene, auf der die Minimap startet; expectLayer: Ebene, die sie finden soll (Standard: dieselbe, sonst Wechsel)
     const startIndex = registry.indexOfKey(smp.layer);
     const index = registry.indexOfKey(smp.expectLayer || smp.layer);
     const def = registry.layers[index];
     const floorPng = def.kind === 'floor' ? PNG.sync.read(Buffer.from(await store.floorImage(index))) : null;
     const render = async (layer, cx, cy, scale, size) => {
-      const view = await rendererFor(registry.layers[layer]).renderView(cv, cx, cy, scale, size, size);
-      if (layer !== 0 && floorPng) renderFloorOver(cv, registry.layers[layer], floorPng, cx, cy, scale, view);
+      const ldef = registry.layers[layer];
+      const view = await rendererFor(ldef).renderView(cv, cx, cy, scale, size, size);
+      if (layer !== 0 && floorPng) {
+        // Stockwerk einer Zusatzkarte: allein auf dunklem Grund (wie der Tracker), sonst über der Oberfläche
+        if (ldef.parent) view.mat.setTo(new cv.Scalar(0, 0, 0, 255));
+        renderFloorOver(cv, ldef, floorPng, cx, cy, scale, view);
+      }
       const img = { data: Uint8ClampedArray.from(view.mat.data), width: size, height: size };
       view.mat.delete();
       return img;

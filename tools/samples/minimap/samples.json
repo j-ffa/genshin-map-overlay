@@ -87,5 +87,19 @@
   "layer": "enkanomiya",
   "x": 1047995,
   "y": 1048018
+ },
+ {
+  "file": "asm-b1-minimap-1.png",
+  "layer": "floor:221",
+  "x": 1047791,
+  "y": 1048306,
+  "expectLayer": "ancient_sacred_mountain"
+ },
+ {
+  "file": "asm-b1-minimap-2.png",
+  "layer": "floor:221",
+  "x": 1047736,
+  "y": 1048282,
+  "expectLayer": "ancient_sacred_mountain"
  }
 ]
