@@ -11,7 +11,9 @@
   // Gemessen bei 1080p (testbilder/clips/welt1, welt2): Spielfigur bei (168, 125), Kartenkreis r ≈ 100.
   // Bildschirmpixel je Kartenpixel (z13): offene Welt 1,2, Stadt 3,6, Höhlen/Stockwerke 2,4 (an Shays Bildern aus der
   // Fontaine-Höhle und dem Natlan-Obergeschoss gemessen: Korrelation 0,83–0,97 bei 2,4, bei 1,2/3,6 nur 0,2–0,3); skaliert mit der Bildhöhe
-  const GEOMETRY = { cx: 168, cy: 125, radius: 100, scales: [1.2, 2.4, 3.6], corner: { x: 0, y: 0, w: 420, h: 330 } };
+  // mapScales: Zusatzkarten haben eigene Maßstäbe. Tempel der Zeit zeigt die Minimap auf 0,3 verkleinert (Bild von Shays PC),
+  // Frostmond 1,2; die übrigen sind noch nicht gemessen, darum alle Stufen probieren, bis eine passt
+  const GEOMETRY = { cx: 168, cy: 125, radius: 100, scales: [1.2, 2.4, 3.6], mapScales: [0.3, 0.6, 1.2, 2.4, 3.6], corner: { x: 0, y: 0, w: 420, h: 330 } };
   const LOADING_SAMPLE = { width: 96, height: 54 };
 
   function isLoadingScreen({ data, width, height }) {
@@ -50,13 +52,15 @@
   // - zoomSwitchCorr/zoomSwitchMargin: Wechsel nur bei so guter Korrelation und so viel Vorsprung
   // - waitRender: auf neues Kachelbild warten statt im Hintergrund (Messbank)
   // - iconPad: Rand (px) um die Overlay-Symbole, die beim Vergleich ausgelassen werden (Figur bewegt sich zwischen Zeichnen und Aufnahme)
+  // - iconKeep: so viel vom Vergleichskreis bleibt mindestens übrig; weitere Symbole werden nicht mehr ausgeblendet (mit zu wenig
+  //   Bildpunkten ist die Korrelation wertlos: Werte über 1 oder gar keine)
   // Ebenen (Oberfläche, Stockwerke): wird die aktuelle Ebene probeAfterMs lang schlecht erkannt, prüft der Tracker alle
   // probeEveryMs die anderen Ebenen an derselben Stelle (Unterwasser, Verlies, Stockwerk) und wechselt bei
   // layerSwitchCorr mit layerSwitchMargin Vorsprung, wenn es zweimal hintereinander dieselbe Ebene ist
   const DEFAULTS = {
     tplRadius: 86, arrowRadius: 18, search: 24, margin: 160, minCorr: 0.5, lostMs: 3000, maxJump: 40,
     zoomCheckEvery: 8, zoomCheckBelow: 0.8, zoomSwitchCorr: 0.75, zoomSwitchMargin: 0.08,
-    holdMs: 350, reacquireMs: 600, motionMaxAgeMs: 900, waitRender: false, iconPad: 3,
+    holdMs: 350, reacquireMs: 600, motionMaxAgeMs: 900, waitRender: false, iconPad: 1, iconKeep: 0.4,
     probeAfterMs: 200, probeEveryMs: 150, probeSearch: 16, layerSwitchCorr: 0.65, layerSwitchMargin: 0.15,
     // layers: Layers.create-Ergebnis (null = nur eine Ebene), log: (text) → Meldung bei Ebenenwechsel
     layers: null, log: null,
@@ -66,11 +70,24 @@
   const MOTION_MIN_CORR = 0.75;
   const MOTION_MAX_FRAME_GAP_MS = 220;
 
-  function mapSignal(cv, rgba, width, height) {
+  // Oberfläche: Rot/Blau-Kontrast. Stockwerke und Zusatzkarten: dazu Grün/Blau, die Karten dort sind graublau
+  // (Frostmond: Korrelation 0,55 → 0,74 auf Shays Bild, Stockwerke gleich oder besser)
+  const signalKind = (layer) => (layer ? 'gb' : 'rb');
+
+  function mapSignal(cv, rgba, width, height, kind = 'rb') {
     // The camera cone changes brightness. Relative red/blue contrast keeps
     // coastlines and terrain colors useful when it rotates across the minimap.
     const mat = new cv.Mat(height, width, cv.CV_32F);
     const values = mat.data32F;
+    if (kind === 'gb') {
+      for (let i = 0; i < values.length; i++) {
+        const r = rgba[i * 4];
+        const g = rgba[i * 4 + 1];
+        const b = rgba[i * 4 + 2];
+        values[i] = (g - b) / (g + b + 8) + 0.5 * (r - b) / (r + b + 8);
+      }
+      return mat;
+    }
     for (let i = 0; i < values.length; i++) {
       const r = rgba[i * 4];
       const b = rgba[i * 4 + 2];
@@ -201,7 +218,7 @@
         const at = { x: p.x, y: p.y };
         this.rendering.set(id, this.render(layer, at.x, at.y, s, size).then((img) => {
           const cv = this.cv;
-          const f = mapSignal(cv, img.data, img.width, img.height);
+          const f = mapSignal(cv, img.data, img.width, img.height, signalKind(layer));
           const old = this.regions.get(id);
           if (old) old.mat.delete();
           // Ebene inzwischen gewechselt (Probe, Anker): das Bild gehört niemandem mehr
@@ -250,24 +267,46 @@
       return { corr: mm.maxVal, x: reg.x + (x0 + mxl + fx + R - half) / s, y: reg.y + (y0 + myl + fy + R - half) / s };
     }
 
+    // Zoomstufen, die auf der Ebene in Frage kommen (Zusatzkarten: eigene Maßstäbe)
+    layerScales(layer) {
+      const def = this.layers && this.layers.layers[layer];
+      return def && def.kind === 'map' ? GEOMETRY.mapScales : GEOMETRY.scales;
+    }
+
     // Vergleichsmaske dieses Bildes: der Kreis, ohne die Stellen, an denen das Overlay selbst Symbole auf die Minimap zeichnet
-    // (icons: flach x, y, Breite, Höhe in Pixeln der Ecke; sie sind im aufgenommenen Bild mit drin). null = keine
+    // (icons: flach x, y, Breite, Höhe in Pixeln der Ecke; sie sind im aufgenommenen Bild mit drin). null = keine.
+    // Es bleiben mindestens iconKeep des Kreises übrig, sonst sind die Werte der Korrelation unbrauchbar
     frameMask(icons) {
       if (!icons || icons.length < 4) return null;
-      const cv = this.cv;
-      const R = this.o.tplRadius;
-      const mask = this.mask.clone();
-      const ox = GEOMETRY.cx - R;
-      const oy = GEOMETRY.cy - R;
+      const side = 2 * this.o.tplRadius;
+      const ox = GEOMETRY.cx - this.o.tplRadius;
+      const oy = GEOMETRY.cy - this.o.tplRadius;
       const pad = this.o.iconPad;
-      for (let i = 0; i + 3 < icons.length; i += 4) {
-        const x0 = Math.floor(icons[i] - ox - pad);
-        const y0 = Math.floor(icons[i + 1] - oy - pad);
-        const x1 = Math.ceil(icons[i] + icons[i + 2] - ox + pad);
-        const y1 = Math.ceil(icons[i + 1] + icons[i + 3] - oy + pad);
-        if (x1 <= 0 || y1 <= 0 || x0 >= 2 * R || y0 >= 2 * R) continue;
-        cv.rectangle(mask, new cv.Point(Math.max(0, x0), Math.max(0, y0)), new cv.Point(Math.min(2 * R, x1) - 1, Math.min(2 * R, y1) - 1), new cv.Scalar(0), -1);
+      if (!this.maskBits) {
+        this.maskBits = Uint8Array.from(this.mask.data);
+        this.maskArea = this.maskBits.reduce((n, v) => n + (v ? 1 : 0), 0);
       }
+      const keep = new Uint8Array(this.maskBits);
+      let left = this.maskArea;
+      const floor = this.maskArea * this.o.iconKeep;
+      let any = false;
+      for (let i = 0; i + 3 < icons.length; i += 4) {
+        const x0 = Math.max(0, Math.floor(icons[i] - ox - pad));
+        const y0 = Math.max(0, Math.floor(icons[i + 1] - oy - pad));
+        const x1 = Math.min(side, Math.ceil(icons[i] + icons[i + 2] - ox + pad));
+        const y1 = Math.min(side, Math.ceil(icons[i + 1] + icons[i + 3] - oy + pad));
+        if (x1 <= x0 || y1 <= y0) continue;
+        let gain = 0;
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (keep[y * side + x]) gain++;
+        if (!gain) continue;
+        if (left - gain < floor) continue;
+        for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) keep[y * side + x] = 0;
+        left -= gain;
+        any = true;
+      }
+      if (!any) return null;
+      const mask = this.mask.clone();
+      mask.data.set(keep);
       return mask;
     }
 
@@ -283,13 +322,21 @@
       // nach Anker/Verlust alle Zoomstufen, sonst die aktuelle und ab und zu die anderen (Stadt betreten/verlassen)
       this.steps++;
       const sure = this.scale && !this.fresh && !this.recovering && this.lastCorr >= this.o.zoomCheckBelow;
-      const scales = sure && this.steps % this.o.zoomCheckEvery ? [this.scale] : GEOMETRY.scales;
+      const scales = sure && this.steps % this.o.zoomCheckEvery ? [this.scale] : this.layerScales(this.layer);
       await Promise.all(scales.map((s) => this.ensureRegion(this.pos, s, this.o.waitRender)));
 
-      const signal = mapSignal(cv, corner.data, corner.width, corner.height);
-      const tpl = signal.roi(new cv.Rect(GEOMETRY.cx - R, GEOMETRY.cy - R, 2 * R, 2 * R));
-      signal.delete();
-      const frameMask = this.frameMask(icons);
+      // Vergleichsbild je Signalart (die Ebene bestimmt sie; beim Prüfen anderer Ebenen kann die zweite dazukommen)
+      const templates = {};
+      const templateFor = (kind) => {
+        if (!templates[kind]) {
+          const signal = mapSignal(cv, corner.data, corner.width, corner.height, kind);
+          templates[kind] = signal.roi(new cv.Rect(GEOMETRY.cx - R, GEOMETRY.cy - R, 2 * R, 2 * R));
+          signal.delete();
+        }
+        return templates[kind];
+      };
+      const tpl = templateFor(signalKind(this.layer));
+      let frameMask = this.frameMask(icons);
       const base = { mask: this.mask, motionMask: this.motionMask };
       if (frameMask) {
         this.mask = frameMask;
@@ -297,8 +344,17 @@
       }
       try {
         this.frameCorr = NaN;
-        const result = this.locate(tpl, scales, S, now);
-        const out = await this.probeLayers(tpl, result, now) || result;
+        let result = this.locate(tpl, scales, S, now);
+        // mit Maske nichts Brauchbares: noch einmal ohne (Symbole stören dann, aber besser als gar nichts)
+        if (frameMask && !Number.isFinite(this.frameCorr)) {
+          this.motionMask.delete();
+          this.mask = base.mask;
+          this.motionMask = base.motionMask;
+          frameMask.delete();
+          frameMask = null;
+          result = this.locate(tpl, scales, S, now);
+        }
+        const out = await this.probeLayers(tpl, result, now, templateFor) || result;
         this.trace(out, now);
         return out;
       } finally {
@@ -308,7 +364,7 @@
           this.motionMask = base.motionMask;
           frameMask.delete();
         }
-        tpl.delete();
+        for (const t of Object.values(templates)) t.delete();
       }
     }
 
@@ -324,10 +380,10 @@
       if (ok !== this.traceOk) {
         this.traceOk = ok;
         this.traceAt = now;
-        this.o.log(`minimap: ${key} ${ok ? 'tracking' : 'not tracking'} corr=${corr}${this.fresh ? ' (start)' : ''}${ok ? '' : ` probe=${this.lastProbeInfo || '-'}`}`);
+        this.o.log(`minimap: ${key} ${ok ? 'tracking' : 'not tracking'} corr=${corr}${this.fresh ? ' (start)' : ''}${ok ? '' : ` probe=${this.lastProbeInfo || '-'} zoom ${this.scaleInfo || '-'}`}`);
       } else if (!ok && now - this.traceAt > 3000) {
         this.traceAt = now;
-        this.o.log(`minimap: ${key} still not tracking corr=${corr} probe=${this.lastProbeInfo || '-'}${this.recovering ? ' (searching)' : ''}`);
+        this.o.log(`minimap: ${key} still not tracking corr=${corr} probe=${this.lastProbeInfo || '-'} zoom ${this.scaleInfo || '-'}${this.recovering ? ' (searching)' : ''}`);
       }
     }
 
@@ -341,7 +397,7 @@
 
     // Passt die aktuelle Ebene schlecht (Figur taucht, geht in ein Verlies), die anderen Ebenen an derselben Stelle prüfen.
     // → neues Ergebnis bei Wechsel, sonst null
-    async probeLayers(tpl, result, now) {
+    async probeLayers(tpl, result, now, templateFor) {
       const weak = !(this.frameCorr >= this.o.minCorr);
       if (!weak || !this.pos) {
         this.probeSince = null;
@@ -358,8 +414,8 @@
       for (const layer of candidates) {
         for (const s of scales) {
           await this.ensureRegion(this.pos, s, true, layer);
-          const m = this.match(tpl, s, this.o.probeSearch, this.pos, layer);
-          if (m && Number.isFinite(m.corr) && (!best || m.corr > best.corr)) best = { ...m, s, layer };
+          const m = this.match(templateFor(signalKind(layer)), s, this.o.probeSearch, this.pos, layer);
+          if (m && Number.isFinite(m.corr) && m.corr <= 1.001 && (!best || m.corr > best.corr)) best = { ...m, s, layer };
         }
       }
       this.lastProbeInfo = best ? `${this.layers.layers[best.layer].key} ${best.corr.toFixed(2)}` : 'none';
@@ -393,7 +449,7 @@
       this.confirmSince = null;
       this.confirmPosition = null;
       this.arrival = false;
-      this.rememberMotion(tpl, now);
+      this.rememberMotion(templateFor(signalKind(this.layer)), now);
       return { ok: true, x: best.x, y: best.y, scale: best.s, corr: best.corr, layer: this.layer };
     }
 
@@ -401,15 +457,18 @@
       const motion = this.predictMotion(tpl, now);
       let best = null;
       let current = null;
+      const info = [];
       for (const s of scales) {
         const predicted = motion && s === this.scale;
         const m = predicted ? this.match(tpl, s, 10, motion) : this.match(tpl, s, S);
         const correction = predicted && m ? Math.hypot(m.x - motion.x, m.y - motion.y) * s : 0;
         if (correction > 10 || (correction > 5 && m.corr < 0.7)) continue;
-        if (!m || !Number.isFinite(m.corr)) continue;
+        if (!m || !Number.isFinite(m.corr) || m.corr > 1.001) continue;
+        info.push(`${s}:${m.corr.toFixed(2)}`);
         if (s === this.scale) current = { ...m, s };
         if (!best || m.corr > best.corr) best = { ...m, s };
       }
+      this.scaleInfo = info.join(' ');
       if (!best) return this.useMotion(tpl, now, motion, NaN);
       this.frameCorr = best.corr;
       // Zoom nur wechseln, wenn die andere Stufe deutlich besser passt, und das zweimal hintereinander

@@ -1274,14 +1274,16 @@ ipcMain.on('tracker:extras', (event, extras) => {
   }
 });
 
-// Vergleichsbild der Minimap (Fehlersuche), höchstens 12 im Ordner minimap-debug
+// Vergleichsbild der Minimap (Fehlersuche), höchstens 40 im Ordner minimap-debug
 ipcMain.handle('tracker:debug-image', (event, name, bytes) => {
   if (!fromTracker(event) || typeof name !== 'string' || !/^minimap-[\w-]{1,60}-\d{10,15}\.png$/.test(name) || !bytes || bytes.length > 4e6) return false;
   const dir = path.join(app.getPath('userData'), 'minimap-debug');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, name), Buffer.from(bytes));
-  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.png')).sort();
-  for (const old of files.slice(0, Math.max(0, files.length - 12))) fs.unlinkSync(path.join(dir, old));
+  // die ältesten löschen (Zeitstempel im Namen, nicht der Name selbst: sonst gehen Ebenen weit vorn im Alphabet zuerst verloren)
+  const stamp = (f) => Number((f.match(/-(\d{10,15})\.png$/) || [])[1]) || 0;
+  const files = fs.readdirSync(dir).filter((f) => f.endsWith('.png')).sort((a, b) => stamp(a) - stamp(b));
+  for (const old of files.slice(0, Math.max(0, files.length - 40))) fs.unlinkSync(path.join(dir, old));
   return true;
 });
 

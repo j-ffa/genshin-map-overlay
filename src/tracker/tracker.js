@@ -390,7 +390,9 @@ async function saveMinimapDebug(layer, at, corner, corr) {
   const game = new OffscreenCanvas(corner.width, corner.height);
   game.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(corner.data), corner.width, corner.height), 0, 0);
   panels.push({ canvas: game, sx: G.cx - half, sy: G.cy - half });
-  for (const scale of G.scales) {
+  // Zusatzkarten: die kleinen Stufen (der Tempel der Zeit zeigt die Minimap auf 0,3 verkleinert), sonst 1,2 | 2,4 | 3,6
+  const scales = registry.layers[layer].kind === 'map' ? G.mapScales.slice(0, 3) : G.scales;
+  for (const scale of scales) {
     const img = await renderRegion(layer, at.x, at.y, scale, 2 * half);
     const c = new OffscreenCanvas(img.width, img.height);
     c.getContext('2d').putImageData(img, 0, 0);
@@ -403,7 +405,7 @@ async function saveMinimapDebug(layer, at, corner, corr) {
   panels.forEach((p, i) => ctx.drawImage(p.canvas, p.sx, p.sy, 2 * half, 2 * half, 5 + i * (2 * half + 5), 25, 2 * half, 2 * half));
   ctx.fillStyle = '#fff';
   ctx.font = '14px sans-serif';
-  ctx.fillText(`${registry.layers[layer].key}  x=${at.x.toFixed(0)} y=${at.y.toFixed(0)}  corr=${Number.isFinite(corr) ? corr.toFixed(2) : 'none'}   [game | map at zoom ${G.scales.join(' | ')}]`, 6, 17);
+  ctx.fillText(`${registry.layers[layer].key}  x=${at.x.toFixed(0)} y=${at.y.toFixed(0)}  corr=${Number.isFinite(corr) ? corr.toFixed(2) : 'none'}   [game | map at zoom ${scales.join(' | ')}]`, 6, 17);
   const blob = await sheet.convertToBlob({ type: 'image/png' });
   const name = `minimap-${key}-${Date.now()}.png`;
   await api.debugImage(name, new Uint8Array(await blob.arrayBuffer()));
