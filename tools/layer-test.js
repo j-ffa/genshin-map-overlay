@@ -3,6 +3,7 @@
 //   node tools/layer-test.js --count 6 --seed 3
 //   node tools/layer-test.js --only floor:78,enkanomiya
 //   node tools/layer-test.js --floors all        jedes Stockwerk einmal, ohne und mit Positionshinweis (wie der Tracker)
+//   Optionen: --surface-levels 10,11,12,13,14 (wie die App)  --lsh-bits 15
 // Baut dazu eine Referenz aus Teyvat (Stufen 10–12), den Zusatzkarten und allen Stockwerk-Bildern (Cache wie match-test).
 const fs = require('fs');
 const path = require('path');
@@ -173,7 +174,8 @@ function reprojectionError(res, truth) {
   const built = await buildReferences(cv);
   const layerFrames = Uint8Array.from(registry.layers.map((l) => l.frame));
   const layerRelaxed = Uint8Array.from(registry.layers.map((l) => (l.kind === 'floor' ? 1 : 0)));
-  const matcher = new MatcherCore.Matcher(cv, built.ref, { globalLevels: [10, 11, 12, 13], layerFrames, layerRelaxed });
+  const lsh = { bits: Number(opt('lsh-bits', 15)) }; // wie der Tracker (tracker.js installMatcher)
+  const matcher = new MatcherCore.Matcher(cv, built.ref, { globalLevels: [10, 11, 12, 13], layerFrames, layerRelaxed, lsh });
 
   const picks = [];
   const want = (key) => !only || only.includes(key);
