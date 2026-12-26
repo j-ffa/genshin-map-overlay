@@ -290,7 +290,27 @@ function layerFilter(layer) {
   return layerShow;
 }
 
+// Minimap-Symbole dieser Zeichnung (x, y, Breite, Höhe in 1080p-Pixeln, flach). Ist „In Screenshots sichtbar“ an, sieht auch
+// die Erkennung die Symbole auf der Minimap; sie blendet diese Stellen beim Vergleich aus (sonst verliert sie die Figur,
+// die Symbole verschwinden, sie findet sie wieder, die Symbole kehren zurück … = Flackern)
+const minimapIconRects = [];
+let lastMinimapIconKey = '';
+
+function reportMinimapIcons() {
+  const rects = settings.showInCaptures ? minimapIconRects : [];
+  const key = rects.join(',');
+  if (key === lastMinimapIconKey) return;
+  lastMinimapIconKey = key;
+  api.minimapIcons(rects);
+}
+
 function draw() {
+  minimapIconRects.length = 0;
+  paint();
+  reportMinimapIcons();
+}
+
+function paint() {
   const W = innerWidth;
   const H = innerHeight;
   ctx.clearRect(0, 0, W, H);
@@ -383,7 +403,7 @@ function draw() {
 
 // Minimap (Weltansicht): Marker im Kreis oben links, kleiner, ohne Klicks.
 // Geometrie wie MinimapCore.GEOMETRY bei 1080p, skaliert mit der Höhe; Zoom (scale) meldet der Tracker.
-const MINIMAP = { cx: 168, cy: 125, radius: 98, iconScale: 0.6 };
+const MINIMAP = { cx: 168, cy: 125, radius: 98, iconScale: 0.6, maxIconRects: 400 };
 
 function drawMinimap() {
   const u = uiScale();
@@ -425,6 +445,9 @@ function drawMinimap() {
         closestD = d;
       }
       ctx.globalAlpha = settings.opacity * (isFound ? 0.35 : 1);
+      if (minimapIconRects.length < MINIMAP.maxIconRects * 4 && d * s <= r + half) {
+        minimapIconRects.push(Math.round((x - half) / u), Math.round((y - size) / u), Math.round(size / u), Math.round(size / u));
+      }
       if (icon) ctx.drawImage(icon, Math.round(x - half), Math.round(y - size), Math.round(size), Math.round(size));
       else {
         ctx.fillStyle = '#d3bc8e';
@@ -445,6 +468,8 @@ function drawMinimap() {
     ctx.beginPath();
     ctx.arc(x, y, half + (3 + 2 * pulse) * u, 0, Math.PI * 2);
     ctx.stroke();
+    const ring = half + 6 * u;
+    minimapIconRects.push(Math.round((x - ring) / u), Math.round((y - ring) / u), Math.round(2 * ring / u), Math.round(2 * ring / u));
     requestDraw();
   }
   ctx.restore();

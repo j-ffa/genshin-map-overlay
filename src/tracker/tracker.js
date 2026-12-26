@@ -65,6 +65,8 @@ let teleportArrivalStats = null;
 let lastTeleportScan = -Infinity;
 let teleportSelectionStats = newTeleportSelectionStats();
 let minimapShown = false;
+// Stellen der Overlay-Symbole auf der Minimap (nur mit „In Screenshots sichtbar“ gesendet; leer = keine), die der Vergleich auslässt
+let minimapIcons = [];
 let unlockedSince = 0;
 let lastSearch = 0;
 let locked = false;
@@ -840,7 +842,7 @@ async function loop() {
           minimapStartedAt = now;
           minimapAnchor = null;
         }
-        const pos = await minimap.step(frame.corner, now);
+        const pos = await minimap.step(frame.corner, now, minimapIcons);
         if (minimapFallback) {
           if (pos.ok) {
             minimapFallback = null;
@@ -916,6 +918,9 @@ async function applySettings(next) {
   }
 }
 
+api.on('tracker:minimap-icons', (rects) => {
+  minimapIcons = Array.isArray(rects) ? rects : [];
+});
 api.on('tracker:settings', (next) => applySettings(next));
 api.on('tracker:rebuild', async () => {
   await prepareReference(true);

@@ -1330,6 +1330,13 @@ ipcMain.on('overlay:nearby', (event, id) => {
   updateNearbyHotkey();
 });
 
+// Stellen, an denen das Overlay Minimap-Symbole zeichnet (flach: x, y, Breite, Höhe in 1080p-Pixeln) → Tracker blendet sie aus
+ipcMain.on('overlay:minimap-icons', (event, rects) => {
+  if (!fromOverlay(event) || !Array.isArray(rects) || rects.length > 4000 || rects.length % 4 !== 0) return;
+  if (!rects.every((v) => Number.isFinite(v) && Math.abs(v) < 1e5)) return;
+  sendToTracker('tracker:minimap-icons', rects);
+});
+
 // Spielfigur auf der Minimap (Kartenpixel) oder null
 ipcMain.on('tracker:minimap', (event, pos) => {
   if (!fromTracker(event)) return;
