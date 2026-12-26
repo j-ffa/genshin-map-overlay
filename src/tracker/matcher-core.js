@@ -38,6 +38,7 @@
     layerRelaxed: null,
     // true = Grobsuche erst nur in der Oberfläche, dann (höchstens alle extraEveryMs) in den Zusatzebenen; false = alles zugleich
     separateExtras: true,
+    lshExtraBits: 13,
     extraEveryMs: 400,
     relaxed: { minInliers: 10, minSpread: 0.05 },
   };
@@ -486,9 +487,22 @@
       this.extraRef = null;
       this.extraLsh = null;
       this.extraAt = -Infinity;
+      // Die Indizes der Zusatzebenen sind kleiner und brauchen die feinere Fachaufteilung nicht: mehr Bits kosten Treffer
+      // (bei 15 statt 13 Bit finden die kleinen Stockwerke seltener ihre Gegenstücke: 214 statt 220 von 312)
+      const extraBits = Math.min(this.o.lsh.bits, this.o.lshExtraBits);
       if (extra) {
         this.extraRef = referenceLevels(ref, levels, (l) => l !== 0);
-        this.extraLsh = buildLsh(this.extraRef, this.o.lsh.tables, this.o.lsh.bits);
+        this.extraLsh = buildLsh(this.extraRef, this.o.lsh.tables, extraBits);
+      }
+      // Stockwerk-Suche nahe der letzten Position (locate mit restrict): eigener Index nur mit den Stockwerken, alle Zoomstufen.
+      // Im Gesamtindex füllt die dichte Oberfläche die Fächer, bevor der Filter greift (Fachgrenze), Stockwerke gingen verloren.
+      this.floorRef = null;
+      this.floorLsh = null;
+      const isFloor = this.o.layerRelaxed;
+      if (isFloor && extra) {
+        this.floorRef = referenceLevels(ref, null, (l) => isFloor[l] === 1);
+        if (this.floorRef.count) this.floorLsh = buildLsh(this.floorRef, this.o.lsh.tables, extraBits);
+        else this.floorRef = null;
       }
     }
 
@@ -530,11 +544,13 @@
         accept = (r) => levelOk[level[r]] === 1 && pts[2 * r] >= lx0 && pts[2 * r] <= lx1 && pts[2 * r + 1] >= ly0 && pts[2 * r + 1] <= ly1
           && (!frames || (frames[layer[r]] || 0) === frame);
       } else if (restrict) {
-        ref = this.ref;
-        lsh = this.lsh;
-        levels = this.ref.levels;
+        ref = this.floorRef || this.ref;
+        lsh = this.floorRef ? this.floorLsh : this.lsh;
+        levels = ref.levels;
         const { layerOk, x, y, radius } = restrict;
-        accept = (r) => layerOk[layer[r]] === 1 && Math.abs(pts[2 * r] - x) <= radius && Math.abs(pts[2 * r + 1] - y) <= radius;
+        const rpts = ref.pts;
+        const rlayer = ref.layer;
+        accept = (r) => layerOk[rlayer[r]] === 1 && Math.abs(rpts[2 * r] - x) <= radius && Math.abs(rpts[2 * r + 1] - y) <= radius;
       }
       const pairs = matchLsh(query, ref, lsh, accept, this.o);
       const tMatch = Date.now() - started - tDetect;
