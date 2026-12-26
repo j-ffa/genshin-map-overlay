@@ -51,5 +51,23 @@
   "x": 1048888,
   "y": 1046226,
   "iconsFrom": "floor78-underwater-clean.png"
+ },
+ {
+  "file": "temple-zoomed-out-1.png",
+  "layer": "temple_of_space",
+  "x": 1048275,
+  "y": 1048337
+ },
+ {
+  "file": "temple-zoomed-out-2.png",
+  "layer": "temple_of_space",
+  "x": 1048268,
+  "y": 1048321
+ },
+ {
+  "file": "frost-moon.png",
+  "layer": "frost_moon",
+  "x": 1051292,
+  "y": 1048999
  }
 ]
