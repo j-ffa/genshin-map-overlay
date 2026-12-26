@@ -3,7 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
-const { spawn, spawnSync } = require('child_process');
+const { execFile, spawn, spawnSync } = require('child_process');
 const {
   app, BrowserWindow, desktopCapturer, globalShortcut, ipcMain, Menu, Tray, nativeImage, screen, session, shell, systemPreferences,
 } = require('electron');
@@ -17,6 +17,7 @@ const TILESET = require('./data/tileset');
 const LAYERS = require('./data/layers.json');
 const Layers = require('./shared/layers');
 const hotkeyHelper = require('./hotkey-helper');
+const { GameWatch, MODES: GAME_CLOSE_MODES } = require('./game-watch');
 
 const ICON_PATH = path.join(__dirname, '..', 'assets', 'icon.png');
 // Windows: Admin-/UIPI-Themen, Tasten-Helfer, Genshin-Start. macOS: Panel über Vollbild, Aufnahme-Freigabe
@@ -34,9 +35,11 @@ let markerData = null;
 let overlayWin;
 let trackerWin;
 let profileWin = null;
+let gameClosedWin = null;
 let tray;
 let quitting = false;
 let saveTimer;
+let gameWatchTimer = null;
 const state = {
   tracker: { phase: 'starting', key: 'status.starting', progress: 0 },
   // Zusatzebenen werden im Hintergrund vorbereitet, während Teyvat schon läuft: null oder { key, params, progress }
@@ -110,6 +113,7 @@ if (hotkeyHelper.isHelperProcess()) {
 app.on('before-quit', () => {
   quitting = true;
   timers.forEach((timer) => clearInterval(timer));
+  clearTimeout(gameWatchTimer);
   if (found) found.flush();
 });
 app.on('will-quit', () => globalShortcut.unregisterAll());
@@ -146,6 +150,7 @@ async function start() {
   registerHotkeys();
   checkScreenPermission();
   if (cfg.askProfile) showProfiles();
+  watchGame();
 
   for (const event of ['display-added', 'display-removed', 'display-metrics-changed']) {
     screen.on(event, () => {
@@ -298,6 +303,7 @@ function keepOnTop() {
   overlayWin.setContentProtection(!cfg.showInCaptures);
   // Profil-Abfrage bleibt über dem Overlay
   if (alive(profileWin) && profileWin.isVisible()) profileWin.moveTop();
+  if (alive(gameClosedWin) && gameClosedWin.isVisible()) gameClosedWin.moveTop();
 }
 
 // Genshin (Admin) vorne → forward-Mausereignisse fehlen, Cursor daher selbst abfragen.
@@ -381,6 +387,8 @@ function publicSettings() {
     markerSize: cfg.markerSize,
     active: cfg.active,
     profile: profileName(profiles.active),
+    // Genshin beobachten gibt es nur unter Windows, dort auch die Einstellung zeigen
+    onGameClose: IS_WIN ? cfg.onGameClose : null,
   };
 }
 
@@ -730,6 +738,107 @@ function fitProfiles(height) {
   profileWin.focus();
 }
 
+// ---------- Genshin beendet ----------
+
+const GAME_CLOSED_WIDTH = 400;
+const gameWatch = new GameWatch();
+
+// true / false, null = nicht feststellbar (dann nichts ändern, sonst gilt ein Aussetzer als Spielende)
+function queryGenshin() {
+  return new Promise((resolve) => {
+    execFile('tasklist', ['/FI', 'IMAGENAME eq GenshinImpact.exe', '/FO', 'CSV', '/NH'], {
+      windowsHide: true,
+      encoding: 'utf8',
+      timeout: 8000,
+    }, (err, stdout) => resolve(err ? null : /GenshinImpact\.exe/i.test(stdout || '')));
+  });
+}
+
+// Nur Windows (nur dort wissen wir, ob das Spiel läuft). Bei „im Tray lassen“ wird nicht abgefragt
+function watchGame() {
+  if (!IS_WIN) return;
+  const tick = async () => {
+    gameWatchTimer = null;
+    if (quitting) return;
+    try {
+      const running = cfg.onGameClose === 'tray' ? null : await queryGenshin();
+      if (quitting) return;
+      handleGameWatch(gameWatch.update(running, Date.now(), cfg.onGameClose));
+    } catch (err) {
+      log(`game: Beobachtung fehlgeschlagen – ${err && err.stack ? err.stack : err}`);
+    }
+    if (quitting) return;
+    // Läuft das Spiel, genauer hinsehen; sonst reicht es, wenn der Start nach ein paar Sekunden auffällt
+    gameWatchTimer = setTimeout(tick, gameWatch.seen ? 5000 : 10000);
+  };
+  tick();
+}
+
+function handleGameWatch(action) {
+  if (action === 'prompt') {
+    log('game: Genshin beendet – frage, ob das Overlay bleiben soll');
+    showGameClosed();
+  } else if (action === 'dismiss') {
+    log('game: Abfrage geschlossen (Spiel läuft wieder oder Einstellung geändert)');
+    if (alive(gameClosedWin)) gameClosedWin.close();
+  } else if (action === 'quit') {
+    log('game: Genshin beendet – Overlay beendet sich (gemerkte Wahl)');
+    app.quit();
+  }
+}
+
+// Nach Tray-Menü oder Panel: Einstellung speichern; eine offene Abfrage reagiert beim nächsten Durchlauf
+function setOnGameClose(mode) {
+  if (!GAME_CLOSE_MODES.includes(mode) || mode === cfg.onGameClose) return;
+  log(`game: onGameClose = ${mode}`);
+  updateSettings({ onGameClose: mode });
+  if (mode === 'tray') handleGameWatch(gameWatch.update(null, Date.now(), mode));
+}
+
+// Eigenes Fenster (nicht das Overlay, das ist nicht anklickbar). Taucht über allem auf, nimmt dem Spiel oder
+// dem, was gerade getippt wird, aber nicht den Fokus. Bleibt bis zur Antwort, geht von selbst weg, wenn Genshin neu startet
+function showGameClosed() {
+  if (alive(gameClosedWin)) return;
+  gameClosedWin = new BrowserWindow({
+    width: GAME_CLOSED_WIDTH,
+    height: 200,
+    useContentSize: true,
+    show: false,
+    frame: false,
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    alwaysOnTop: true,
+    backgroundColor: '#2a303f',
+    title: 'Genshin Map Overlay',
+    icon: ICON_PATH,
+    webPreferences: {
+      preload: path.join(__dirname, 'gameclosed', 'preload.js'),
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      spellcheck: false,
+    },
+  });
+  gameClosedWin.setAlwaysOnTop(true, 'screen-saver');
+  gameClosedWin.loadFile(path.join(__dirname, 'gameclosed', 'index.html'));
+  gameClosedWin.on('closed', () => {
+    gameClosedWin = null;
+    // Mit X oder Esc zu: im Tray lassen, nicht merken, beim nächsten Spielende wieder fragen
+    if (gameWatch.prompting) gameWatch.answered();
+  });
+}
+
+function fitGameClosed(height) {
+  const area = targetDisplay().workArea;
+  gameClosedWin.setContentSize(GAME_CLOSED_WIDTH, Math.round(Math.min(area.height - 40, Math.max(120, height))));
+  if (gameClosedWin.isVisible()) return;
+  const [width, outer] = gameClosedWin.getSize();
+  gameClosedWin.setPosition(Math.round(area.x + (area.width - width) / 2), Math.round(area.y + (area.height - outer) / 2));
+  gameClosedWin.showInactive();
+}
+
 // ---------- Hotkeys ----------
 
 const HOTKEY_ACTIONS = {
@@ -895,6 +1004,16 @@ function updateTrayMenu() {
       })),
     },
     {
+      label: tr('gameClosed.setting'),
+      visible: IS_WIN,
+      submenu: GAME_CLOSE_MODES.map((mode) => ({
+        label: tr(`gameClosed.mode.${mode}`),
+        type: 'radio',
+        checked: cfg.onGameClose === mode,
+        click: () => setOnGameClose(mode),
+      })),
+    },
+    {
       label: tr('tray.advanced'),
       submenu: [
         { label: tr('tray.refreshData'), click: () => loadMarkerData(true) },
@@ -989,6 +1108,7 @@ ipcMain.on('overlay:settings', (event, patch) => {
   if (Number.isFinite(patch.markerSize)) allowed.markerSize = Math.min(48, Math.max(14, patch.markerSize));
   updateSettings(allowed);
   if (typeof patch.minimap === 'boolean') setMinimap(patch.minimap);
+  if (IS_WIN && typeof patch.onGameClose === 'string') setOnGameClose(patch.onGameClose);
 });
 
 ipcMain.on('overlay:found-toggle', (event, id) => {
@@ -1261,4 +1381,28 @@ ipcMain.on('profiles:close', (event) => {
 
 ipcMain.on('profiles:height', (event, height) => {
   if (fromProfiles(event) && Number.isFinite(height)) fitProfiles(height);
+});
+
+// Abfrage „Genshin wurde beendet“
+function fromGameClosed(event) {
+  return alive(gameClosedWin) && event.sender === gameClosedWin.webContents;
+}
+
+ipcMain.handle('gameclosed:state', (event) => (fromGameClosed(event) ? { language: lang } : null));
+
+ipcMain.on('gameclosed:choose', (event, choice, remember) => {
+  if (!fromGameClosed(event) || (choice !== 'tray' && choice !== 'quit')) return;
+  log(`game: Abfrage beantwortet – ${choice}${remember === true ? ' (gemerkt)' : ''}`);
+  if (remember === true) updateSettings({ onGameClose: choice });
+  gameWatch.answered();
+  gameClosedWin.close();
+  if (choice === 'quit') app.quit();
+});
+
+ipcMain.on('gameclosed:close', (event) => {
+  if (fromGameClosed(event)) gameClosedWin.close();
+});
+
+ipcMain.on('gameclosed:height', (event, height) => {
+  if (fromGameClosed(event) && Number.isFinite(height)) fitGameClosed(height);
 });

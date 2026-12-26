@@ -24,6 +24,10 @@ English: [README.md](README.md)
 
 Tipp: Tray-Menü → **Mit Windows starten**, dann ist das Overlay immer bereit.
 
+Wird das Spiel beendet, fragt das Overlay, ob es **im Tray weiterlaufen** oder sich **beenden** soll. Mit
+**Auswahl merken** kommt die Frage nicht mehr; ändern kann man das später unter **Wenn Genshin beendet
+wird** im Tray-Menü oder in den Panel-Einstellungen.
+
 ### Voraussetzungen
 
 - Windows 10 (ab Version 2004) oder Windows 11
@@ -151,6 +155,7 @@ Tray-Menü → **Erweitert** → **Einstellungsdatei öffnen**, danach **Einstel
 | `minimap` | `true` = Marker auf der Minimap, standardmäßig aus (auch in den Panel-Einstellungen und im Tray-Menü) |
 | `nearbyRadius` | Wie nah ein Marker für den Alt+E-Hinweis sein muss, in Kartenpixeln (Standard 7) |
 | `askProfile` | `false` = beim Start nicht nach dem Profil fragen (auch im Profil-Fenster) |
+| `onGameClose` | Was passiert, wenn Genshin beendet wird (Windows): `"ask"` (Standard), `"tray"` = im Tray bleiben, `"quit"` = nach einer Minute beenden (auch in den Panel-Einstellungen und im Tray-Menü) |
 | `genshinPath` | Pfad zur `GenshinImpact.exe`, falls sie nicht automatisch gefunden wird |
 
 ## Datenschutz

@@ -10,6 +10,7 @@
     "start": "electron .",
     "test:match": "node tools/match-test.js",
     "test:layers": "node tools/layer-test.js",
+    "test:gamewatch": "node tools/game-watch-test.js",
     "data:import-layers": "node tools/import-layers.js",
     "data:layer-ref": "node tools/build-layer-ref.js",
     "dist": "electron-builder --win nsis",
