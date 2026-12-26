@@ -103,6 +103,11 @@
         <span class="setting-name" data-i18n="ui.minimap"></span>
         <input id="minimap" type="checkbox">
       </label>
+      <!-- Nur unter Windows (main.js schickt sonst keinen Wert): dort weiß das Overlay, wann Genshin beendet wird -->
+      <div id="game-close-row" class="pill info-row" data-i18n-title="gameClosed.settingHint" hidden>
+        <span class="setting-name" data-i18n="gameClosed.setting"></span>
+        <button id="game-close" class="pill-btn" type="button"></button>
+      </div>
 
       <div class="section-head">
         <h2 data-i18n="ui.sectionKeys"></h2>
