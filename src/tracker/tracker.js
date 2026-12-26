@@ -1,7 +1,7 @@
 // Unsichtbares Tracker-Fenster: Aufnahme + Bildvergleich, Ergebnis an den Hauptprozess.
 // Ablauf (Fluss, Verankern, Drift) in tracker-core.js, Drift-Prüfung im Worker (check-worker.js),
 // Spielfigur auf der Minimap (Weltansicht) in minimap-core.js.
-/* global MatcherCore, ReferenceBuilder, TrackerCore, MinimapCore, TeleportCore, Hud, Layers */
+/* global MatcherCore, ReferenceBuilder, TrackerCore, MinimapCore, TeleportCore, PlayerArrow, Hud, Layers */
 const api = window.trackerApi;
 const CAPTURE_WIDTH = 1280;
 const FLOW_FPS = 30;
@@ -18,6 +18,12 @@ const ANCHOR_AFTER_MS = 1500;
 const TELEPORT_TARGET_MAX_AGE_MS = 1200;
 const TELEPORT_ARRIVAL_MS = 5000;
 const TELEPORT_SCAN_INTERVAL_MS = 80;
+// Pfeil der Spielfigur auf der großen Karte: Anker für die Minimap, wenn die Karte beim Erkennen schon verschoben war
+// (in Natlan wurde die Karte oft erst nach Ziehen/Zoomen erkannt → Kartenmitte ≠ Figur → Minimap fand nichts)
+const ARROW_SCAN_MS = 200;
+const ARROW_AGREE_MAP_PX = 15;
+const ARROW_ANCHOR_MIN_DIST = 25;
+const MINIMAP_FALLBACK_MS = 1500;
 const TELEPORT_EXIT_CONFIRM_MS = 250;
 // Zusatzebenen: Kachelstufen der Zusatzkarten und der Stockwerk-Bilder in der Referenz (Layers.MAP_LEVELS …)
 const MAP_LEVELS = Layers.MAP_LEVELS;
@@ -47,6 +53,10 @@ let cornerCtx = null;
 let loadingCtx = null;
 let minimap = null;
 let minimapAnchor = null;
+let playerArrow = null;
+let lastArrowScan = -Infinity;
+let minimapFallback = null;
+let minimapStartedAt = 0;
 let teleportTarget = null;
 let teleportLoading = false;
 let teleportNonLoadingSince = null;
@@ -614,6 +624,33 @@ function reportMinimap(m) {
   minimapShown = show;
 }
 
+// Pfeil der Figur im Kartenbild suchen (alle ARROW_SCAN_MS, nur bei erkannter Karte) → Kartenpixel. Zählt erst, wenn zwei
+// Funde am selben Kartenpunkt liegen (die Figur steht, solange die Karte offen ist; Ziehen/Zoomen ändert die Kartenposition nicht)
+function scanPlayerArrow(img, res, now) {
+  if (now - lastArrowScan < ARROW_SCAN_MS) return;
+  lastArrowScan = now;
+  const found = PlayerArrow.find(img.data, img.width, img.height, Hud.trackerRects(img.width, img.height));
+  if (!found) return;
+  const x = (found.x - res.tx) / res.s;
+  const y = (found.y - res.ty) / res.s;
+  const layer = res.layer || 0;
+  const same = playerArrow && playerArrow.layer === layer && Math.hypot(x - playerArrow.x, y - playerArrow.y) <= ARROW_AGREE_MAP_PX;
+  playerArrow = { x, y, layer, seen: same ? playerArrow.seen + 1 : 1 };
+}
+
+// Anker der Minimap beim Schließen der Karte: Kartenmitte wie bisher, außer die Karte war verschoben (Pfeil weit von der
+// Mitte) → dann der Pfeil, und die Mitte als zweiter Versuch, falls die Minimap dort nichts bestätigt
+function chooseMinimapAnchor(anchor) {
+  minimapFallback = null;
+  const arrow = anchor.fromMap && playerArrow && playerArrow.seen >= 2 && playerArrow.layer === anchor.layer ? playerArrow : null;
+  if (!arrow) return anchor;
+  const away = Math.hypot(arrow.x - anchor.x, arrow.y - anchor.y);
+  if (away < ARROW_ANCHOR_MIN_DIST) return anchor;
+  minimapFallback = { x: anchor.x, y: anchor.y, layer: anchor.layer };
+  api.log(`minimap: anchor from player arrow, map centre was ${away.toFixed(0)} map px away`);
+  return { x: arrow.x, y: arrow.y, layer: arrow.layer };
+}
+
 function rememberTeleportTarget(img, now) {
   if (now - lastTeleportScan < TELEPORT_SCAN_INTERVAL_MS) return;
   lastTeleportScan = now;
@@ -767,12 +804,14 @@ async function loop() {
         if (res.ok) {
           // Karte frisch geöffnet (vorher Weltansicht) → Mitte = Spielfigur, Anker für die Minimap
           if (!wasLocked && res.mode !== 'local-recovery' && now - unlockedSince > ANCHOR_AFTER_MS && minimap) {
-            minimapAnchor = { x: (img.width / 2 - res.tx) / res.s, y: (img.height / 2 - res.ty) / res.s, layer: res.layer || 0 };
+            minimapAnchor = { x: (img.width / 2 - res.tx) / res.s, y: (img.height / 2 - res.ty) / res.s, layer: res.layer || 0, fromMap: true };
+            playerArrow = null;
             teleportArrivalUntil = 0;
             teleportArrivalStats = null;
             minimap.stop();
           }
           lastLockAt = Date.now();
+          if (minimapEnabled) scanPlayerArrow(img, res, now);
           report(res, img.width, img.height);
         } else if (!core.locked) {
           if (wasLocked) {
@@ -785,13 +824,26 @@ async function loop() {
         }
       }
       if (core.locked || !minimapOn) {
+        minimapFallback = null;
         reportMinimap(null);
       } else if (frame.corner) {
         if (minimapAnchor) {
-          minimap.start(minimapAnchor.x, minimapAnchor.y, now, !!teleportArrivalUntil, minimapAnchor.layer);
+          const anchor = chooseMinimapAnchor(minimapAnchor);
+          minimap.start(anchor.x, anchor.y, now, !!teleportArrivalUntil, anchor.layer);
+          minimapStartedAt = now;
           minimapAnchor = null;
         }
         const pos = await minimap.step(frame.corner, now);
+        if (minimapFallback) {
+          if (pos.ok) {
+            minimapFallback = null;
+          } else if (now - minimapStartedAt > MINIMAP_FALLBACK_MS) {
+            api.log('minimap: arrow anchor not confirmed, trying the map centre');
+            minimap.start(minimapFallback.x, minimapFallback.y, now, false, minimapFallback.layer);
+            minimapStartedAt = now;
+            minimapFallback = null;
+          }
+        }
         watchMinimap(pos, frame.corner, now);
         if (teleportArrivalStats) {
           teleportArrivalStats.samples++;
