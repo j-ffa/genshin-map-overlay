@@ -200,7 +200,8 @@ async function renderRegion(layer, cx, cy, scale, size) {
 }
 
 function referenceKey() {
-  return `refdb-v1-${settings.tileset.version}-${settings.levels.join('_')}`;
+  // v2: dichtere Referenz der Oberfläche (ReferenceBuilder.SURFACE_DENSITY); v1 reichte in Natlan nicht für eine sichere Erkennung
+  return `refdb-v2-${settings.tileset.version}-${settings.levels.join('_')}`;
 }
 
 function decodeImage(bytes) {
@@ -483,7 +484,8 @@ function installMatcher(ref, bytes, withLayers) {
   const coarse = settings.levels.filter((z) => z <= 13);
   const layerFrames = Uint8Array.from(registry.layers.map((l) => l.frame));
   const layerRelaxed = Uint8Array.from(registry.layers.map((l) => (l.kind === 'floor' ? 1 : 0)));
-  const options = { globalLevels: coarse.length ? coarse : null, mask: MASK, globalMask: null, layerFrames, layerRelaxed };
+  // lsh.bits 15: die dichtere Referenz hat dreimal so viele Einträge je Tabellenfach, 15 Bit hält den Abgleich so schnell wie vorher
+  const options = { globalLevels: coarse.length ? coarse : null, mask: MASK, globalMask: null, layerFrames, layerRelaxed, lsh: { bits: 15 } };
   layersLoaded = withLayers;
   matcher = new MatcherCore.Matcher(cv, ref, options);
   if (core) core.reset();

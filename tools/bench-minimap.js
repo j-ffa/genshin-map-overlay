@@ -35,7 +35,7 @@ async function loadCv() {
 async function bigMap(cv, meta) {
   const file = path.join(dir, 'bigmap-full.json');
   if (fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
-  const ref = MatcherCore.deserializeReference(fs.readFileSync(path.join(cacheDir, 'reference', `refdb-v1-${TILESET.version}-10_11_12_13_14.bin`))).ref;
+  const ref = MatcherCore.deserializeReference(fs.readFileSync(path.join(cacheDir, 'reference', `refdb-v2-${TILESET.version}-10_11_12_13_14.bin`))).ref;
   const m = new MatcherCore.Matcher(cv, ref, { globalLevels: [10, 11, 12, 13] });
   const out = [];
   let prior = null;

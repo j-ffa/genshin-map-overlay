@@ -42,7 +42,7 @@ async function loadCv() {
 const { tileRgba, renderView } = createRenderer(store);
 
 async function loadReference(cv) {
-  const file = path.join(cacheDir, 'reference', `refdb-v1-${TILESET.version}-${levels.join('_')}.bin`);
+  const file = path.join(cacheDir, 'reference', `refdb-v2-${TILESET.version}-${levels.join('_')}.bin`);
   if (fs.existsSync(file)) return MatcherCore.deserializeReference(fs.readFileSync(file)).ref;
   console.log(`Referenz wird gebaut (Zoomstufen ${levels.join(', ')}) …`);
   const started = Date.now();

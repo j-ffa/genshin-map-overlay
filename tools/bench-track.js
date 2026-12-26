@@ -377,7 +377,7 @@ function printTable(rows) {
 
 (async () => {
   const cv = await loadCv();
-  const file = path.join(cacheDir, 'reference', `refdb-v1-${TILESET.version}-${LEVELS.join('_')}.bin`);
+  const file = path.join(cacheDir, 'reference', `refdb-v2-${TILESET.version}-${LEVELS.join('_')}.bin`);
   const ref = MatcherCore.deserializeReference(fs.readFileSync(file)).ref;
   const clip = opt('clip', null);
   if (clip && has('make-truth')) {

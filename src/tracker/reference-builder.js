@@ -73,8 +73,18 @@
     }, options);
   }
 
+  // Teyvat (Oberfläche) bekommt dreimal so viele Merkmale je Fläche wie MatcherCore.DEFAULTS.reference.density:
+  // Bei 0,0006 liefert die Referenz auf einem normal gezoomten Bildschirm weit weniger Merkmale (~550) als die Aufnahme
+  // (1500) → in Natlan (glattes Gelände, wenig starke Ecken) blieben oft nur 12–47 Inlier und die Karte wurde nicht
+  // erkannt. Bei 0,0018 sind es ~1650, etwa so viele wie die Aufnahme. Mehr bringt nichts (die Aufnahme hat nicht mehr).
+  // Zusatzkarten und Stockwerke behalten ihre eigene Dichte.
+  const SURFACE_DENSITY = 0.0018;
+
   // layer: Ebene, der die Punkte gehören (Zusatzkarte); Oberfläche = 0
   async function build(cv, tileset, levels, loadTileRgba, options, onProgress, layer = 0) {
+    if (layer === 0 && !(options && options.reference && options.reference.density)) {
+      options = { ...(options || {}), reference: { ...((options && options.reference) || {}), density: SURFACE_DENSITY } };
+    }
     const all = levels.filter((z) => tileset.tileBounds[z]).flatMap((z) => blocksForLevel(tileset, z));
     const results = [];
     for (let i = 0; i < all.length; i++) {
@@ -160,5 +170,5 @@
     return MatcherCore.mergeReferences(parts);
   }
 
-  return { build, blocksForLevel, buildFloor, buildPiece };
+  return { build, blocksForLevel, buildFloor, buildPiece, SURFACE_DENSITY };
 });
