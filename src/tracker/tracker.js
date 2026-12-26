@@ -16,11 +16,15 @@ const MINIMAP_FPS = 15;
 const MINIMAP_RECOVERY_FPS = 4;
 const ANCHOR_AFTER_MS = 1500;
 const TELEPORT_TARGET_MAX_AGE_MS = 1200;
+// So lange bleibt ein Fund der Wegpunkt-Auswahl brauchbar (zwischen Schließen der Karte und Ladebildschirm vergeht bis zu eine
+// Sekunde; auf den Zusatzkarten gelingt die Zuordnung der Karte nur selten und dann oft nur einmal)
+const TELEPORT_TARGET_KEEP_MS = 2500;
 // Zwei Funde derselben Auswahl gelten als gleich, wenn sie höchstens 12 Kartenpixel oder diese Bildschirmpixel auseinanderliegen
 // (Zusatzkarten sind weit herausgezoomt: 12 Kartenpixel sind dort nur 1-2 Bildschirmpixel, das Rauschen der Zuordnung ist größer)
 const TELEPORT_SAME_SCREEN_PX = 6;
 // Ein einzelner frischer Fund mit so vielen Inliern reicht als Ziel, auch ohne zweiten Fund (die Ankunftsprüfung fängt Fehler ab)
-const TELEPORT_LONE_MIN_INLIERS = 40;
+// (Zusatzkarten sind weit herausgezoomt und merkmalsarm: dort sind 20-40 Inlier schon ein guter Fund; ab 12 gilt die Karte als erkannt)
+const TELEPORT_LONE_MIN_INLIERS = 20;
 const TELEPORT_ARRIVAL_MS = 5000;
 const TELEPORT_SCAN_INTERVAL_MS = 80;
 const TELEPORT_EXIT_CONFIRM_MS = 250;
@@ -53,6 +57,7 @@ let loadingCtx = null;
 let minimap = null;
 let minimapAnchor = null;
 let teleportTarget = null;
+let lastSighting = null;
 let teleportLoading = false;
 let teleportNonLoadingSince = null;
 let teleportArrivalUntil = 0;
@@ -641,8 +646,12 @@ function rememberTeleportTarget(img, now) {
   if (now - lastTeleportScan < TELEPORT_SCAN_INTERVAL_MS) return;
   lastTeleportScan = now;
   teleportSelectionStats.scans++;
+  const panelsBefore = teleportSelectionStats.panels;
   const point = TeleportCore.selectedWaypoint(img, teleportSelectionStats);
-  if (!point) return;
+  if (!point) {
+    if (teleportSelectionStats.panels > panelsBefore) watchWaypointPanel(img, now, 'Leiste da, kein Wegpunkt erkannt');
+    return;
+  }
   teleportSelectionStats.rings++;
   // Resolve the target against the visible map. The regular tracking result
   // can still be following features obscured by the newly opened panel.
@@ -656,6 +665,7 @@ function rememberTeleportTarget(img, now) {
   if (!view.ok) view = matcher.locate(cropped, point.mapWidth, img.height, null, false, 800);
   if (!view.ok) {
     teleportSelectionStats.failedMapInliers = Math.max(teleportSelectionStats.failedMapInliers, view.inliers);
+    watchWaypointPanel(img, now, 'Wegpunkt da, Karte nicht erkannt');
     return;
   }
   teleportSelectionStats.mapMatches++;
@@ -669,6 +679,32 @@ function rememberTeleportTarget(img, now) {
     teleportSelectionStats.lastScale = Math.round(view.s * 1000) / 1000;
   }
   teleportTarget = { x, y, layer: view.layer || 0, at: now, confirmed: !!same, inliers: view.inliers };
+  lastSighting = { at: now, inliers: view.inliers, confirmed: !!same };
+}
+
+// Fehlersuche: Bild des Bildschirms, wenn die Auswahlleiste da war, aber kein Wegpunkt (Ring) oder keine Karte erkannt wurde
+// (Ordner minimap-debug, höchstens 4 je Sitzung, nicht öfter als alle 6 s)
+const waypointDebug = { total: 0, last: -Infinity, busy: false };
+function watchWaypointPanel(img, now, reason) {
+  if (waypointDebug.busy || waypointDebug.total >= 4 || now - waypointDebug.last < 6000) return;
+  waypointDebug.busy = true;
+  waypointDebug.total++;
+  waypointDebug.last = now;
+  saveWaypointDebug(img, reason)
+    .catch((err) => api.log(`minimap: Bild nicht gespeichert – ${err.message}`))
+    .finally(() => { waypointDebug.busy = false; });
+}
+
+async function saveWaypointDebug(img, reason) {
+  const full = new OffscreenCanvas(img.width, img.height);
+  full.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(img.data), img.width, img.height), 0, 0);
+  const w = Math.min(1280, img.width);
+  const out = new OffscreenCanvas(w, Math.round(img.height * w / img.width));
+  out.getContext('2d').drawImage(full, 0, 0, out.width, out.height);
+  const blob = await out.convertToBlob({ type: 'image/png' });
+  const name = `minimap-waypoint-${Date.now()}.png`;
+  const ok = await api.debugImage(name, new Uint8Array(await blob.arrayBuffer()));
+  api.log(`minimap: Bild der Wegpunkt-Auswahl ${ok ? name : '(zu groß, nicht gespeichert)'} (${reason})`);
 }
 
 function newTeleportSelectionStats() {
@@ -729,7 +765,7 @@ async function loop() {
       const minimapEnabled = settings.minimap !== false && !!minimap;
       const scanAfterMap = minimapEnabled && unlockedSince > 0 && now - unlockedSince < TELEPORT_TARGET_MAX_AGE_MS;
       const searchDue = core.locked || recentlyLocked || scanAfterMap || now - lastSearch >= settings.searchIntervalMs;
-      if (teleportTarget && now - teleportTarget.at > TELEPORT_TARGET_MAX_AGE_MS) teleportTarget = null;
+      if (teleportTarget && now - teleportTarget.at > TELEPORT_TARGET_KEEP_MS) teleportTarget = null;
       if (teleportArrivalUntil && now >= teleportArrivalUntil) {
         minimap.stop();
         minimapAnchor = null;
@@ -770,7 +806,8 @@ async function loop() {
         api.log('minimap: anchor cleared on loading screen');
         if (minimapAnchor) rememberPosition(minimapAnchor.x, minimapAnchor.y, now, minimapAnchor.layer);
         if (minimapAnchor) api.log(`minimap: selected waypoint saved for arrival x=${minimapAnchor.x.toFixed(1)} y=${minimapAnchor.y.toFixed(1)}${minimapAnchor.lone ? ' (single sighting)' : ''}`);
-        else api.log('minimap: no confirmed waypoint at loading');
+        else api.log(`minimap: no confirmed waypoint at loading${lastSighting ? ` (last sighting ${lastSighting.inliers} inliers, ${Math.round(now - lastSighting.at)} ms before)` : ''}`);
+        lastSighting = null;
         continue;
       }
       if (teleportLoading) {

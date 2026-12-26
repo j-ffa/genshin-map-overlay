@@ -14,14 +14,17 @@
   // Zusatzkarten haben eigene Maßstäbe und eigene Farben (an Shays Bildern gemessen, Korrelation in Klammern):
   // Tempel der Zeit 0,3 (0,80), Enkanomiya 0,3 (0,86), Ancient Sacred Mountain 0,2 (0,91), Chasm 0,15 (0,93, nur mit
   // Sättigung; Rot/Blau 0,36), Frostmond 1,2 (0,75 mit Grün/Blau, Rot/Blau nur 0,55). Unbekannte Karten: alle Stufen probieren.
+  // Unterirdisch ist die Minimap doppelt so stark vergrößert wie oben (Höhlen 2,4 statt 1,2); auf der unteren Ebene des Ancient
+  // Sacred Mountain zeigt sie dabei weiterhin das Bild der oberen Ebene (Shays Bilder: Korrelation 0,95 bei 0,4, das Stockwerk
+  // selbst nur 0,6): floorsShowMap = die Stockwerke dieser Karte werden mit dem Bild der Karte verglichen, floorScale = Zoom dort.
   const MAP_HINTS = {
     temple_of_space: { scale: 0.3, signal: 'rb' },
     enkanomiya: { scale: 0.3, signal: 'gb' },
-    ancient_sacred_mountain: { scale: 0.2, signal: 'rb' },
+    ancient_sacred_mountain: { scale: 0.2, signal: 'rb', floorScale: 0.4, floorsShowMap: true },
     chasm: { scale: 0.15, signal: 'sat' },
     frost_moon: { scale: 1.2, signal: 'gb' },
   };
-  const GEOMETRY = { cx: 168, cy: 125, radius: 100, scales: [1.2, 2.4, 3.6], mapScales: [0.15, 0.2, 0.3, 0.6, 1.2, 2.4, 3.6], corner: { x: 0, y: 0, w: 420, h: 330 } };
+  const GEOMETRY = { cx: 168, cy: 125, radius: 100, scales: [1.2, 2.4, 3.6], mapScales: [0.15, 0.2, 0.3, 0.4, 0.6, 1.2, 2.4, 3.6], corner: { x: 0, y: 0, w: 420, h: 330 } };
   const LOADING_SAMPLE = { width: 96, height: 54 };
 
   function isLoadingScreen({ data, width, height }) {
@@ -153,8 +156,21 @@
       return !!this.pos;
     }
 
+    // Karte, deren Bild die Minimap auf diesem Stockwerk zeigt (MAP_HINTS.floorsShowMap), sonst null
+    mapShownOnFloor(layer) {
+      const def = this.layers && layer ? this.layers.layers[layer] : null;
+      if (!def || def.kind !== 'floor' || !def.parent) return null;
+      const hint = MAP_HINTS[this.layers.layers[def.parent].key];
+      return hint && hint.floorsShowMap ? def.parent : null;
+    }
+
     start(x, y, now, arrival = false, layer = 0) {
       this.clearMotion();
+      const shown = this.mapShownOnFloor(layer);
+      if (shown !== null) {
+        if (this.o.log) this.o.log(`minimap: ${this.layers.layers[layer].key} is compared with the picture of ${this.layers.layers[shown].key}`);
+        layer = shown;
+      }
       this.setLayer(layer);
       this.pos = { x, y };
       this.lastGood = now;
@@ -295,7 +311,19 @@
       if (!def || def.kind !== 'map') return GEOMETRY.scales;
       // bekannte Karte: nur ihr Zoom, solange die Figur nicht verloren ist (spart Rechenzeit); sonst alle Stufen
       const hint = MAP_HINTS[def.key];
-      return hint && !this.recovering ? [hint.scale] : GEOMETRY.mapScales;
+      if (!hint || this.recovering) return GEOMETRY.mapScales;
+      return hint.floorScale ? [hint.scale, hint.floorScale] : [hint.scale];
+    }
+
+    // Zoomstufen, mit denen eine andere Ebene beim Prüfen verglichen wird
+    probeScales(layer) {
+      const def = this.layers.layers[layer];
+      const map = def.kind === 'floor' ? def.parent : def.index;
+      const hint = map ? MAP_HINTS[this.layers.layers[map].key] : null;
+      if (hint) return [hint.scale, hint.floorScale || hint.scale * 2];
+      // Zusatzkarte ohne gemessenen Zoom: alle Stufen (sie sind dort viel kleiner als auf der Oberfläche)
+      if (map) return GEOMETRY.mapScales;
+      return this.scale ? [this.scale] : GEOMETRY.scales;
     }
 
     // Farbsignal der Ebene: Oberfläche Rot/Blau, Stockwerke Grün/Blau + Rot/Blau, Zusatzkarten je nach Karte
@@ -355,7 +383,11 @@
       // nach Anker/Verlust alle Zoomstufen, sonst die aktuelle und ab und zu die anderen (Stadt betreten/verlassen)
       this.steps++;
       const sure = this.scale && !this.fresh && !this.recovering && this.lastCorr >= this.o.zoomCheckBelow;
-      const scales = sure && this.steps % this.o.zoomCheckEvery ? [this.scale] : this.layerScales(this.layer);
+      let scales = [this.scale];
+      if (!(sure && this.steps % this.o.zoomCheckEvery)) {
+        scales = this.layerScales(this.layer);
+        if (this.scale && !scales.includes(this.scale)) scales = [this.scale, ...scales];
+      }
       await Promise.all(scales.map((s) => this.ensureRegion(this.pos, s, this.o.waitRender)));
 
       // Vergleichsbild je Signalart (die Ebene bestimmt sie; beim Prüfen anderer Ebenen kann die zweite dazukommen)
@@ -434,7 +466,8 @@
     // Passt die aktuelle Ebene schlecht (Figur taucht, geht in ein Verlies), die anderen Ebenen an derselben Stelle prüfen.
     // → neues Ergebnis bei Wechsel, sonst null
     async probeLayers(tpl, result, now, templateFor) {
-      const weak = !(this.frameCorr >= this.o.minCorr);
+      // schwach: unter minCorr, oder beim Start nicht angenommen (Stockwerke vergleichen oft nur halbwegs, ohne dass sie stimmen)
+      const weak = !(this.frameCorr >= this.o.minCorr) || (this.fresh && !(result && result.ok));
       if (!weak || !this.pos) {
         this.probeSince = null;
         this.layerVote = null;
@@ -445,10 +478,10 @@
       const candidates = this.layerCandidates();
       if (!candidates.length) return null;
       this.lastProbe = now;
-      const scales = this.scale ? [this.scale] : GEOMETRY.scales;
       let best = null;
+      const scalesOf = new Map(candidates.map((layer) => [layer, this.probeScales(layer)]));
       for (const layer of candidates) {
-        for (const s of scales) {
+        for (const s of scalesOf.get(layer)) {
           await this.ensureRegion(this.pos, s, true, layer);
           const m = this.match(templateFor(this.signalKind(layer)), s, this.o.probeSearch, this.pos, layer);
           if (m && Number.isFinite(m.corr) && m.corr <= 1.001 && (!best || m.corr > best.corr)) best = { ...m, s, layer };
@@ -463,7 +496,7 @@
       // Kachelbilder der geprüften Ebenen wieder freigeben (die gewählte behalten)
       for (const layer of candidates) {
         if (switching && layer === best.layer) continue;
-        for (const s of scales) {
+        for (const s of scalesOf.get(layer)) {
           const id = `${layer}|${s}`;
           const region = this.regions.get(id);
           if (region) {
@@ -575,5 +608,5 @@
     }
   }
 
-  return { MinimapTracker, GEOMETRY, DEFAULTS, MAP_HINTS, LOADING_SAMPLE, isLoadingScreen };
+  return { MinimapTracker, GEOMETRY, DEFAULTS, MAP_HINTS, LOADING_SAMPLE, isLoadingScreen, mapSignal };
 });
