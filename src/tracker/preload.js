@@ -1,7 +1,7 @@
 // Brücke für das unsichtbare Tracker-Fenster.
 const { contextBridge, ipcRenderer } = require('electron');
 
-const EVENTS = ['tracker:settings', 'tracker:rebuild', 'tracker:restart-capture'];
+const EVENTS = ['tracker:settings', 'tracker:rebuild', 'tracker:restart-capture', 'tracker:minimap-icons'];
 
 contextBridge.exposeInMainWorld('trackerApi', {
   settings: () => ipcRenderer.invoke('tracker:settings'),
