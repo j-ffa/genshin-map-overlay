@@ -26,6 +26,12 @@
     <div class="nearby-text"><strong id="nearby-name"></strong><span id="nearby-action"></span></div>
   </div>
 
+  <!-- Hint next to the minimap while it has no markers: determining the position, or open the map once -->
+  <div id="minimap-status" class="nearby minimap-status" hidden>
+    <span class="minimap-status-dot" aria-hidden="true"></span>
+    <div class="nearby-text"><strong id="minimap-status-title"></strong><span id="minimap-status-text"></span></div>
+  </div>
+
   <button id="panel-handle" class="panel-handle" type="button" hidden data-i18n-title="ui.handleTitle" data-i18n-aria="ui.handleTitle">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
     <span data-i18n="ui.handle"></span>

@@ -31,6 +31,8 @@ let layerShow = null;
 let layerShowData = null;
 // Spielfigur auf der Minimap (Kartenpixel), vom Tracker; null = keine Minimap-Marker
 let minimap = null;
+// What the minimap is doing while it shows no markers ({ kind, area } from the tracker, null = nothing to say)
+let minimapStatus = null;
 // angebotener Marker in der Nähe (Index in data.markers) und kurz die Bestätigung nach dem Markieren
 let nearby = -1;
 // Bestätigung nach dem Markieren: Typ des gerade markierten Markers (nicht der des nächsten in der Nähe) + Ende der Anzeige
@@ -475,6 +477,21 @@ function drawMinimap() {
   ctx.restore();
   ctx.globalAlpha = 1;
   setNearby(closest);
+}
+
+// Hint next to the minimap while it has no markers: determining the position, or open the map once. Only with the big map
+// closed (it has no minimap) and no position known (markers showing are the answer)
+function renderMinimapStatus() {
+  const el = $('minimap-status');
+  const show = !!minimapStatus && !minimap && !target && settings.minimap !== false;
+  el.hidden = !show;
+  if (!show) return;
+  const { kind, area } = minimapStatus;
+  el.dataset.kind = kind;
+  $('minimap-status-title').textContent = tt(kind === 'locating' ? 'ui.minimapLocating' : kind === 'lost' ? 'ui.minimapLost' : 'ui.minimapNeedsMap');
+  $('minimap-status-text').textContent = kind === 'locating'
+    ? tt(area ? 'ui.minimapLocatingArea' : 'ui.minimapLocatingWait', { area })
+    : tt('ui.minimapOpenMap');
 }
 
 // Hinweis rechts neben der Minimap + Nähe-Taste im Hauptprozess (nur solange etwas angeboten wird)
@@ -1264,6 +1281,7 @@ api.on('settings', (next) => {
     updateCategoryHeads();
   }
   renderSettings();
+  renderMinimapStatus();
   requestDraw();
 });
 
@@ -1327,6 +1345,7 @@ api.on('view', (next) => {
   if (wasLocked !== !!target) {
     renderStatus();
     renderHandle();
+    renderMinimapStatus();
     clearTimeout(spotCloseTimer);
     if (!target && next.closed) {
       // Karte zu: Fundort-Karte, Foto und Panel sofort weg; das Panel kommt mit der Karte wieder
@@ -1350,7 +1369,12 @@ api.on('view', (next) => {
 
 api.on('minimap', (pos) => {
   minimap = pos;
+  renderMinimapStatus();
   requestDraw();
+});
+api.on('minimap-status', (next) => {
+  minimapStatus = next && next.kind ? next : null;
+  renderMinimapStatus();
 });
 api.on('nearby:done', (id) => {
   const i = markerIndexById.get(id);
