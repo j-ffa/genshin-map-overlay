@@ -1,5 +1,7 @@
 // Testet den Ebenenwechsel der Minimap mit künstlichen Minimap-Bildern (Tauchen, Stockwerk).
-//   node tools/layer-minimap-test.js [--floor 78] [--cache dir]
+//   node tools/layer-minimap-test.js [--floor 78] [--cache dir] [--start-on-floor]
+// --start-on-floor: Die Minimap startet auf dem Stockwerk (Anker der großen Karte), zeigt aber die Oberfläche
+//   (Höhle, in der das Spiel die Minimap nicht umschaltet): sie soll schnell auf die Oberfläche wechseln.
 // Die Minimap zeigt erst die Oberfläche, dann das Stockwerk an derselben Stelle (und zurück);
 // der Tracker soll die Ebene wechseln und die Figur nicht verlieren.
 const path = require('path');
@@ -63,8 +65,11 @@ async function loadCv() {
   const start = { x: floor.rect.x + floor.rect.w * 0.45, y: floor.rect.y + floor.rect.h * 0.5 };
   const scale = 1.2;
   let now = 0;
-  tracker.start(start.x, start.y, now, false, 0);
-  const phases = [
+  const onFloor = args.includes('--start-on-floor');
+  tracker.start(start.x, start.y, now, false, onFloor ? floorIndex : 0);
+  const phases = onFloor ? [
+    { name: 'Oberfläche (Start Stockwerk)', layer: 0, frames: 30 },
+  ] : [
     { name: 'Oberfläche', layer: 0, frames: 20 },
     { name: 'Unterwasser/Stockwerk', layer: floorIndex, frames: 30 },
     { name: 'Oberfläche', layer: 0, frames: 30 },
