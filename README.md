@@ -20,7 +20,7 @@ This fork starts from the original's version 1.1.5 (Snezhnaya update) and adds:
   on the original, by [w1ldy0uth](https://github.com/w1ldy0uth), which isn't merged there at the time of
   writing. The minimap keeps tracking after menus, recovers after losing the map, resets during loading
   screens and finds your position again after some teleports. All credit for it goes to w1ldy0uth.
-- **Underwater and underground floors, and special maps.** The overlay now works on Fontaine's depths,
+- **Underwater and underground floors, and special maps.** The overlay now covers Fontaine's depths,
   dungeons, mountains and the special maps Enkanomiya, The Chasm: Underground Mines, the Sea of Bygone
   Eras, Ancient Sacred Mountain, Temple of Space and Frost Moon. See
   [Layers and special maps](#layers-and-special-maps).
@@ -32,11 +32,18 @@ This fork starts from the original's version 1.1.5 (Snezhnaya update) and adds:
 - **Same app name and data folder as the original.** Installing this version over the original keeps
   your found markers and profiles. If you want to be safe, copy `%APPDATA%\Genshin Map Overlay` first.
 
-What has been checked in the game so far, on Windows with a 1440p monitor: the minimap tracking is
-clearly better than in 1.1.5, and diving and resurfacing in Fontaine works (the overlay flashes briefly
-when the layer changes). Dungeons, mountains and the special maps have only been tested with generated
-screenshots, and the Alt+E fix and the close-game prompt only with scripts, so please treat those as
-unconfirmed.
+What has been checked in the game so far, on Windows with a 1440p monitor:
+
+- The minimap tracking is clearly better than in 1.1.5. After a teleport into caves it sometimes locked
+  on at once and sometimes only after opening and closing the map once.
+- Markers show on both the big map and the minimap in Natlan, in Enkanomiya, The Chasm, Temple of Space and
+  Frost Moon, on the top level of Ancient Sacred Mountain, and in the F1 Fontaine cavern. Diving and
+  resurfacing in Fontaine works too (the overlay flashes briefly when the layer changes).
+- The Alt+E fix works, and the close-game window appears.
+
+Not confirmed in the game yet: the lower level of Ancient Sacred Mountain, the Sea of Bygone Eras, and the
+other underground floors such as dungeons and mountains. On some lower levels nothing has shown up so
+far, and it isn't known yet whether those levels simply have no markers or whether that is a bug.
 
 ## Features
 
@@ -78,6 +85,9 @@ menu or the panel settings.
 - Windows 10 (version 2004 or newer) or Windows 11
 - Genshin Impact for PC, in borderless or window mode (not exclusive fullscreen, see below)
 - Tested at 1920×1080 and 4K by the original author. This fork is also used on a 1440p monitor.
+- For the minimap: the game's **fixed** minimap, where north always stays up. The rotating minimap, which
+  turns as your character turns, is not supported, because the overlay compares the minimap with a map
+  that has north at the top.
 
 ### macOS (Apple Silicon, beta)
 
@@ -135,7 +145,9 @@ Found markers are saved only on your PC (`%APPDATA%\Genshin Map Overlay\found.js
   tray menu.
 - After starting the overlay or after a teleport, open the map once with **M** and close it again.
   The map opens centered on you, so the overlay knows where you are and shows the ticked marker
-  types on the minimap.
+  types on the minimap. Sometimes it locks on by itself right after a teleport, sometimes it needs this.
+- The minimap has to be the game's **fixed** one (north up). The rotating one isn't supported. It hasn't
+  been tried, and the markers aren't expected to line up.
 - Walk close to a marker: it gets a ring and a prompt appears next to the minimap. **Alt+E** marks it
   as found. The key is only taken while the prompt shows.
 - Tested at 16:9 resolutions in fullscreen or borderless. In window mode or at other aspect ratios
