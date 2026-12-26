@@ -290,6 +290,8 @@
     // Zoomstufen, die auf der Ebene in Frage kommen (Zusatzkarten: eigene Maßstäbe)
     layerScales(layer) {
       const def = this.layers && this.layers.layers[layer];
+      // Stockwerk einer Zusatzkarte: Zoom der Stockwerke dort unbekannt (Höhlen 2,4, Karte oft viel kleiner) → alle Stufen
+      if (def && def.kind === 'floor' && def.parent) return GEOMETRY.mapScales;
       if (!def || def.kind !== 'map') return GEOMETRY.scales;
       // bekannte Karte: nur ihr Zoom, solange die Figur nicht verloren ist (spart Rechenzeit); sonst alle Stufen
       const hint = MAP_HINTS[def.key];
@@ -418,11 +420,14 @@
       }
     }
 
-    // Ebenen, die an der Stelle der Figur in Frage kommen (nur Oberfläche und Stockwerke teilen Kartenpixel)
+    // Ebenen, die an der Stelle der Figur in Frage kommen: die Karte (Oberfläche oder Zusatzkarte) und ihre Stockwerke
+    // teilen Kartenpixel, andere Karten nicht
     layerCandidates() {
       const L = this.layers;
-      if (!L || !this.pos || L.layers[this.layer].frame !== 0) return [];
-      const list = [0, ...L.floorsNear(this.pos.x, this.pos.y, 0)];
+      if (!L || !this.pos) return [];
+      const def = L.layers[this.layer];
+      const map = def.kind === 'floor' ? def.parent : def.index;
+      const list = [map, ...L.floorsNear(this.pos.x, this.pos.y, 0, map)];
       return list.filter((l, i) => l !== this.layer && list.indexOf(l) === i).slice(0, 8);
     }
 

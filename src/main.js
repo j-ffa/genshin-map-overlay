@@ -1353,7 +1353,9 @@ function logLayer(kind, layer, tracking) {
   if (next === state[field]) return;
   state[field] = next;
   const def = store.layers.layers[next];
-  if (def) log(`layers: ${kind} → ${def.key}${def.kind === 'floor' ? ` (${def.name})` : def.kind === 'map' ? ` (${def.name})` : ''}`);
+  // Stockwerk einer Zusatzkarte mit dem Namen der Karte (z. B. "Ancient Sacred Mountain B1")
+  const parent = def && def.kind === 'floor' && def.parent ? store.layers.layers[def.parent] : null;
+  if (def) log(`layers: ${kind} → ${def.key}${def.kind === 'floor' ? ` (${parent ? `${parent.name} ` : ''}${def.name})` : def.kind === 'map' ? ` (${def.name})` : ''}`);
 }
 
 // Profil-Abfrage

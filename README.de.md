@@ -103,7 +103,8 @@ Gefundene Marker werden nur auf deinem PC gespeichert (`%APPDATA%\Genshin Map Ov
 - Das Overlay erkennt, welche Karte das Spiel zeigt. Auf einer Zusatzkarte (Enkanomiya, Der Schlund:
   Untertagminen, Meer vergangener Zeiten, Uralter heiliger Berg, Tempel des Raums, Frostmond) zeigt es
   deren Marker, auf einem Unterwasser- oder Untergrund-Stockwerk (zum Beispiel Fontaines Tiefen, Dungeons,
-  Berge) die Marker dieses Stockwerks. An der Oberfläche bleibt alles wie bisher.
+  Berge, auch die unteren Ebenen der Zusatzkarten wie im Uralten heiligen Berg) die Marker dieses
+  Stockwerks. An der Oberfläche bleibt alles wie bisher.
 - Stockwerke findet das Overlay in der Nähe deiner letzten Position: Öffne an der Oberfläche die Karte
   (**M**) oder lass die Minimap einrasten und tauche dann ab oder geh unter die Erde. Das Overlay behält
   deine Position und wechselt von selbst auf das Stockwerk, auf der großen Karte und auf der Minimap.
