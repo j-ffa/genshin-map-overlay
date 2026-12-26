@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { app } = require('electron');
 const { writeAtomic } = require('./data/backup');
+const { MODES: GAME_CLOSE_MODES } = require('./game-watch');
 
 const DEFAULTS = {
   hotkeys: {
@@ -17,6 +18,8 @@ const DEFAULTS = {
   active: true,
   // Beim Start fragen, mit welchem Profil (eigene Fundliste) gespielt wird
   askProfile: true,
+  // Wenn Genshin beendet wird (nur Windows): 'ask' = Abfrage, 'tray' = im Tray weiterlaufen, 'quit' = Overlay beenden
+  onGameClose: 'ask',
   // null = Setup bzw. Windows-Sprache
   language: null,
   // Oculi. Teleporter/Statuen nicht, die zeigt die Ingame-Karte schon
@@ -53,6 +56,7 @@ function clamp(value, min, max, fallback) {
 
 function normalize(raw) {
   const cfg = { ...DEFAULTS, ...raw, hotkeys: { ...DEFAULTS.hotkeys, ...(raw && raw.hotkeys) } };
+  if (!GAME_CLOSE_MODES.includes(cfg.onGameClose)) cfg.onGameClose = DEFAULTS.onGameClose;
   cfg.opacity = clamp(cfg.opacity, 0.2, 1, DEFAULTS.opacity);
   if (!Array.isArray(cfg.opacitySteps) || !cfg.opacitySteps.length) cfg.opacitySteps = DEFAULTS.opacitySteps;
   cfg.opacitySteps = cfg.opacitySteps.map((v) => clamp(v, 0.2, 1, 1));
