@@ -69,5 +69,23 @@
   "layer": "frost_moon",
   "x": 1051292,
   "y": 1048999
+ },
+ {
+  "file": "chasm-zoomed-out.png",
+  "layer": "chasm",
+  "x": 1048019,
+  "y": 1046960
+ },
+ {
+  "file": "ancient-sacred-mountain.png",
+  "layer": "ancient_sacred_mountain",
+  "x": 1047512,
+  "y": 1048616
+ },
+ {
+  "file": "enkanomiya.png",
+  "layer": "enkanomiya",
+  "x": 1047995,
+  "y": 1048018
  }
 ]

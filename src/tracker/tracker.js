@@ -379,8 +379,10 @@ async function saveMinimapDebug(layer, at, corner, corr) {
   const game = new OffscreenCanvas(corner.width, corner.height);
   game.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(corner.data), corner.width, corner.height), 0, 0);
   panels.push({ canvas: game, sx: G.cx - half, sy: G.cy - half });
-  // Zusatzkarten: die kleinen Stufen (der Tempel der Zeit zeigt die Minimap auf 0,3 verkleinert), sonst 1,2 | 2,4 | 3,6
-  const scales = registry.layers[layer].kind === 'map' ? G.mapScales.slice(0, 3) : G.scales;
+  // Zusatzkarten: ihr eigener Zoom (Minimap ist dort stark verkleinert), sonst 1,2 | 2,4 | 3,6
+  const def = registry.layers[layer];
+  const hint = def.kind === 'map' ? MinimapCore.MAP_HINTS[def.key] : null;
+  const scales = def.kind === 'map' ? [...new Set([...(hint ? [hint.scale] : []), 0.15, 0.3, 1.2])].slice(0, 3) : G.scales;
   for (const scale of scales) {
     const img = await renderRegion(layer, at.x, at.y, scale, 2 * half);
     const c = new OffscreenCanvas(img.width, img.height);
