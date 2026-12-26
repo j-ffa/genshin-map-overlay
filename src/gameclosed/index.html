@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'">
+  <title>Genshin Map Overlay</title>
+  <!-- Look der Profil-Abfrage, dazu nur, was hier neu ist -->
+  <link rel="stylesheet" href="../profiles/profiles.css">
+  <link rel="stylesheet" href="gameclosed.css">
+</head>
+<body>
+  <!-- data-i18n*: Texte kommen zur Laufzeit (shared/i18n.js) -->
+  <main id="card" class="card">
+    <header class="head">
+      <div class="title">
+        <img src="../../assets/icon.png" alt="" width="22" height="22">
+        <span data-i18n="gameClosed.title"></span>
+      </div>
+      <button id="close" class="close-btn" type="button" data-i18n-title="gameClosed.close" data-i18n-aria="gameClosed.close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.1 6.3 13.4 12l5.7 5.7-1.4 1.4-5.7-5.7-5.7 5.7-1.4-1.4 5.7-5.7-5.7-5.7 1.4-1.4 5.7 5.7 5.7-5.7z"/></svg>
+      </button>
+    </header>
+
+    <p class="hint" data-i18n="gameClosed.hint"></p>
+
+    <div class="actions">
+      <button id="keep" class="secondary" type="button" data-i18n="gameClosed.keep"></button>
+      <button id="quit" class="primary" type="button">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.2v5.3"/><path d="M4.6 4.5a5.2 5.2 0 1 0 6.8 0"/></svg>
+        <span data-i18n="gameClosed.quit"></span>
+      </button>
+    </div>
+
+    <footer class="foot">
+      <label class="check"><input id="remember" type="checkbox"><span data-i18n="gameClosed.remember"></span></label>
+    </footer>
+    <p class="note" data-i18n="gameClosed.rememberNote"></p>
+  </main>
+
+  <script src="../shared/i18n.js"></script>
+  <script src="gameclosed.js"></script>
+</body>
+</html>

@@ -66,6 +66,10 @@ version without the changes above. The steps are the same for both:
 
 Tip: tray menu → **Start with Windows**, so the overlay is always ready.
 
+When you close the game, the overlay asks whether to **keep running in the tray** or **quit**. Tick
+**Remember my choice** to stop being asked; change it later under **When Genshin closes** in the tray
+menu or the panel settings.
+
 ### Requirements
 
 - Windows 10 (version 2004 or newer) or Windows 11
@@ -189,6 +193,7 @@ Tray menu → **Advanced** → **Open settings file**, then **Reload settings**.
 | `minimap` | `true` = markers on the minimap, off by default (also in the panel settings and tray menu) |
 | `nearbyRadius` | How close a marker must be for the Alt+E prompt, in map pixels (default 7) |
 | `askProfile` | `false` = don't ask for the profile on start (also in the profile window) |
+| `onGameClose` | What to do when Genshin closes (Windows): `"ask"` (default), `"tray"` = stay in the tray, `"quit"` = quit after a minute (also in the panel settings and tray menu) |
 | `genshinPath` | Path to `GenshinImpact.exe` if it isn't found automatically |
 
 ## Privacy
