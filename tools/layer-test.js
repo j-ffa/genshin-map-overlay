@@ -136,12 +136,13 @@ async function allFloors(cv, matcher, built, data) {
   for (const layer of floors) {
     const view = await renderLayerView(cv, layer, built.floorImages, data);
     distort(cv, view.mat, rand);
+    forceGroup(matcher, layer);
     const global = matcher.locate(view.mat.data, W, H, null);
     const globalOk = global.ok && global.layer === layer.index && reprojectionError(global, view.truth) < 15;
     // Hinweis: Mitte des Bildschirms (Karte öffnet sich auf der Spielfigur), versetzt um bis zu 150 Kartenpixel
     const cx = (W / 2 - view.truth.tx) / view.truth.s + (rand() - 0.5) * 300;
     const cy = (H / 2 - view.truth.ty) / view.truth.s + (rand() - 0.5) * 300;
-    const near = registry.floorsNear(cx, cy, 400);
+    const near = registry.floorsNear(cx, cy, 400, layer.parent);
     const layerOk = new Uint8Array(registry.count);
     for (const index of near) layerOk[index] = 1;
     const hint = matcher.locate(view.mat.data, W, H, null, false, null, { layerOk, x: cx, y: cy, radius: Infinity, exclude: [[0, 0, 0.23, 0.32]] });
@@ -156,6 +157,13 @@ async function allFloors(cv, matcher, built, data) {
   }
   console.log(`Stockwerke: ${stats.total}; global ${stats.global}, mit Hinweis ${stats.hint}, eines von beiden ${stats.either}, falsche Ebene (Hinweis) ${stats.wrongLayer}`);
   console.log(failed.slice(0, 40).join('\n'));
+}
+
+// Der Tracker wechselt die Indizes der Grobsuche ab (jede dritte Suche die Stockwerke der Zusatzkarten); der Test will
+// je Ansicht gezielt den richtigen: Stockwerke der Zusatzkarten → zweiter Index, alles andere → erster
+function forceGroup(matcher, layer) {
+  matcher.o.extraSecondEvery = layer.kind === 'floor' && layer.parent ? 1 : 1e9;
+  matcher.extraTurn = 0;
 }
 
 function reprojectionError(res, truth) {
@@ -175,7 +183,8 @@ function reprojectionError(res, truth) {
   const layerFrames = Uint8Array.from(registry.layers.map((l) => l.frame));
   const layerRelaxed = Uint8Array.from(registry.layers.map((l) => (l.kind === 'floor' ? 1 : 0)));
   const lsh = { bits: Number(opt('lsh-bits', 15)) }; // wie der Tracker (tracker.js installMatcher)
-  const matcher = new MatcherCore.Matcher(cv, built.ref, { globalLevels: [10, 11, 12, 13], layerFrames, layerRelaxed, lsh });
+  const layerExtraGroup = Uint8Array.from(registry.layers.map((l) => (l.kind === 'floor' && l.parent ? 1 : 0)));
+  const matcher = new MatcherCore.Matcher(cv, built.ref, { globalLevels: [10, 11, 12, 13], layerFrames, layerRelaxed, layerExtraGroup, lsh });
 
   const picks = [];
   const want = (key) => !only || only.includes(key);
@@ -201,6 +210,7 @@ function reprojectionError(res, truth) {
     for (let k = 0; k < (layer.kind === 'floor' ? 1 : count); k++) {
       const view = await renderLayerView(cv, layer, built.floorImages, data);
       distort(cv, view.mat, rand);
+      forceGroup(matcher, layer);
       const res = matcher.locate(view.mat.data, W, H, null);
       const err = res.s ? reprojectionError(res, view.truth) : Infinity;
       const layerOk = res.ok && res.layer === layer.index;
@@ -212,7 +222,7 @@ function reprojectionError(res, truth) {
         const cx = (W / 2 - view.truth.tx) / view.truth.s;
         const cy = (H / 2 - view.truth.ty) / view.truth.s;
         const layerOk = new Uint8Array(registry.count);
-        for (const index of registry.floorsNear(cx, cy, 400)) layerOk[index] = 1;
+        for (const index of registry.floorsNear(cx, cy, 400, layer.parent)) layerOk[index] = 1;
         const hint = matcher.locate(view.mat.data, W, H, null, false, null, { layerOk, x: cx, y: cy, radius: Infinity, exclude: [[0, 0, 0.23, 0.32]] });
         console.log(`     Hinweis: ok=${hint.ok} Ebene ${registry.layers[hint.layer].key} mode=${hint.mode} inliers=${hint.inliers}/${hint.pairs} spread=${hint.spread.map((v) => v.toFixed(2))} s=${hint.s.toFixed(2)} Fehler ${hint.s ? reprojectionError(hint, view.truth).toFixed(1) : '-'} Stimmen ${JSON.stringify(hint.layerInliers)}`);
       }

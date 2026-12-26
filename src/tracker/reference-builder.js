@@ -124,7 +124,8 @@
       const height = Math.round(img.height / factor);
       if (Math.min(width, height) < FLOOR_MIN_SIDE) continue;
       let level = source;
-      if (width !== img.width) {
+      // Breite gleich, Höhe durch Runden um 1 anders: auch dann skalieren (sonst passt die Größe nicht zum Bild)
+      if (width !== img.width || height !== img.height) {
         level = new cv.Mat();
         cv.resize(source, level, new cv.Size(width, height), 0, 0, cv.INTER_AREA);
       }

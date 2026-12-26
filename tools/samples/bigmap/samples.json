@@ -1,0 +1,9 @@
+[
+  {
+    "file": "asm-lower-level.jpg",
+    "note": "Große Karte im Spiel: Ancient Sacred Mountain, unteres Stockwerk (B1); Aufnahme von shay, auf 1617x1210 zugeschnitten",
+    "map": "ancient_sacred_mountain",
+    "layer": "floor:221",
+    "minInliers": 60
+  }
+]

@@ -108,8 +108,8 @@ Found markers are saved only on your PC (`%APPDATA%\Genshin Map Overlay\found.js
 ### Layers and special maps
 
 - The overlay recognises which map the game shows. On a special map it shows that map's markers, on an
-  underwater or underground floor it shows the markers of that floor, and on the surface everything
-  stays as before.
+  underwater or underground floor (also the lower levels of special maps, for example Ancient Sacred
+  Mountain) it shows the markers of that floor, and on the surface everything stays as before.
 - Floors are found near where you were last: open the map (**M**) while still on the surface, or let
   the minimap lock on, then dive or go underground. The overlay keeps your position and switches to
   the floor by itself, on the big map and on the minimap. It switches back when you come up.
