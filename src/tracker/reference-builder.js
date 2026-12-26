@@ -79,11 +79,14 @@
   // erkannt. Bei 0,0018 sind es ~1650, etwa so viele wie die Aufnahme. Mehr bringt nichts (die Aufnahme hat nicht mehr).
   // Zusatzkarten und Stockwerke behalten ihre eigene Dichte.
   const SURFACE_DENSITY = 0.0018;
+  // Zusatzkarten (Enkanomiya, Chasm, …) ebenso: bei 0,0006 sind es auf einem normal gezoomten Bildschirm nur etwa 550 Merkmale,
+  // die Karte der Ancient Sacred Mountain wurde mit 27 Inliern gerade noch erkannt, Frost Moon in 2 von 3 Fällen nicht
+  const MAP_DENSITY = 0.0018;
 
   // layer: Ebene, der die Punkte gehören (Zusatzkarte); Oberfläche = 0
   async function build(cv, tileset, levels, loadTileRgba, options, onProgress, layer = 0) {
-    if (layer === 0 && !(options && options.reference && options.reference.density)) {
-      options = { ...(options || {}), reference: { ...((options && options.reference) || {}), density: SURFACE_DENSITY } };
+    if (!(options && options.reference && options.reference.density)) {
+      options = { ...(options || {}), reference: { ...((options && options.reference) || {}), density: layer === 0 ? SURFACE_DENSITY : MAP_DENSITY } };
     }
     const all = levels.filter((z) => tileset.tileBounds[z]).flatMap((z) => blocksForLevel(tileset, z));
     const results = [];
@@ -170,5 +173,5 @@
     return MatcherCore.mergeReferences(parts);
   }
 
-  return { build, blocksForLevel, buildFloor, buildPiece, SURFACE_DENSITY };
+  return { build, blocksForLevel, buildFloor, buildPiece, SURFACE_DENSITY, MAP_DENSITY };
 });

@@ -1,0 +1,27 @@
+[
+ {
+  "file": "floor81-cavern.png",
+  "layer": "floor:81",
+  "x": 1048761,
+  "y": 1046770
+ },
+ {
+  "file": "floor184-sanctum.png",
+  "layer": "floor:184",
+  "x": 1046906,
+  "y": 1050023
+ },
+ {
+  "file": "floor83-b3-ghosting.png",
+  "layer": "floor:83",
+  "x": 1048789,
+  "y": 1046643,
+  "expect": "fail"
+ },
+ {
+  "file": "floor81-cavern-offset.png",
+  "layer": "floor:81",
+  "x": 1048774,
+  "y": 1046742
+ }
+]
