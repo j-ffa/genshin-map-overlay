@@ -10,8 +10,6 @@ Every map marker, right on your **in-game map**. Press **M** in Genshin Impact a
 chests, oculi, puzzles and 690 more marker types onto the map, with a photo of every spot. It follows
 when you drag and zoom, and it never touches the game.
 
-Deutsche Anleitung: [README.de.md](README.de.md)
-
 ## What's different in this fork
 
 This fork starts from the original's version 1.1.5 (Snezhnaya update) and adds:
