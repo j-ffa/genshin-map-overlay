@@ -165,25 +165,8 @@ function floorBitmap(index) {
 
 // size×size um Kartenpunkt cx/cy der Ebene `layer` (Index), scale = Bildpixel je Kartenpixel (z13);
 // Kachelstufe passend zum Maßstab, bei Zusatzkarten höchstens deren feinste Stufe, Stockwerk: das Bild selbst
-async function renderRegion(layer, cx, cy, scale, size) {
-  const def = registry ? registry.layers[layer] : null;
-  const canvas = new OffscreenCanvas(size, size);
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  ctx.imageSmoothingQuality = 'high';
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, size, size);
-  const x0 = cx - size / (2 * scale);
-  const y0 = cy - size / (2 * scale);
-  if (def && def.kind === 'floor') {
-    const bmp = await floorBitmap(layer);
-    if (bmp) {
-      const r = def.rect;
-      ctx.drawImage(bmp, (r.x - x0) * scale, (r.y - y0) * scale, r.w * scale, r.h * scale);
-    }
-    return ctx.getImageData(0, 0, size, size);
-  }
-  const map = def && def.kind === 'map' ? def.map : null;
-  const layerKey = map ? def.key : null;
+// Kacheln (Oberfläche oder Zusatzkarte) in ctx zeichnen: Kartenpunkt (x0, y0) oben links, scale Bildpixel je Kartenpixel
+async function drawTiles(ctx, map, layerKey, x0, y0, scale, size) {
   const z = Math.min(map ? map.maxZoom : 15, Math.max(11, 13 + Math.ceil(Math.log2(scale) - 0.25)));
   const tilePx = 256 * 2 ** (13 - z);
   const half = 2 ** (z - 1);
@@ -196,6 +179,30 @@ async function renderRegion(layer, cx, cy, scale, size) {
     }
   }
   await Promise.all(jobs);
+}
+
+async function renderRegion(layer, cx, cy, scale, size) {
+  const def = registry ? registry.layers[layer] : null;
+  const canvas = new OffscreenCanvas(size, size);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.imageSmoothingQuality = 'high';
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, size, size);
+  const x0 = cx - size / (2 * scale);
+  const y0 = cy - size / (2 * scale);
+  if (def && def.kind === 'floor') {
+    // Das Spiel zeigt ein Stockwerk über der Oberfläche (Insel mit Meer ringsum): erst Teyvat, dann das Stockwerk-Bild
+    // mit seiner Transparenz darüber. Auf Schwarz passte die Minimap schlechter (Korrelation 0,5 statt 0,97)
+    await drawTiles(ctx, null, null, x0, y0, scale, size);
+    const bmp = await floorBitmap(layer);
+    if (bmp) {
+      const r = def.rect;
+      ctx.drawImage(bmp, (r.x - x0) * scale, (r.y - y0) * scale, r.w * scale, r.h * scale);
+    }
+    return ctx.getImageData(0, 0, size, size);
+  }
+  const map = def && def.kind === 'map' ? def.map : null;
+  await drawTiles(ctx, map, map ? def.key : null, x0, y0, scale, size);
   return ctx.getImageData(0, 0, size, size);
 }
 
@@ -334,7 +341,7 @@ async function prepareExtras(force, token, surfaceRef) {
 
 // ---------- Fehlersuche: Minimap auf Stockwerken ----------
 // Folgt die Minimap auf einem Stockwerk/einer Zusatzkarte längere Zeit nicht, wird die Minimap-Ecke neben dem
-// Kartenbild an derselben Stelle gespeichert (Ordner minimap-debug im Datenordner, höchstens 8 Bilder je Sitzung),
+// Kartenbild an derselben Stelle gespeichert (Ordner minimap-debug im Datenordner, höchstens 24 Bilder je Sitzung, 3 je Ebene),
 // damit man sieht, wie die Minimap im Spiel und das Kartenbild der Ebene voneinander abweichen.
 const minimapDebug = { since: 0, taken: new Map(), total: 0, busy: false };
 const MINIMAP_DEBUG_AFTER_MS = 2500;
@@ -349,9 +356,9 @@ function watchMinimap(pos, corner, now) {
     return;
   }
   minimapDebug.since ||= now;
-  if (now - minimapDebug.since < MINIMAP_DEBUG_AFTER_MS || minimapDebug.busy || minimapDebug.total >= 8) return;
+  if (now - minimapDebug.since < MINIMAP_DEBUG_AFTER_MS || minimapDebug.busy || minimapDebug.total >= 24) return;
   const key = registry.layers[minimap.layer].key;
-  if ((minimapDebug.taken.get(key) || 0) >= 2) return;
+  if ((minimapDebug.taken.get(key) || 0) >= 3) return;
   minimapDebug.taken.set(key, (minimapDebug.taken.get(key) || 0) + 1);
   minimapDebug.total++;
   minimapDebug.since = now + 8000;

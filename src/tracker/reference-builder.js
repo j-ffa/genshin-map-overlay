@@ -73,8 +73,16 @@
     }, options);
   }
 
+  // Zusatzkarten (Enkanomiya, Chasm, …) bekommen dreimal so viele Merkmale je Fläche wie MatcherCore.DEFAULTS.reference.density:
+  // bei 0,0006 sind es auf einem normal gezoomten Bildschirm nur etwa 550 Merkmale, die Ancient Sacred Mountain wurde mit 27
+  // Inliern gerade noch erkannt, Frost Moon in 2 von 3 Fällen nicht (Test: 3 von 3 bei 0,0018)
+  const MAP_DENSITY = 0.0018;
+
   // layer: Ebene, der die Punkte gehören (Zusatzkarte); Oberfläche = 0
   async function build(cv, tileset, levels, loadTileRgba, options, onProgress, layer = 0) {
+    if (layer > 0 && !(options && options.reference && options.reference.density)) {
+      options = { ...(options || {}), reference: { ...((options && options.reference) || {}), density: MAP_DENSITY } };
+    }
     const all = levels.filter((z) => tileset.tileBounds[z]).flatMap((z) => blocksForLevel(tileset, z));
     const results = [];
     for (let i = 0; i < all.length; i++) {
@@ -160,5 +168,5 @@
     return MatcherCore.mergeReferences(parts);
   }
 
-  return { build, blocksForLevel, buildFloor, buildPiece };
+  return { build, blocksForLevel, buildFloor, buildPiece, MAP_DENSITY };
 });

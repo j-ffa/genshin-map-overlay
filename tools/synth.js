@@ -116,4 +116,35 @@ function distort(cv, mat, rand) {
   }
 }
 
-module.exports = { createRenderer, renderFloorView, distort };
+// Wie die App (renderRegion): das Stockwerk-Bild mit seiner Transparenz über der Oberfläche (surfaceView = renderView-Ergebnis)
+function renderFloorOver(cv, layer, image, cx, cy, s, surfaceView) {
+  const out = surfaceView.mat;
+  const W = out.cols;
+  const H = out.rows;
+  const a = (s * layer.rect.w) / image.width;
+  const src = new cv.Mat(image.height, image.width, cv.CV_8UC4);
+  src.data.set(image.data);
+  const w = Math.max(1, Math.round(image.width * a));
+  const h = Math.max(1, Math.round(image.height * a));
+  const scaled = new cv.Mat();
+  cv.resize(src, scaled, new cv.Size(w, h), 0, 0, a < 1 ? cv.INTER_AREA : cv.INTER_CUBIC);
+  src.delete();
+  const left = Math.round(s * (layer.rect.x - cx) + W / 2);
+  const top = Math.round(s * (layer.rect.y - cy) + H / 2);
+  const x0 = Math.max(0, left);
+  const y0 = Math.max(0, top);
+  const x1 = Math.min(W, left + w);
+  const y1 = Math.min(H, top + h);
+  for (let y = y0; y < y1; y++) {
+    for (let x = x0; x < x1; x++) {
+      const si = ((y - top) * w + (x - left)) * 4;
+      const di = (y * W + x) * 4;
+      const al = scaled.data[si + 3] / 255;
+      for (let c = 0; c < 3; c++) out.data[di + c] = scaled.data[si + c] * al + out.data[di + c] * (1 - al);
+    }
+  }
+  scaled.delete();
+  return surfaceView;
+}
+
+module.exports = { createRenderer, renderFloorView, renderFloorOver, distort };

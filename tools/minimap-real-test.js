@@ -1,0 +1,81 @@
+// Prüft die Minimap-Verfolgung an echten Minimap-Bildern aus dem Spiel (tools/samples/minimap, aus minimap-debug/).
+//   node tools/minimap-real-test.js [--cache dir]
+// Jedes Bild ist der Ausschnitt 200×200 um die Spielfigur; samples.json nennt Ebene und Ankerposition, bei der es entstand.
+// Die Minimap startet dort auf der Ebene und soll die Figur finden (richtige Ebene, Korrelation ≥ 0,6).
+const fs = require('fs');
+const path = require('path');
+const { PNG } = require('pngjs');
+const { DataStore } = require('../src/data/store');
+const TILESET = require('../src/data/tileset');
+const MinimapCore = require('../src/tracker/minimap-core');
+const { createRenderer, renderFloorOver } = require('./synth');
+
+const args = process.argv.slice(2);
+const opt = (name, fallback) => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 ? args[i + 1] : fallback;
+};
+const cacheDir = opt('cache', path.join(process.env.APPDATA || '.', 'Genshin Map Overlay', 'cache'));
+const store = new DataStore(cacheDir, TILESET, opt('server', 'https://genshin-map-overlay.pages.dev'));
+const registry = store.layers;
+const G = MinimapCore.GEOMETRY;
+const dir = path.join(__dirname, 'samples', 'minimap');
+
+async function loadCv() {
+  const mod = require('@techstark/opencv-js');
+  if (typeof mod.then === 'function') return mod;
+  if (mod.Mat) return mod;
+  return new Promise((resolve) => { mod.onRuntimeInitialized = () => resolve(mod); });
+}
+
+(async () => {
+  const cv = await loadCv();
+  const surface = createRenderer(store);
+  const samples = JSON.parse(fs.readFileSync(path.join(dir, 'samples.json'), 'utf8'));
+  let failed = 0;
+  for (const smp of samples) {
+    const index = registry.indexOfKey(smp.layer);
+    const def = registry.layers[index];
+    const floorPng = def.kind === 'floor' ? PNG.sync.read(Buffer.from(await store.floorImage(index))) : null;
+    const render = async (layer, cx, cy, scale, size) => {
+      const view = await surface.renderView(cv, cx, cy, scale, size, size);
+      if (layer !== 0 && floorPng) renderFloorOver(cv, registry.layers[layer], floorPng, cx, cy, scale, view);
+      const img = { data: Uint8ClampedArray.from(view.mat.data), width: size, height: size };
+      view.mat.delete();
+      return img;
+    };
+    // Minimap-Ecke (420×330): das echte Bild an der Stelle der Minimap, sonst schwarz
+    const png = PNG.sync.read(fs.readFileSync(path.join(dir, smp.file)));
+    const corner = { data: new Uint8ClampedArray(G.corner.w * G.corner.h * 4), width: G.corner.w, height: G.corner.h };
+    for (let i = 3; i < corner.data.length; i += 4) corner.data[i] = 255;
+    for (let y = 0; y < 200; y++) {
+      for (let x = 0; x < 200; x++) {
+        const to = ((G.cy - 100 + y) * G.corner.w + (G.cx - 100 + x)) * 4;
+        const from = (y * 200 + x) * 4;
+        for (let c = 0; c < 4; c++) corner.data[to + c] = png.data[from + c];
+      }
+    }
+    const log = [];
+    const tracker = new MinimapCore.MinimapTracker(cv, render, { layers: registry, waitRender: true, log: (t) => log.push(t) });
+    let now = 0;
+    tracker.start(smp.x, smp.y, now, false, index);
+    let res = null;
+    let first = null;
+    for (let f = 0; f < 15; f++) {
+      now += 66;
+      res = await tracker.step(corner, now);
+      if (res.ok && first === null) first = f;
+    }
+    const ok = res.ok && res.layer === index && res.corr >= 0.6;
+    const where = res.ok ? `Ebene ${registry.layers[res.layer].key}, Zoom ${res.scale}, Korrelation ${res.corr.toFixed(2)}, Abstand zum Anker ${Math.hypot(res.x - smp.x, res.y - smp.y).toFixed(1)} Kartenpixel` : `nicht gefunden (Korrelation ${Number.isFinite(res.corr) ? res.corr.toFixed(2) : 'none'})`;
+    const expect = smp.expect === 'fail' ? 'bekannt schwach' : '';
+    if (!ok && smp.expect !== 'fail') failed++;
+    console.log(`${ok ? 'ok  ' : smp.expect === 'fail' ? 'weak' : 'FAIL'} ${smp.file.padEnd(28)} ${where}${first !== null ? ` ab Bild ${first}` : ''} ${expect}`);
+    if (!ok) console.log(log.map((l) => `     ${l}`).join('\n'));
+  }
+  console.log(failed ? `\n${failed} Bild(er) nicht verfolgt` : '\nalle Bilder verfolgt');
+  process.exit(failed ? 1 : 0);
+})().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
