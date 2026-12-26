@@ -8,3 +8,6 @@ server/.wrangler/
 testbilder/
 reddit-post.md
 server/tools/import-*.js
+
+# Fertige Referenz der Zusatzebenen: tools/build-layer-ref.js (Windows-Workflow), nicht einchecken
+src/data/layers.ref.gz

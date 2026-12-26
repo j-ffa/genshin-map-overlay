@@ -23,7 +23,7 @@ self.onmessage = async (event) => {
     let res = null;
     try {
       const r = matcher.locate(new Uint8ClampedArray(msg.data), msg.width, msg.height, msg.prior);
-      res = { ok: r.ok, mode: r.mode, s: r.s, tx: r.tx, ty: r.ty, inliers: r.inliers, pairs: r.pairs, spread: r.spread, ms: r.ms };
+      res = { ok: r.ok, mode: r.mode, s: r.s, tx: r.tx, ty: r.ty, inliers: r.inliers, pairs: r.pairs, spread: r.spread, ms: r.ms, layer: r.layer };
     } catch (err) {
       res = { ok: false, error: String(err && err.message ? err.message : err) };
     }

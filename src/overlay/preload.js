@@ -1,7 +1,7 @@
 // Brücke zwischen Overlay-Fenster und Hauptprozess.
 const { contextBridge, ipcRenderer } = require('electron');
 
-const EVENTS = ['settings', 'found:all', 'found:changed', 'tracker:status', 'data:markers', 'view', 'minimap', 'nearby:done', 'notice', 'panel:toggle', 'cursor'];
+const EVENTS = ['settings', 'found:all', 'found:changed', 'tracker:status', 'tracker:extras', 'data:markers', 'view', 'minimap', 'nearby:done', 'notice', 'panel:toggle', 'cursor'];
 
 contextBridge.exposeInMainWorld('overlayApi', {
   on: (channel, callback) => {
@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('overlayApi', {
   saveSettings: (patch) => ipcRenderer.send('overlay:settings', patch),
   toggleFound: (id) => ipcRenderer.send('overlay:found-toggle', id),
   nearby: (id) => ipcRenderer.send('overlay:nearby', id),
+  minimapIcons: (rects) => ipcRenderer.send('overlay:minimap-icons', rects),
   mapDiagnostics: (stats) => ipcRenderer.send('overlay:map-diagnostics', stats),
   refreshData: () => ipcRenderer.send('overlay:refresh-data'),
   profiles: () => ipcRenderer.send('overlay:profiles'),

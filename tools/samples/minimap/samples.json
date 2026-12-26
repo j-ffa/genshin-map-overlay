@@ -1,0 +1,105 @@
+[
+ {
+  "file": "floor81-cavern.png",
+  "layer": "floor:81",
+  "x": 1048761,
+  "y": 1046770
+ },
+ {
+  "file": "floor184-sanctum.png",
+  "layer": "floor:184",
+  "x": 1046906,
+  "y": 1050023
+ },
+ {
+  "file": "floor83-b3-ghosting.png",
+  "layer": "floor:83",
+  "x": 1048789,
+  "y": 1046643,
+  "expect": "fail"
+ },
+ {
+  "file": "floor81-cavern-offset.png",
+  "layer": "floor:81",
+  "x": 1048774,
+  "y": 1046742
+ },
+ {
+  "file": "floor78-underwater-clean.png",
+  "layer": "floor:78",
+  "x": 1048888,
+  "y": 1046226
+ },
+ {
+  "file": "floor78-underwater-icons.png",
+  "layer": "floor:78",
+  "x": 1048888,
+  "y": 1046226,
+  "iconsFrom": "floor78-underwater-clean.png"
+ },
+ {
+  "file": "floor78-underwater-icons.png",
+  "layer": "floor:78",
+  "x": 1048888,
+  "y": 1046226,
+  "expect": "fail"
+ },
+ {
+  "file": "floor78-underwater-icons.png",
+  "layer": "teyvat",
+  "expectLayer": "floor:78",
+  "x": 1048888,
+  "y": 1046226,
+  "iconsFrom": "floor78-underwater-clean.png"
+ },
+ {
+  "file": "temple-zoomed-out-1.png",
+  "layer": "temple_of_space",
+  "x": 1048275,
+  "y": 1048337
+ },
+ {
+  "file": "temple-zoomed-out-2.png",
+  "layer": "temple_of_space",
+  "x": 1048268,
+  "y": 1048321
+ },
+ {
+  "file": "frost-moon.png",
+  "layer": "frost_moon",
+  "x": 1051292,
+  "y": 1048999
+ },
+ {
+  "file": "chasm-zoomed-out.png",
+  "layer": "chasm",
+  "x": 1048019,
+  "y": 1046960
+ },
+ {
+  "file": "ancient-sacred-mountain.png",
+  "layer": "ancient_sacred_mountain",
+  "x": 1047512,
+  "y": 1048616
+ },
+ {
+  "file": "enkanomiya.png",
+  "layer": "enkanomiya",
+  "x": 1047995,
+  "y": 1048018
+ },
+ {
+  "file": "asm-b1-minimap-1.png",
+  "layer": "floor:221",
+  "x": 1047791,
+  "y": 1048306,
+  "expectLayer": "ancient_sacred_mountain"
+ },
+ {
+  "file": "asm-b1-minimap-2.png",
+  "layer": "floor:221",
+  "x": 1047736,
+  "y": 1048282,
+  "expectLayer": "ancient_sacred_mountain"
+ }
+]
