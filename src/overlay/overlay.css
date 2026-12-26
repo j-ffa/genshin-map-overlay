@@ -476,7 +476,7 @@ input[type="range"]::-webkit-slider-thumb {
 
 /* ---------- Einstellungen: Tasten, Markerdaten ---------- */
 
-#settings-view[hidden], #panel-main[hidden] { display: none; }
+#settings-view[hidden], #panel-main[hidden], #game-close-row[hidden] { display: none; }
 
 .key-row { cursor: default; }
 .key-btn {
@@ -505,6 +505,7 @@ input[type="range"]::-webkit-slider-thumb {
 .hint.error { color: var(--danger); font-weight: 600; }
 
 .info-row { cursor: default; font-size: calc(12 * var(--u)); }
+#game-close-row { font-size: inherit; }
 .pill-btn {
   flex: none;
   height: calc(24 * var(--u));
