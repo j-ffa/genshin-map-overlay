@@ -36,6 +36,9 @@
     // Ebenen (Index), deren Bild nur einen kleinen Teil des Bildschirms füllt (Stockwerke): dort genügen weniger Inlier,
     // die nur über einen kleineren Teil des Bildes verteilt sein müssen (relaxed). null = keine
     layerRelaxed: null,
+    // true = Grobsuche erst nur in der Oberfläche, dann (höchstens alle extraEveryMs) in den Zusatzebenen; false = alles zugleich
+    separateExtras: true,
+    extraEveryMs: 400,
     relaxed: { minInliers: 10, minSpread: 0.05 },
   };
 
@@ -173,10 +176,13 @@
     return indexReference({ count, pts, desc, level, layer });
   }
 
-  // Teil-Referenz für einige Zoomstufen: eigene Indizes, gleiche Kartenpixel
-  function referenceLevels(ref, levels) {
+  // Teil-Referenz für einige Zoomstufen (levels null = alle) und Ebenen (layerOk(Ebene) → bool, null = alle):
+  // eigene Indizes, gleiche Kartenpixel
+  function referenceLevels(ref, levels, layerOk = null) {
     const keep = [];
-    for (let i = 0; i < ref.count; i++) if (levels.includes(ref.level[i])) keep.push(i);
+    for (let i = 0; i < ref.count; i++) {
+      if ((!levels || levels.includes(ref.level[i])) && (!layerOk || layerOk(ref.layer[i]))) keep.push(i);
+    }
     const pts = new Float64Array(keep.length * 2);
     const desc = new Uint8Array(keep.length * DESC_BYTES);
     const level = new Uint8Array(keep.length);
@@ -464,27 +470,40 @@
       this.o = mergeOptions(options);
       this.lsh = buildLsh(ref, this.o.lsh.tables, this.o.lsh.bits);
       // Grobsuche: eigener, kleinerer Index nur mit globalLevels
-      const levels = this.o.globalLevels;
-      if (levels && levels.length && !ref.levels.every((z) => levels.includes(z))) {
-        this.globalRef = referenceLevels(ref, levels);
+      const levels = this.o.globalLevels && this.o.globalLevels.length ? this.o.globalLevels : null;
+      // Zusatzebenen (Zusatzkarten, Stockwerke) in der Grobsuche getrennt halten: Stockwerke wiederholen die Oberfläche,
+      // Zusatzkarten sehen ihr ähnlich → zusammen drücken sie die Trefferquote der Oberfläche (Natlan: 35 → 33 von 40,
+      // Inlier −8 %, 1,7× so langsam). Erst wenn die Oberfläche nichts findet, kommt der Rest (extraEveryMs).
+      let extra = false;
+      if (this.o.separateExtras) for (let i = 0; i < ref.count && !extra; i++) extra = ref.layer[i] !== 0;
+      if (extra || (levels && !ref.levels.every((z) => levels.includes(z)))) {
+        this.globalRef = referenceLevels(ref, levels, extra ? (l) => l === 0 : null);
         this.globalLsh = buildLsh(this.globalRef, this.o.lsh.tables, this.o.lsh.bits);
       } else {
         this.globalRef = ref;
         this.globalLsh = this.lsh;
       }
+      this.extraRef = null;
+      this.extraLsh = null;
+      this.extraAt = -Infinity;
+      if (extra) {
+        this.extraRef = referenceLevels(ref, levels, (l) => l !== 0);
+        this.extraLsh = buildLsh(this.extraRef, this.o.lsh.tables, this.o.lsh.bits);
+      }
     }
 
     // prior (Pixel dieses Bildes) → nur Punkte nahe dem letzten Ausschnitt, passender Zoom
     // restrict (ohne prior): { layerOk (Uint8Array je Ebene), x, y, radius } → nur Punkte dieser Ebenen nahe (x, y) in Kartenpixeln
-    pass(gray, params, prior, usable, searchMargin = 0.6, restrict = null) {
+    // extra: Grobsuche nur in den Zusatzebenen (Zusatzkarten, Stockwerke)
+    pass(gray, params, prior, usable, searchMargin = 0.6, restrict = null, extra = false) {
       const started = Date.now();
       const query = detect(this.cv, gray, params.nfeatures, params, usable);
       const tDetect = Date.now() - started;
       const { pts, level, layer } = this.ref;
       let accept = null;
-      let levels = this.globalRef.levels;
-      let ref = this.globalRef;
-      let lsh = this.globalLsh;
+      let levels = extra ? this.extraRef.levels : this.globalRef.levels;
+      let ref = extra ? this.extraRef : this.globalRef;
+      let lsh = extra ? this.extraLsh : this.globalLsh;
       if (prior) {
         ref = this.ref;
         lsh = this.lsh;
@@ -608,8 +627,24 @@
         timing.detect += coarse.tDetect;
         timing.match += coarse.tMatch;
         result = coarse;
-        if (coarse.ok) {
-          start = { s: coarse.fit.s / gScale, tx: coarse.fit.tx / gScale, ty: coarse.fit.ty / gScale, layer: coarse.votes.layer };
+        let found = coarse;
+        // Oberfläche ohne Treffer: jetzt Zusatzkarten und Stockwerke (nicht öfter als extraEveryMs, die Suche läuft auch ohne Karte)
+        if (!coarse.ok && this.extraRef && Date.now() - this.extraAt >= this.o.extraEveryMs) {
+          this.extraAt = Date.now();
+          const small2 = gScale < 1 ? resized(cv, gray, gScale) : gray;
+          const smallMask2 = usable && gScale < 1 ? resized(cv, usable, gScale, cv.INTER_NEAREST) : usable;
+          const more = this.pass(small2, globalWidth === null ? this.o.global : this.o.globalDetail, null, smallMask2, 0.6, null, true);
+          if (small2 !== gray) small2.delete();
+          if (smallMask2 && smallMask2 !== usable) smallMask2.delete();
+          timing.detect += more.tDetect;
+          timing.match += more.tMatch;
+          if (more.ok) {
+            found = more;
+            result = more;
+          }
+        }
+        if (found.ok) {
+          start = { s: found.fit.s / gScale, tx: found.fit.tx / gScale, ty: found.fit.ty / gScale, layer: found.votes.layer };
         } else if (gScale < 1 && coarse.fit && coarse.fit.inliers >= this.o.global.retryInliers
           && coarse.fit.spreadX >= this.o.minSpread && coarse.fit.spreadY >= this.o.minSpread) {
           mode = 'global-detail';
