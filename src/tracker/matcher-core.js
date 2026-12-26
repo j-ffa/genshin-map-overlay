@@ -30,11 +30,22 @@
     maskUi: true, // Symbole/Schrift der Ingame-Karte ausblenden
     mask: null, // Einstellungen für uiMask (null = Standard)
     globalMask: undefined, // Maske der Grobsuche ohne prior (undefined = wie mask)
+    // Koordinatensystem je Ebene (Index = Ebene): Ebenen mit anderem frame liegen nicht in denselben Kartenpixeln.
+    // Beim Nachführen zählen nur Referenzpunkte im frame der letzten Ebene. null = alles in frame 0
+    layerFrames: null,
+    // Ebenen (Index), deren Bild nur einen kleinen Teil des Bildschirms füllt (Stockwerke): dort genügen weniger Inlier,
+    // die nur über einen kleineren Teil des Bildes verteilt sein müssen (relaxed). null = keine
+    layerRelaxed: null,
+    // true = Grobsuche erst nur in der Oberfläche, dann (höchstens alle extraEveryMs) in den Zusatzebenen; false = alles zugleich
+    separateExtras: true,
+    lshExtraBits: 13,
+    extraEveryMs: 400,
+    relaxed: { minInliers: 10, minSpread: 0.05 },
   };
 
   function mergeOptions(options) {
     const o = { ...DEFAULTS, ...(options || {}) };
-    for (const key of ['reference', 'global', 'globalDetail', 'track', 'lsh']) o[key] = { ...DEFAULTS[key], ...((options && options[key]) || {}) };
+    for (const key of ['reference', 'global', 'globalDetail', 'track', 'lsh', 'relaxed']) o[key] = { ...DEFAULTS[key], ...((options && options[key]) || {}) };
     return o;
   }
 
@@ -109,7 +120,7 @@
     const o = mergeOptions(options);
     const gray = rgbaToGray(cv, rgba, width, height);
     const coreArea = block.coreW * block.coreH;
-    const found = detect(cv, gray, Math.max(200, Math.round(coreArea * o.reference.density)), o.reference);
+    const found = detect(cv, gray, Math.max(block.minFeatures || 200, Math.round(coreArea * o.reference.density)), o.reference);
     gray.delete();
     const pts = [];
     const desc = [];
@@ -122,7 +133,7 @@
     }
     const out = new Uint8Array(desc.length * DESC_BYTES);
     desc.forEach((d, i) => out.set(d, i * DESC_BYTES));
-    return { count: desc.length, pts: Float64Array.from(pts), desc: out, level: block.level };
+    return { count: desc.length, pts: Float64Array.from(pts), desc: out, level: block.level, layer: block.layer || 0 };
   }
 
   function buildReference(blocks) {
@@ -130,40 +141,69 @@
     const pts = new Float64Array(count * 2);
     const desc = new Uint8Array(count * DESC_BYTES);
     const level = new Uint8Array(count);
+    const layer = new Uint16Array(count);
     let at = 0;
     for (const b of blocks) {
       pts.set(b.pts, at * 2);
       desc.set(b.desc, at * DESC_BYTES);
       level.fill(b.level, at, at + b.count);
+      layer.fill(b.layer || 0, at, at + b.count);
       at += b.count;
     }
-    return indexReference({ count, pts, desc, level });
+    return indexReference({ count, pts, desc, level, layer });
   }
 
+  // layer = Ebene je Punkt (Uint16, 0 = Oberfläche); ältere Referenzen haben keine → alles Oberfläche
   function indexReference(ref) {
-    return { ...ref, levels: [...new Set(ref.level)].sort((a, b) => a - b) };
+    const layer = ref.layer || new Uint16Array(ref.count);
+    return { ...ref, layer, levels: [...new Set(ref.level)].sort((a, b) => a - b) };
   }
 
-  // Teil-Referenz für einige Zoomstufen: eigene Indizes, gleiche Kartenpixel
-  function referenceLevels(ref, levels) {
+  // Mehrere Referenzen hintereinander (z. B. Oberfläche + Zusatzebenen), Kartenpixel bleiben wie sie sind
+  function mergeReferences(refs) {
+    const count = refs.reduce((n, r) => n + r.count, 0);
+    const pts = new Float64Array(count * 2);
+    const desc = new Uint8Array(count * DESC_BYTES);
+    const level = new Uint8Array(count);
+    const layer = new Uint16Array(count);
+    let at = 0;
+    for (const r of refs) {
+      pts.set(r.pts.subarray(0, r.count * 2), at * 2);
+      desc.set(r.desc.subarray(0, r.count * DESC_BYTES), at * DESC_BYTES);
+      level.set(r.level.subarray(0, r.count), at);
+      if (r.layer) layer.set(r.layer.subarray(0, r.count), at);
+      at += r.count;
+    }
+    return indexReference({ count, pts, desc, level, layer });
+  }
+
+  // Teil-Referenz für einige Zoomstufen (levels null = alle) und Ebenen (layerOk(Ebene) → bool, null = alle):
+  // eigene Indizes, gleiche Kartenpixel
+  function referenceLevels(ref, levels, layerOk = null) {
     const keep = [];
-    for (let i = 0; i < ref.count; i++) if (levels.includes(ref.level[i])) keep.push(i);
+    for (let i = 0; i < ref.count; i++) {
+      if ((!levels || levels.includes(ref.level[i])) && (!layerOk || layerOk(ref.layer[i]))) keep.push(i);
+    }
     const pts = new Float64Array(keep.length * 2);
     const desc = new Uint8Array(keep.length * DESC_BYTES);
     const level = new Uint8Array(keep.length);
+    const layer = new Uint16Array(keep.length);
     keep.forEach((src, i) => {
       pts[2 * i] = ref.pts[2 * src];
       pts[2 * i + 1] = ref.pts[2 * src + 1];
       desc.set(ref.desc.subarray(src * DESC_BYTES, (src + 1) * DESC_BYTES), i * DESC_BYTES);
       level[i] = ref.level[src];
+      layer[i] = ref.layer[src];
     });
-    return indexReference({ count: keep.length, pts, desc, level });
+    return indexReference({ count: keep.length, pts, desc, level, layer });
   }
 
-  // Format: u32 JSON-Länge, JSON-Kopf, dann pts, desc, level
+  // Format: u32 JSON-Länge, JSON-Kopf, dann pts, desc, level, (bei meta.layers) layer als u16
+  // Ohne meta.layers lesen ältere Dateien weiter (alles Oberfläche)
   function serializeReference(ref, meta) {
+    const withLayers = !!(meta && meta.layers);
     const head = new TextEncoder().encode(JSON.stringify({ ...meta, count: ref.count }));
-    const total = 4 + head.length + ref.count * (16 + DESC_BYTES + 1);
+    const total = 4 + head.length + ref.count * (16 + DESC_BYTES + 1 + (withLayers ? 2 : 0));
     const buf = new Uint8Array(total);
     new DataView(buf.buffer).setUint32(0, head.length, true);
     buf.set(head, 4);
@@ -173,6 +213,8 @@
     buf.set(ref.desc.subarray(0, ref.count * DESC_BYTES), at);
     at += ref.count * DESC_BYTES;
     buf.set(ref.level.subarray(0, ref.count), at);
+    at += ref.count;
+    if (withLayers) buf.set(new Uint8Array(ref.layer.buffer, ref.layer.byteOffset, ref.count * 2), at);
     return buf;
   }
 
@@ -189,7 +231,13 @@
     const desc = new Uint8Array(buf.subarray(at, at + count * DESC_BYTES));
     at += count * DESC_BYTES;
     const level = new Uint8Array(buf.subarray(at, at + count));
-    return { meta, ref: indexReference({ count, pts, desc, level }) };
+    at += count;
+    let layer = null;
+    if (meta.layers) {
+      layer = new Uint16Array(count);
+      new Uint8Array(layer.buffer).set(buf.subarray(at, at + count * 2));
+    }
+    return { meta, ref: indexReference({ count, pts, desc, level, layer }) };
   }
 
   // LSH statt Vergleich mit allen Referenzpunkten:
@@ -423,26 +471,53 @@
       this.o = mergeOptions(options);
       this.lsh = buildLsh(ref, this.o.lsh.tables, this.o.lsh.bits);
       // Grobsuche: eigener, kleinerer Index nur mit globalLevels
-      const levels = this.o.globalLevels;
-      if (levels && levels.length && !ref.levels.every((z) => levels.includes(z))) {
-        this.globalRef = referenceLevels(ref, levels);
+      const levels = this.o.globalLevels && this.o.globalLevels.length ? this.o.globalLevels : null;
+      // Zusatzebenen (Zusatzkarten, Stockwerke) in der Grobsuche getrennt halten: Stockwerke wiederholen die Oberfläche,
+      // Zusatzkarten sehen ihr ähnlich → zusammen drücken sie die Trefferquote der Oberfläche (Natlan: 35 → 33 von 40,
+      // Inlier −8 %, 1,7× so langsam). Erst wenn die Oberfläche nichts findet, kommt der Rest (extraEveryMs).
+      let extra = false;
+      if (this.o.separateExtras) for (let i = 0; i < ref.count && !extra; i++) extra = ref.layer[i] !== 0;
+      if (extra || (levels && !ref.levels.every((z) => levels.includes(z)))) {
+        this.globalRef = referenceLevels(ref, levels, extra ? (l) => l === 0 : null);
         this.globalLsh = buildLsh(this.globalRef, this.o.lsh.tables, this.o.lsh.bits);
       } else {
         this.globalRef = ref;
         this.globalLsh = this.lsh;
       }
+      this.extraRef = null;
+      this.extraLsh = null;
+      this.extraAt = -Infinity;
+      // Die Indizes der Zusatzebenen sind kleiner und brauchen die feinere Fachaufteilung nicht: mehr Bits kosten Treffer
+      // (bei 15 statt 13 Bit finden die kleinen Stockwerke seltener ihre Gegenstücke: 214 statt 220 von 312)
+      const extraBits = Math.min(this.o.lsh.bits, this.o.lshExtraBits);
+      if (extra) {
+        this.extraRef = referenceLevels(ref, levels, (l) => l !== 0);
+        this.extraLsh = buildLsh(this.extraRef, this.o.lsh.tables, extraBits);
+      }
+      // Stockwerk-Suche nahe der letzten Position (locate mit restrict): eigener Index nur mit den Stockwerken, alle Zoomstufen.
+      // Im Gesamtindex füllt die dichte Oberfläche die Fächer, bevor der Filter greift (Fachgrenze), Stockwerke gingen verloren.
+      this.floorRef = null;
+      this.floorLsh = null;
+      const isFloor = this.o.layerRelaxed;
+      if (isFloor && extra) {
+        this.floorRef = referenceLevels(ref, null, (l) => isFloor[l] === 1);
+        if (this.floorRef.count) this.floorLsh = buildLsh(this.floorRef, this.o.lsh.tables, extraBits);
+        else this.floorRef = null;
+      }
     }
 
     // prior (Pixel dieses Bildes) → nur Punkte nahe dem letzten Ausschnitt, passender Zoom
-    pass(gray, params, prior, usable, searchMargin = 0.6) {
+    // restrict (ohne prior): { layerOk (Uint8Array je Ebene), x, y, radius } → nur Punkte dieser Ebenen nahe (x, y) in Kartenpixeln
+    // extra: Grobsuche nur in den Zusatzebenen (Zusatzkarten, Stockwerke)
+    pass(gray, params, prior, usable, searchMargin = 0.6, restrict = null, extra = false) {
       const started = Date.now();
       const query = detect(this.cv, gray, params.nfeatures, params, usable);
       const tDetect = Date.now() - started;
-      const { pts, level } = this.ref;
+      const { pts, level, layer } = this.ref;
       let accept = null;
-      let levels = this.globalRef.levels;
-      let ref = this.globalRef;
-      let lsh = this.globalLsh;
+      let levels = extra ? this.extraRef.levels : this.globalRef.levels;
+      let ref = extra ? this.extraRef : this.globalRef;
+      let lsh = extra ? this.extraLsh : this.globalLsh;
       if (prior) {
         ref = this.ref;
         lsh = this.lsh;
@@ -463,18 +538,58 @@
         const ly1 = y1 + my;
         const levelOk = new Uint8Array(32);
         for (const z of levels) levelOk[z] = 1;
-        accept = (r) => levelOk[level[r]] === 1 && pts[2 * r] >= lx0 && pts[2 * r] <= lx1 && pts[2 * r + 1] >= ly0 && pts[2 * r + 1] <= ly1;
+        // Nur Punkte im Koordinatensystem der letzten Ebene (Zusatzkarten haben eigene Kartenpixel)
+        const frames = this.o.layerFrames;
+        const frame = frames ? frames[prior.layer || 0] || 0 : 0;
+        accept = (r) => levelOk[level[r]] === 1 && pts[2 * r] >= lx0 && pts[2 * r] <= lx1 && pts[2 * r + 1] >= ly0 && pts[2 * r + 1] <= ly1
+          && (!frames || (frames[layer[r]] || 0) === frame);
+      } else if (restrict) {
+        ref = this.floorRef || this.ref;
+        lsh = this.floorRef ? this.floorLsh : this.lsh;
+        levels = ref.levels;
+        const { layerOk, x, y, radius } = restrict;
+        const rpts = ref.pts;
+        const rlayer = ref.layer;
+        accept = (r) => layerOk[rlayer[r]] === 1 && Math.abs(rpts[2 * r] - x) <= radius && Math.abs(rpts[2 * r + 1] - y) <= radius;
       }
       const pairs = matchLsh(query, ref, lsh, accept, this.o);
       const tMatch = Date.now() - started - tDetect;
       const fit = ransacSimilarity(query, ref, pairs, this.o, gray.cols, gray.rows);
-      const ok = !!fit && fit.inliers >= params.minInliers && fit.spreadX >= this.o.minSpread && fit.spreadY >= this.o.minSpread;
-      return { ok, fit, levels, pairs: pairs.length, features: query.count, tDetect, tMatch };
+      // Stockwerk (Suche mit Hinweis oder zuletzt erkannt): kleines Bild auf dem Bildschirm, lockerere Grenzen
+      const relaxed = !!restrict || (!!prior && !!this.o.layerRelaxed && this.o.layerRelaxed[prior.layer || 0] === 1);
+      const minInliers = relaxed ? Math.min(params.minInliers, this.o.relaxed.minInliers) : params.minInliers;
+      const minSpread = relaxed ? this.o.relaxed.minSpread : this.o.minSpread;
+      const ok = !!fit && fit.inliers >= minInliers && fit.spreadX >= minSpread && fit.spreadY >= minSpread;
+      const votes = fit ? this.layerVotes(fit, pairs, ref, prior) : null;
+      return { ok, fit, levels, pairs: pairs.length, features: query.count, tDetect, tMatch, votes };
+    }
+
+    // Welche Ebene haben die Inlier? → { layer, count, others: Map Ebene → Anzahl }.
+    // Gleichstand geht an die Ebene des Priors (kein Hin und Her bei überlappenden Stockwerken).
+    layerVotes(fit, pairs, ref, prior) {
+      const counts = new Map();
+      for (const i of fit.inlierIdx) {
+        const l = ref.layer[pairs[i].r];
+        counts.set(l, (counts.get(l) || 0) + 1);
+      }
+      const prefer = prior && prior.layer !== undefined ? prior.layer : 0;
+      let best = prefer;
+      let bestCount = counts.get(prefer) || 0;
+      for (const [l, c] of counts) {
+        if (c > bestCount) {
+          best = l;
+          bestCount = c;
+        }
+      }
+      return { layer: best, count: bestCount, counts };
     }
 
     // prior: letztes Ergebnis (Original-Bildschirmpixel) → nur in der Nähe suchen.
     // Ohne prior: Grobsuche auf kleinem Bild, bei Erfolg Feinsuche zur Bestätigung.
-    locate(rgba, width, height, prior, recover = false, globalWidth = null) {
+    // restrict: statt der Grobsuche über alles nur bestimmte Ebenen nahe einem Punkt suchen, im ganzen Bild (Stockwerke);
+    // restrict.exclude: Rechtecke [x0, y0, x1, y1] als Anteil des Bildes, dort keine Merkmale (Minimap: zeigt Gelände,
+    // das zum Stockwerk passt, ohne dass die Karte offen ist)
+    locate(rgba, width, height, prior, recover = false, globalWidth = null, restrict = null) {
       const cv = this.cv;
       const started = Date.now();
       let gray = rgbaToGray(cv, rgba, width, height);
@@ -498,10 +613,26 @@
 
       const timing = { detect: 0, match: 0 };
       let mode = recover ? 'local-recovery' : 'track';
-      let start = prior ? { s: prior.s * scale, tx: prior.tx * scale, ty: prior.ty * scale } : null;
+      let start = prior ? { s: prior.s * scale, tx: prior.tx * scale, ty: prior.ty * scale, layer: prior.layer } : null;
       let result = null;
 
-      if (!start) {
+      if (!start && restrict) {
+        mode = 'floor-hint';
+        if (usable && restrict.exclude) {
+          for (const [x0, y0, x1, y1] of restrict.exclude) {
+            const rect = new cv.Rect(Math.round(x0 * usable.cols), Math.round(y0 * usable.rows),
+              Math.round((x1 - x0) * usable.cols), Math.round((y1 - y0) * usable.rows));
+            const part = usable.roi(rect);
+            part.setTo(new cv.Scalar(0));
+            part.delete();
+          }
+        }
+        const found = this.pass(gray, this.o.globalDetail, null, usable, 0.6, restrict);
+        timing.detect += found.tDetect;
+        timing.match += found.tMatch;
+        result = found;
+        if (found.ok) start = { s: found.fit.s, tx: found.fit.tx, ty: found.fit.ty, layer: found.votes.layer };
+      } else if (!start) {
         mode = 'global';
         const gScale = Math.min(1, (globalWidth ?? this.o.global.width) / gray.cols);
         const small = gScale < 1 ? resized(cv, gray, gScale) : gray;
@@ -512,8 +643,24 @@
         timing.detect += coarse.tDetect;
         timing.match += coarse.tMatch;
         result = coarse;
-        if (coarse.ok) {
-          start = { s: coarse.fit.s / gScale, tx: coarse.fit.tx / gScale, ty: coarse.fit.ty / gScale };
+        let found = coarse;
+        // Oberfläche ohne Treffer: jetzt Zusatzkarten und Stockwerke (nicht öfter als extraEveryMs, die Suche läuft auch ohne Karte)
+        if (!coarse.ok && this.extraRef && Date.now() - this.extraAt >= this.o.extraEveryMs) {
+          this.extraAt = Date.now();
+          const small2 = gScale < 1 ? resized(cv, gray, gScale) : gray;
+          const smallMask2 = usable && gScale < 1 ? resized(cv, usable, gScale, cv.INTER_NEAREST) : usable;
+          const more = this.pass(small2, globalWidth === null ? this.o.global : this.o.globalDetail, null, smallMask2, 0.6, null, true);
+          if (small2 !== gray) small2.delete();
+          if (smallMask2 && smallMask2 !== usable) smallMask2.delete();
+          timing.detect += more.tDetect;
+          timing.match += more.tMatch;
+          if (more.ok) {
+            found = more;
+            result = more;
+          }
+        }
+        if (found.ok) {
+          start = { s: found.fit.s / gScale, tx: found.fit.tx / gScale, ty: found.fit.ty / gScale, layer: found.votes.layer };
         } else if (gScale < 1 && coarse.fit && coarse.fit.inliers >= this.o.global.retryInliers
           && coarse.fit.spreadX >= this.o.minSpread && coarse.fit.spreadY >= this.o.minSpread) {
           mode = 'global-detail';
@@ -521,7 +668,7 @@
           timing.detect += detail.tDetect;
           timing.match += detail.tMatch;
           result = detail;
-          if (detail.ok) start = { s: detail.fit.s, tx: detail.fit.tx, ty: detail.fit.ty };
+          if (detail.ok) start = { s: detail.fit.s, tx: detail.fit.tx, ty: detail.fit.ty, layer: detail.votes.layer };
         }
       }
 
@@ -550,6 +697,9 @@
         pairs: result.pairs,
         inliers: fit ? fit.inliers : 0,
         spread: fit ? [fit.spreadX, fit.spreadY] : [0, 0],
+        // Ebene mit den meisten Inliern (0 = Oberfläche) und deren Anzahl, je Ebene
+        layer: result.votes ? result.votes.layer : 0,
+        layerInliers: result.votes ? Object.fromEntries(result.votes.counts) : {},
         // in Original-Bildschirmpixeln
         s: fit ? fit.s / scale : 0,
         tx: fit ? fit.tx / scale : 0,
@@ -773,6 +923,7 @@
     rgbaToGray,
     referenceBlock,
     buildReference,
+    mergeReferences,
     serializeReference,
     deserializeReference,
     Matcher,

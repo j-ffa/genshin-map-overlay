@@ -2,9 +2,12 @@
 // Zuerst eigener Server (serverUrl, Paket aus server/tools/build-data.js), sonst Fallback-Quelle.
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const geo = require('../shared/geo');
+const Layers = require('../shared/layers');
 const DEFAULT_TILESET = require('./tileset');
 const CATEGORIES = require('./categories.json');
+const LAYERS_RAW = require('./layers.json');
 
 const MARKERS_URL = 'https://game-data.lemonapi.com/gim/markers_all.v5.compressed.json';
 const NAMES_URL = 'https://genshin-impact-map.appsample.com/api/markerNames.json';
@@ -15,6 +18,9 @@ const COMMENT_PAGE_SIZE = 50;
 const COMMENT_IMAGE_BASE = 'https://game-cdn.appsample.com';
 const COMMENT_TTL = 30 * 60 * 1000;
 const TEYVAT_MID = 2;
+// Die Quelle liefert für fehlende Kacheln dieses Bild (schwarz, 256×256) statt eines Fehlers
+const BLACK_TILE_BYTES = 526;
+const BLACK_TILE_MD5 = '2cfb600f485ab7b88ed450d05dd75b9c';
 const DAY = 24 * 60 * 60 * 1000;
 const MANIFEST_TTL = 10 * 60 * 1000;
 
@@ -22,6 +28,8 @@ class DataStore {
   constructor(cacheDir, tileset = DEFAULT_TILESET, serverUrl = '') {
     this.cacheDir = cacheDir;
     this.tileset = tileset;
+    this.layers = Layers.create(LAYERS_RAW);
+    this.layerTilesets = new Map();
     this.serverUrl = String(serverUrl || '').replace(/\/+$/, '');
     this.manifestCache = null;
     this.blackTiles = null;
@@ -189,14 +197,14 @@ class DataStore {
     const m = await this.manifest({ force });
     if (m) {
       const [markersBuf, namesBuf] = await Promise.all([this.serverFile(m.markers), this.serverFile(m.names)]);
-      return { updatedAt: Date.parse(m.generatedAt), ...decodeMarkers(JSON.parse(markersBuf), JSON.parse(namesBuf), lang) };
+      return { updatedAt: Date.parse(m.generatedAt), ...decodeMarkers(JSON.parse(markersBuf), JSON.parse(namesBuf), lang, this.layers) };
     }
     const [markersBuf, namesBuf] = await Promise.all([
       this.fetchCached(MARKERS_URL, this.file('markers.json'), { maxAge: DAY, force }),
       this.fetchCached(NAMES_URL, this.file('names.json'), { maxAge: DAY, force }),
     ]);
     const updatedAt = fs.statSync(this.file('markers.json')).mtimeMs;
-    return { updatedAt, ...decodeMarkers(JSON.parse(markersBuf), JSON.parse(namesBuf), lang) };
+    return { updatedAt, ...decodeMarkers(JSON.parse(markersBuf), JSON.parse(namesBuf), lang, this.layers) };
   }
 
   async icon(type) {
@@ -219,13 +227,77 @@ class DataStore {
   }
 
   // x/y in URL-Koordinaten; null außerhalb der Karte oder bei schwarzer Kachel
-  async tile(z, x, y) {
+  // layerKey: Zusatzkarte (Enkanomiya …), ohne = Teyvat
+  async tile(z, x, y, layerKey = null) {
+    if (layerKey && layerKey !== 'teyvat') return this.layerTile(layerKey, z, x, y);
     const bounds = this.tileset.tileBounds[z];
     if (!bounds || x < bounds.minX || x > bounds.maxX || y < bounds.minY || y > bounds.maxY) return null;
     const black = await this.loadBlackTiles();
     if (black[z] && black[z].has(`${x}_${y}`)) return null;
     const url = this.tileset.url.replace('{z}', z).replace('{x}', x).replace('{y}', y);
     return this.fetchCached(url, this.file('tiles', this.tileset.version, String(z), `${x}_${y}.jpg`));
+  }
+
+  // Kachelsatz einer Zusatzkarte (Layers.tileset), nach Schlüssel
+  layerTileset(key) {
+    if (!this.layerTilesets.has(key)) {
+      const index = this.layers.indexOfKey(key);
+      const layer = index >= 0 ? this.layers.layers[index] : null;
+      this.layerTilesets.set(key, layer && layer.kind === 'map' ? Layers.tileset(layer.map) : null);
+    }
+    return this.layerTilesets.get(key);
+  }
+
+  // Verzeichnis der Kacheln mit Inhalt einer Zusatzkarte (schreibt prefetchLayerTiles am Ende): was dort fehlt, ist
+  // schwarz und wird nicht mehr angefragt. Ohne Verzeichnis (Vorladen nicht fertig) wird wie früher einzeln geholt.
+  layerIndex(key) {
+    if (!this.layerIndexes) this.layerIndexes = new Map();
+    if (!this.layerIndexes.has(key)) {
+      let index = null;
+      try {
+        const set = this.layerTileset(key);
+        const raw = JSON.parse(fs.readFileSync(this.file('tiles', `layer-${set.version}`, 'content.json'), 'utf8'));
+        if (raw && raw.v === 1 && raw.tiles) {
+          index = { levels: new Set(raw.levels), tiles: new Map(Object.entries(raw.tiles).map(([z, list]) => [Number(z), new Set(list)])) };
+        }
+      } catch {
+        index = null;
+      }
+      this.layerIndexes.set(key, index);
+    }
+    return this.layerIndexes.get(key);
+  }
+
+  writeLayerIndex(key, levels, content) {
+    const set = this.layerTileset(key);
+    const tiles = {};
+    for (const [z, x, y] of content) (tiles[z] ||= []).push(`${x}_${y}`);
+    writeFile(this.file('tiles', `layer-${set.version}`, 'content.json'), Buffer.from(JSON.stringify({ v: 1, levels, tiles })));
+    this.layerIndexes?.delete(key);
+  }
+
+  // Zusatzkarten haben keine Liste schwarzer Kacheln: schwarz erkennt man am festen Ersatzbild
+  async layerTile(key, z, x, y) {
+    const set = this.layerTileset(key);
+    const bounds = set && set.tileBounds[z];
+    if (!bounds || x < bounds.minX || x > bounds.maxX || y < bounds.minY || y > bounds.maxY) return null;
+    const index = this.layerIndex(key);
+    if (index && index.levels.has(z) && !(index.tiles.get(z) && index.tiles.get(z).has(`${x}_${y}`))) return null;
+    const url = set.url.replace('{z}', z).replace('{x}', x).replace('{y}', y);
+    const file = this.file('tiles', `layer-${set.version}`, String(z), `${x}_${y}.jpg`);
+    const buf = await this.fetchCached(url, file);
+    if (buf && isBlackTile(buf)) {
+      writeFile(file, Buffer.alloc(0));
+      return null;
+    }
+    return buf;
+  }
+
+  // Bild eines Stockwerks (PNG mit Transparenz), nach Ebenen-Index
+  async floorImage(index) {
+    const layer = this.layers.layers[index];
+    if (!layer || layer.kind !== 'floor' || !/^https:\/\/[\w.-]+\/[\w/.-]+\.png$/.test(layer.url)) return null;
+    return this.fetchCached(layer.url, this.file('overlays', path.basename(layer.url)));
   }
 
   async prefetchTiles(levels, onProgress, concurrency = 12) {
@@ -250,6 +322,100 @@ class DataStore {
     };
     await Promise.all(Array.from({ length: concurrency }, worker));
   }
+
+  // Kacheln der Zusatzkarte laden; wo eine Kachel schwarz ist, auch die vier darunter (spart die meisten Anfragen)
+  // → Liste der Kacheln mit Inhalt: [[z, x, y], …]. onProgress(erledigt, gesamt) zählt auch die übersprungenen Kacheln,
+  // gesamt = Layers.tileSlots (obere Grenze), am Ende erledigt = gesamt. Danach steht das Verzeichnis (layerIndex).
+  async prefetchLayerTiles(key, levels, onProgress, concurrency = 16) {
+    const set = this.layerTileset(key);
+    if (!set) return [];
+    const wanted = levels.filter((z) => set.tileBounds[z]).sort((a, b) => a - b);
+    const total = wanted.reduce((n, z) => n + (set.tileBounds[z].maxX - set.tileBounds[z].minX + 1) * (set.tileBounds[z].maxY - set.tileBounds[z].minY + 1), 0);
+    const known = this.layerIndex(key);
+    if (known && wanted.every((z) => known.levels.has(z))) {
+      // Schon einmal vollständig geladen: Verzeichnis lesen, nur die fehlenden Dateien holen
+      const list = [];
+      for (const z of wanted) for (const id of known.tiles.get(z) || []) list.push([z, ...id.split('_').map(Number)]);
+      let next = 0;
+      const worker = async () => {
+        while (next < list.length) {
+          const [z, x, y] = list[next++];
+          try {
+            await this.layerTile(key, z, x, y);
+          } catch {
+            // fehlt → wird beim Aufbau gemeldet
+          }
+        }
+      };
+      await Promise.all(Array.from({ length: concurrency }, worker));
+      if (onProgress) onProgress(total, total);
+      return list;
+    }
+    this.layerIndexes?.delete(key);
+    const found = [];
+    let parents = null;
+    let done = 0;
+    let failed = 0;
+    for (const z of wanted) {
+      const b = set.tileBounds[z];
+      const jobs = [];
+      for (let y = b.minY; y <= b.maxY; y++) {
+        for (let x = b.minX; x <= b.maxX; x++) {
+          // Kind (x, y) der Stufe z-1 gehört zur Kachel floor(x/2), floor(y/2); nur bei Inhalt dort weiter
+          if (!parents || parents.has(`${x >> 1}_${y >> 1}`)) jobs.push([x, y]);
+        }
+      }
+      done += (b.maxX - b.minX + 1) * (b.maxY - b.minY + 1) - jobs.length;
+      const content = new Set();
+      let next = 0;
+      const worker = async () => {
+        while (next < jobs.length) {
+          const [x, y] = jobs[next++];
+          try {
+            if (await this.layerTile(key, z, x, y)) {
+              content.add(`${x}_${y}`);
+              found.push([z, x, y]);
+            }
+          } catch {
+            failed++;
+          }
+          done++;
+          if (onProgress && (done % 25 === 0 || done === total)) onProgress(Math.min(done, total), total);
+        }
+      };
+      await Promise.all(Array.from({ length: concurrency }, worker));
+      // Stufen ohne Lücke (z-1 fehlt in levels) → alle Kacheln laden
+      parents = wanted.includes(z + 1) ? content : null;
+    }
+    // Verzeichnis nur, wenn nichts fehlte: sonst bliebe eine nicht geladene Kachel für immer „schwarz“
+    if (!failed) this.writeLayerIndex(key, wanted, found);
+    if (onProgress) onProgress(total, total);
+    return found;
+  }
+
+  // Stockwerk-Bilder laden (nur die, die noch fehlen)
+  async prefetchFloorImages(onProgress, concurrency = 8, only = null) {
+    const floors = this.layers.layers.filter((l) => l.kind === 'floor' && (!only || only.includes(l.index)));
+    let next = 0;
+    let done = 0;
+    const worker = async () => {
+      while (next < floors.length) {
+        const layer = floors[next++];
+        try {
+          await this.floorImage(layer.index);
+        } catch {
+          // fehlt → das Stockwerk wird nicht erkannt, der Rest läuft
+        }
+        done++;
+        if (onProgress) onProgress(done, floors.length);
+      }
+    };
+    await Promise.all(Array.from({ length: concurrency }, worker));
+  }
+}
+
+function isBlackTile(buf) {
+  return buf.length === BLACK_TILE_BYTES && crypto.createHash('md5').update(buf).digest('hex') === BLACK_TILE_MD5;
 }
 
 function writeFile(file, buf) {
@@ -258,7 +424,9 @@ function writeFile(file, buf) {
 }
 
 // Format: spaltenweise, nach Typ/ID sortiert, IDs als Differenzen
-function decodeMarkers(json, names, lang = 'de') {
+// registry (Layers.create): auch Marker der Stockwerke und Zusatzkarten, mit Ebene je Marker (markers.layer).
+// Ohne registry nur Teyvat, wie bisher (server/tools/build-data.js).
+function decodeMarkers(json, names, lang = 'de', registry = null) {
   const cols = json.data;
   const total = cols.id.length;
   const deltaCols = (json.encoding && json.encoding.delta) || [];
@@ -274,9 +442,17 @@ function decodeMarkers(json, names, lang = 'de') {
   const typeIndex = new Map();
   const types = [];
   const keep = [];
+  const layerOf = [];
   for (let i = 0; i < total; i++) {
-    if (Number(cols.mid[i]) !== TEYVAT_MID) continue;
+    let layer = 0;
+    if (registry) {
+      layer = registry.markerLayer(cols.mid[i], cols.meta ? cols.meta[i] : '');
+      if (layer < 0) continue;
+    } else if (Number(cols.mid[i]) !== TEYVAT_MID) {
+      continue;
+    }
     keep.push(i);
+    layerOf.push(layer);
     const key = cols.type[i];
     if (!typeIndex.has(key)) {
       typeIndex.set(key, types.length);
@@ -293,8 +469,11 @@ function decodeMarkers(json, names, lang = 'de') {
     x: new Float64Array(n),
     y: new Float64Array(n),
     level: new Uint8Array(n),
+    // Ebene (Index in layers): 0 = Oberfläche
+    layer: new Uint16Array(n),
   };
   keep.forEach((src, i) => {
+    markers.layer[i] = layerOf[i];
     markers.id[i] = ids[src];
     markers.type[i] = typeIndex.get(cols.type[src]);
     markers.x[i] = geo.lngToMapX(Number(cols.lng[src]));
@@ -316,7 +495,9 @@ function decodeMarkers(json, names, lang = 'de') {
   // Weitere: kein typischer Marker, das Panel zeigt ein eigenes Symbol
   if (rest.length) categories.push({ key: 'other', title: lang === 'de' ? 'Weitere' : 'Other', icon: null, types: rest });
 
-  return { types, categories, markers };
+  const layers = (registry ? registry.layers : [{ key: 'teyvat', kind: 'surface', frame: 0, name: 'Teyvat' }])
+    .map((l) => ({ key: l.key, kind: l.kind, frame: l.frame, name: l.name, group: l.group }));
+  return { types, categories, markers, layers };
 }
 
 module.exports = { DataStore, decodeMarkers, COMMENT_IMAGE_BASE };

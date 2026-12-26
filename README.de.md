@@ -94,6 +94,24 @@ Gefundene Marker werden nur auf deinem PC gespeichert (`%APPDATA%\Genshin Map Ov
   Seitenverhältnissen (16:10, 21:9) erscheinen die Minimap-Marker eventuell noch nicht; die Marker auf
   der Karte funktionieren überall.
 
+### Ebenen und Zusatzkarten
+
+- Das Overlay erkennt, welche Karte das Spiel zeigt. Auf einer Zusatzkarte (Enkanomiya, Der Schlund:
+  Untertagminen, Meer vergangener Zeiten, Uralter heiliger Berg, Tempel des Raums, Frostmond) zeigt es
+  deren Marker, auf einem Unterwasser- oder Untergrund-Stockwerk (zum Beispiel Fontaines Tiefen, Dungeons,
+  Berge) die Marker dieses Stockwerks. An der Oberfläche bleibt alles wie bisher.
+- Stockwerke findet das Overlay in der Nähe deiner letzten Position: Öffne an der Oberfläche die Karte
+  (**M**) oder lass die Minimap einrasten und tauche dann ab oder geh unter die Erde. Das Overlay behält
+  deine Position und wechselt von selbst auf das Stockwerk, auf der großen Karte und auf der Minimap.
+  Kommst du wieder hoch, wechselt es zurück.
+- Der Installer bringt die Erkennungsdaten für diese Karten mit, sie funktionieren ab dem ersten Start.
+  Fehlen sie (selbst gebaute Version), bereitet das Overlay sie einmalig im Hintergrund vor: Die
+  Oberflächenkarte läuft sofort, im Panel steht „Zusatzkarten werden vorbereitet … x %“, und Fertiges
+  bleibt erhalten, wenn du das Overlay zwischendurch schließt.
+- Grenzen: Sehr kleine Stockwerke und Karten mit wenig Details (Frostmond, kleine Höhlen) werden
+  eventuell nicht erkannt. In `overlay.log` stehen Zeilen mit `layers:`, die zeigen, was das Overlay
+  gesehen hat. Poste sie gern mit einem Screenshot im Discord.
+
 ## Ist das sicher für meinen Account?
 
 Das Overlay ist ein eigenes, durchsichtiges Fenster. Es
