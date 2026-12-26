@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld('trackerApi', {
   loadReference: (key, localOnly) => ipcRenderer.invoke('tracker:reference-load', key, !!localOnly),
   shippedLayerReference: () => ipcRenderer.invoke('tracker:shipped-layer-reference'),
   extras: (extras) => ipcRenderer.send('tracker:extras', extras),
+  debugImage: (name, bytes) => ipcRenderer.invoke('tracker:debug-image', name, bytes),
   saveReference: (key, bytes) => ipcRenderer.invoke('tracker:reference-save', key, bytes),
   status: (status) => ipcRenderer.send('tracker:status', status),
   view: (view) => ipcRenderer.send('tracker:view', view),
