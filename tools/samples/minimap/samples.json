@@ -101,5 +101,18 @@
   "x": 1047736,
   "y": 1048282,
   "expectLayer": "ancient_sacred_mountain"
+ },
+ {
+  "file": "meropide-b1.png",
+  "layer": "floor:42",
+  "x": 1048937,
+  "y": 1046377
+ },
+ {
+  "file": "meropide-b1.png",
+  "layer": "floor:78",
+  "expectLayer": "floor:42",
+  "x": 1048935,
+  "y": 1046376
  }
 ]
