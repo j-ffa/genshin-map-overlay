@@ -20,7 +20,7 @@ Der Fork baut auf Version 1.1.5 des Originals auf (Snezhnaya-Update) und bringt:
   im Original von [w1ldy0uth](https://github.com/w1ldy0uth), der dort zum Zeitpunkt des Schreibens nicht übernommen
   ist. Die Minimap bleibt nach Menüs dran, fängt sich nach einem Kartenverlust wieder, setzt sich in
   Ladebildschirmen zurück und findet dich nach manchen Teleports wieder. Das Lob dafür gehört w1ldy0uth.
-- **Unterwasser- und Untergrund-Stockwerke und Zusatzkarten.** Das Overlay funktioniert jetzt in Fontaines
+- **Unterwasser- und Untergrund-Stockwerke und Zusatzkarten.** Das Overlay deckt jetzt Fontaines
   Tiefen, Dungeons, Bergen und auf den Zusatzkarten Enkanomiya, Der Schlund: Untertagminen, Meer vergangener
   Zeiten, Uralter heiliger Berg, Tempel des Raums und Frostmond. Mehr unter
   [Ebenen und Zusatzkarten](#ebenen-und-zusatzkarten).
@@ -34,10 +34,18 @@ Der Fork baut auf Version 1.1.5 des Originals auf (Snezhnaya-Update) und bringt:
   installiert, behält gefundene Marker und Profile. Zur Sicherheit vorher `%APPDATA%\Genshin Map Overlay`
   kopieren.
 
-Im Spiel geprüft ist bisher, unter Windows mit einem 1440p-Monitor: Die Minimap-Erkennung ist deutlich
-besser als in 1.1.5, und Abtauchen und Auftauchen in Fontaine funktioniert (das Overlay blinkt beim
-Wechsel der Ebene kurz). Dungeons, Berge und die Zusatzkarten wurden nur mit erzeugten Screenshots getestet,
-die Alt+E-Korrektur und die Abfrage beim Schließen nur mit Skripten. Bitte behandle das als unbestätigt.
+Im Spiel geprüft ist bisher, unter Windows mit einem 1440p-Monitor:
+
+- Die Minimap-Erkennung ist deutlich besser als in 1.1.5. Nach einem Teleport in Höhlen hat sie manchmal
+  sofort eingerastet und manchmal erst, nachdem die Karte einmal geöffnet und geschlossen wurde.
+- Marker erscheinen auf der großen Karte und auf der Minimap in Natlan, in Enkanomiya, Der Schlund, Tempel des
+  Raums und Frostmond, auf der oberen Ebene des Uralten heiligen Bergs und in der Fontaine-Höhle F1. Auch
+  Abtauchen und Auftauchen in Fontaine funktioniert (das Overlay blinkt beim Wechsel der Ebene kurz).
+- Die Alt+E-Korrektur funktioniert, und das Fenster beim Schließen des Spiels erscheint.
+
+Im Spiel noch nicht bestätigt: die untere Ebene des Uralten heiligen Bergs, das Meer vergangener Zeiten und
+die übrigen Untergrund-Stockwerke wie Dungeons und Berge. Auf manchen unteren Ebenen ist bisher nichts
+erschienen, und es ist noch nicht bekannt, ob es dort einfach keine Marker gibt oder ob das ein Fehler ist.
 
 ## Installieren
 
@@ -65,6 +73,9 @@ wird** im Tray-Menü oder in den Panel-Einstellungen.
 - Windows 10 (ab Version 2004) oder Windows 11
 - Genshin Impact für PC, randlos oder im Fenster (nicht exklusives Vollbild, siehe unten)
 - Vom Autor des Originals getestet mit 1920×1080 und 4K. Dieser Fork wird außerdem auf einem 1440p-Monitor benutzt.
+- Für die Minimap: die **feste** Minimap des Spiels, bei der Norden immer oben bleibt. Die drehende Minimap,
+  die sich mit deiner Figur mitdreht, wird nicht unterstützt, weil das Overlay die Minimap mit einer Karte
+  vergleicht, die Norden oben hat.
 
 ### macOS (Apple Silicon, Beta)
 
@@ -124,7 +135,10 @@ Gefundene Marker werden nur auf deinem PC gespeichert (`%APPDATA%\Genshin Map Ov
   Tray-Menü.
 - Nach dem Start des Overlays oder nach einem Teleport einmal mit **M** die Karte öffnen und wieder
   schließen. Die Karte öffnet sich auf deine Figur zentriert, so weiß das Overlay, wo du bist, und zeigt
-  die angehakten Markerarten auch auf der Minimap.
+  die angehakten Markerarten auch auf der Minimap. Manchmal rastet es nach einem Teleport von selbst ein,
+  manchmal braucht es dieses Öffnen und Schließen.
+- Die Minimap muss die **feste** des Spiels sein (Norden oben). Die drehende wird nicht unterstützt. Sie
+  wurde nicht ausprobiert, und die Marker dürften nicht passen.
 - Geh nah an einen Marker heran: Er bekommt einen Ring, und neben der Minimap erscheint ein Hinweis.
   **Alt+E** markiert ihn als gefunden. Die Taste ist nur belegt, solange der Hinweis zu sehen ist.
 - Geprüft mit 16:9-Auflösungen im Vollbild oder randlos. Im Fenstermodus oder bei anderen
