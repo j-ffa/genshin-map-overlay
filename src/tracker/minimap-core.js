@@ -9,8 +9,9 @@
   else root.MinimapCore = factory();
 })(typeof self !== 'undefined' ? self : this, function () {
   // Gemessen bei 1080p (testbilder/clips/welt1, welt2): Spielfigur bei (168, 125), Kartenkreis r ≈ 100.
-  // Bildschirmpixel je Kartenpixel (z13): offene Welt 1,2, Stadt 3,6; skaliert mit der Bildhöhe
-  const GEOMETRY = { cx: 168, cy: 125, radius: 100, scales: [1.2, 3.6], corner: { x: 0, y: 0, w: 420, h: 330 } };
+  // Bildschirmpixel je Kartenpixel (z13): offene Welt 1,2, Stadt 3,6, Höhlen/Stockwerke 2,4 (an Shays Bildern aus der
+  // Fontaine-Höhle und dem Natlan-Obergeschoss gemessen: Korrelation 0,83–0,97 bei 2,4, bei 1,2/3,6 nur 0,2–0,3); skaliert mit der Bildhöhe
+  const GEOMETRY = { cx: 168, cy: 125, radius: 100, scales: [1.2, 2.4, 3.6], corner: { x: 0, y: 0, w: 420, h: 330 } };
   const LOADING_SAMPLE = { width: 96, height: 54 };
 
   function isLoadingScreen({ data, width, height }) {
@@ -254,7 +255,7 @@
       const cv = this.cv;
       const R = this.o.tplRadius;
       // erster Schritt nach dem Anker: weiter suchen (Figur kann sich beim Schließen der Karte schon bewegt haben)
-      const S = this.fresh ? (this.arrival ? 12 : this.o.search * 2) : this.needsConfirmation ? this.o.search
+      const S = this.fresh ? (this.arrival ? 12 : this.o.search * (this.layer === 0 ? 2 : 4)) : this.needsConfirmation ? this.o.search
         : Math.min(this.o.search, Math.ceil(4 + (now - this.lastGood) * 0.025));
       // nach Anker/Verlust alle Zoomstufen, sonst die aktuelle und ab und zu die anderen (Stadt betreten/verlassen)
       this.steps++;
