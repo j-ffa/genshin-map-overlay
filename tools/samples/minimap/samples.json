@@ -23,5 +23,33 @@
   "layer": "floor:81",
   "x": 1048774,
   "y": 1046742
+ },
+ {
+  "file": "floor78-underwater-clean.png",
+  "layer": "floor:78",
+  "x": 1048888,
+  "y": 1046226
+ },
+ {
+  "file": "floor78-underwater-icons.png",
+  "layer": "floor:78",
+  "x": 1048888,
+  "y": 1046226,
+  "iconsFrom": "floor78-underwater-clean.png"
+ },
+ {
+  "file": "floor78-underwater-icons.png",
+  "layer": "floor:78",
+  "x": 1048888,
+  "y": 1046226,
+  "expect": "fail"
+ },
+ {
+  "file": "floor78-underwater-icons.png",
+  "layer": "teyvat",
+  "expectLayer": "floor:78",
+  "x": 1048888,
+  "y": 1046226,
+  "iconsFrom": "floor78-underwater-clean.png"
  }
 ]

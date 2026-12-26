@@ -49,13 +49,14 @@
   // - zoomCheckEvery: so oft (Schritte) auch die anderen Zoomstufen prüfen, zoomCheckBelow: bei schwächerer Korrelation immer
   // - zoomSwitchCorr/zoomSwitchMargin: Wechsel nur bei so guter Korrelation und so viel Vorsprung
   // - waitRender: auf neues Kachelbild warten statt im Hintergrund (Messbank)
+  // - iconPad: Rand (px) um die Overlay-Symbole, die beim Vergleich ausgelassen werden (Figur bewegt sich zwischen Zeichnen und Aufnahme)
   // Ebenen (Oberfläche, Stockwerke): wird die aktuelle Ebene probeAfterMs lang schlecht erkannt, prüft der Tracker alle
   // probeEveryMs die anderen Ebenen an derselben Stelle (Unterwasser, Verlies, Stockwerk) und wechselt bei
   // layerSwitchCorr mit layerSwitchMargin Vorsprung, wenn es zweimal hintereinander dieselbe Ebene ist
   const DEFAULTS = {
     tplRadius: 86, arrowRadius: 18, search: 24, margin: 160, minCorr: 0.5, lostMs: 3000, maxJump: 40,
     zoomCheckEvery: 8, zoomCheckBelow: 0.8, zoomSwitchCorr: 0.75, zoomSwitchMargin: 0.08,
-    holdMs: 350, reacquireMs: 600, motionMaxAgeMs: 900, waitRender: false,
+    holdMs: 350, reacquireMs: 600, motionMaxAgeMs: 900, waitRender: false, iconPad: 3,
     probeAfterMs: 200, probeEveryMs: 150, probeSearch: 16, layerSwitchCorr: 0.65, layerSwitchMargin: 0.15,
     // layers: Layers.create-Ergebnis (null = nur eine Ebene), log: (text) → Meldung bei Ebenenwechsel
     layers: null, log: null,
@@ -249,8 +250,30 @@
       return { corr: mm.maxVal, x: reg.x + (x0 + mxl + fx + R - half) / s, y: reg.y + (y0 + myl + fy + R - half) / s };
     }
 
-    // corner = Ecke oben links in 1080p-Pixeln ({ data (RGBA), width, height }), now in ms
-    async step(corner, now) {
+    // Vergleichsmaske dieses Bildes: der Kreis, ohne die Stellen, an denen das Overlay selbst Symbole auf die Minimap zeichnet
+    // (icons: flach x, y, Breite, Höhe in Pixeln der Ecke; sie sind im aufgenommenen Bild mit drin). null = keine
+    frameMask(icons) {
+      if (!icons || icons.length < 4) return null;
+      const cv = this.cv;
+      const R = this.o.tplRadius;
+      const mask = this.mask.clone();
+      const ox = GEOMETRY.cx - R;
+      const oy = GEOMETRY.cy - R;
+      const pad = this.o.iconPad;
+      for (let i = 0; i + 3 < icons.length; i += 4) {
+        const x0 = Math.floor(icons[i] - ox - pad);
+        const y0 = Math.floor(icons[i + 1] - oy - pad);
+        const x1 = Math.ceil(icons[i] + icons[i + 2] - ox + pad);
+        const y1 = Math.ceil(icons[i + 1] + icons[i + 3] - oy + pad);
+        if (x1 <= 0 || y1 <= 0 || x0 >= 2 * R || y0 >= 2 * R) continue;
+        cv.rectangle(mask, new cv.Point(Math.max(0, x0), Math.max(0, y0)), new cv.Point(Math.min(2 * R, x1) - 1, Math.min(2 * R, y1) - 1), new cv.Scalar(0), -1);
+      }
+      return mask;
+    }
+
+    // corner = Ecke oben links in 1080p-Pixeln ({ data (RGBA), width, height }), now in ms,
+    // icons = Stellen der Overlay-Symbole in der Ecke (frameMask) oder null
+    async step(corner, now, icons = null) {
       if (!this.pos) return { ok: false };
       const cv = this.cv;
       const R = this.o.tplRadius;
@@ -266,6 +289,12 @@
       const signal = mapSignal(cv, corner.data, corner.width, corner.height);
       const tpl = signal.roi(new cv.Rect(GEOMETRY.cx - R, GEOMETRY.cy - R, 2 * R, 2 * R));
       signal.delete();
+      const frameMask = this.frameMask(icons);
+      const base = { mask: this.mask, motionMask: this.motionMask };
+      if (frameMask) {
+        this.mask = frameMask;
+        this.motionMask = frameMask.roi(this.motionRect);
+      }
       try {
         this.frameCorr = NaN;
         const result = this.locate(tpl, scales, S, now);
@@ -273,6 +302,12 @@
         this.trace(out, now);
         return out;
       } finally {
+        if (frameMask) {
+          this.motionMask.delete();
+          this.mask = base.mask;
+          this.motionMask = base.motionMask;
+          frameMask.delete();
+        }
         tpl.delete();
       }
     }
