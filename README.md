@@ -1,14 +1,39 @@
-# Genshin Map Overlay
+# Genshin Map Overlay (fork)
+
+> **This is a fork of [GenshinMapOverlay](https://github.com/FlavioForci/GenshinMapOverlay) by FlavioForci.**
+> They made the overlay and deserve the credit. If you find it useful, please go and support them there;
+> their README has their website, Discord and Ko-fi. This fork has its own changes (see below), so please
+> don't ask them for help with those. It also still downloads its marker data and map recognition from
+> their server.
 
 Every map marker, right on your **in-game map**. Press **M** in Genshin Impact and the overlay lays
 chests, oculi, puzzles and 690 more marker types onto the map, with a photo of every spot. It follows
 when you drag and zoom, and it never touches the game.
 
-**[Download the latest version](https://github.com/FlavioForci/GenshinMapOverlay/releases/latest)** ·
-[Website](https://genshin-map-overlay.pages.dev) · [Discord](https://discord.gg/TaKd4BU8f) ·
-[Support on Ko-fi](https://ko-fi.com/s/819525a108)
-
 Deutsche Anleitung: [README.de.md](README.de.md)
+
+## What's different in this fork
+
+This fork starts from the original's version 1.1.5 (Snezhnaya update) and adds:
+
+- **Better minimap tracking.** This is [pull request #5](https://github.com/FlavioForci/GenshinMapOverlay/pull/5)
+  on the original, by [w1ldy0uth](https://github.com/w1ldy0uth), which isn't merged there at the time of
+  writing. The minimap keeps tracking after menus, recovers after losing the map, resets during loading
+  screens and finds your position again after some teleports. All credit for it goes to w1ldy0uth.
+- **Underwater and underground floors, and special maps.** The overlay now works on Fontaine's depths,
+  dungeons, mountains and the special maps Enkanomiya, The Chasm: Underground Mines, the Sea of Bygone
+  Eras, Ancient Sacred Mountain, Temple of Space and Frost Moon. See
+  [Layers and special maps](#layers-and-special-maps).
+- **A fix for the Alt+E confirmation.** With two markers in range, the "marked as found" card used to
+  show the other marker. It now shows the one you just marked.
+- **A Windows build workflow** (`.github/workflows/windows.yml`) that builds the installer on GitHub Actions.
+- **Same app name and data folder as the original.** Installing this version over the original keeps
+  your found markers and profiles. If you want to be safe, copy `%APPDATA%\Genshin Map Overlay` first.
+
+What has been checked in the game so far, on Windows with a 1440p monitor: the minimap tracking is
+clearly better than in 1.1.5, and diving and resurfacing in Fontaine works (the overlay flashes briefly
+when the layer changes). Dungeons, mountains and the special maps have only been tested with generated
+screenshots, and the Alt+E fix only with a script, so please treat those as unconfirmed.
 
 ## Features
 
@@ -26,15 +51,18 @@ Deutsche Anleitung: [README.de.md](README.de.md)
 
 ## Installation
 
-1. Download `GenshinMapOverlay-Setup-<version>.exe` from
-   [Releases](https://github.com/FlavioForci/GenshinMapOverlay/releases/latest).
-2. Run it. Windows may say **"Windows protected your PC"** because the app isn't code-signed yet:
+This fork doesn't publish installers. To try it, build it yourself (see
+[Building from source](#building-from-source)). The original's installer, from
+[its Releases](https://github.com/FlavioForci/GenshinMapOverlay/releases/latest), gives you the original
+version without the changes above. The steps are the same for both:
+
+1. Run the installer. Windows may say **"Windows protected your PC"** because the app isn't code-signed yet:
    click **More info**, then **Run anyway**.
-3. Pick the overlay language (English or German) and install. No admin rights needed.
-4. The overlay starts and sits in the system tray (compass icon next to the clock). On first start it
+2. Pick the overlay language (English or German) and install. No admin rights needed.
+3. The overlay starts and sits in the system tray (compass icon next to the clock). On first start it
    downloads the marker data and map recognition, which takes a few seconds.
-5. Start the game from the tray menu with **Start Genshin borderless**.
-6. Open the map in game with **M**. The markers appear on their own.
+4. Start the game from the tray menu with **Start Genshin borderless**.
+5. Open the map in game with **M**. The markers appear on their own.
 
 Tip: tray menu → **Start with Windows**, so the overlay is always ready.
 
@@ -42,12 +70,13 @@ Tip: tray menu → **Start with Windows**, so the overlay is always ready.
 
 - Windows 10 (version 2004 or newer) or Windows 11
 - Genshin Impact for PC, in borderless or window mode (not exclusive fullscreen, see below)
-- Tested at 1920×1080 and 4K
+- Tested at 1920×1080 and 4K by the original author. This fork is also used on a 1440p monitor.
 
 ### macOS (Apple Silicon, beta)
 
-There is a Mac version for Apple Silicon (M1 and newer). It isn't tested as much as the Windows
-version yet, so please report anything odd on [Discord](https://discord.gg/TaKd4BU8f).
+The original has a Mac version for Apple Silicon (M1 and newer). It isn't tested as much as the Windows
+version yet. This fork's changes are only built and tested on Windows, so the steps below are for the
+original's Mac download.
 
 1. Download `GenshinMapOverlay-<version>-mac-arm64.zip` from
    [Releases](https://github.com/FlavioForci/GenshinMapOverlay/releases/latest), unzip it and move
@@ -119,7 +148,7 @@ Found markers are saved only on your PC (`%APPDATA%\Genshin Map Overlay\found.js
   in between.
 - Limits: very small floors and maps with little detail (Frost Moon, small caves) may not be
   recognised. If a layer is missed, `overlay.log` has lines starting with `layers:` that say what the
-  overlay saw. Please post them in the Discord with a screenshot.
+  overlay saw. Please open an issue on this repository with those lines and a screenshot.
 
 ## Is it safe for my account?
 
@@ -144,8 +173,8 @@ that never touches the game is the safest way to build one.
   the tab on the map.
 - **"Screen capture failed":** the overlay was started as administrator. Start it normally.
 - **A key is taken:** the overlay tells you on start. Change it in the settings file.
-- **Markers look off:** post a screenshot of the open map (`Win` + `Print`) in the
-  [Discord](https://discord.gg/TaKd4BU8f).
+- **Markers look off:** open an issue on this repository with a screenshot of the open map
+  (`Win` + `Print`).
 
 ## Settings
 
@@ -191,6 +220,10 @@ Build the installer (ends up in `dist\`):
 npm run dist
 ```
 
+The Windows build workflow does the same on GitHub Actions and keeps the installer as a build artifact
+of each run. It fails if `productName` or `appId` in `package.json` change, because the build would then
+stop reading your saved markers and profiles.
+
 | Path | Contents |
 |---|---|
 | `src/main.js` | Main process: windows, hotkeys, tray, data |
@@ -203,6 +236,11 @@ npm run dist
 
 ## Credits
 
+This is a fork of [GenshinMapOverlay](https://github.com/FlavioForci/GenshinMapOverlay) by FlavioForci,
+who wrote the overlay and runs the marker data server it uses. The minimap tracking improvements are by
+[w1ldy0uth](https://github.com/w1ldy0uth). The original repository had no licence file when this was
+written (December 2026), and this fork doesn't add one.
+
 Fan project, not affiliated with or endorsed by HoYoverse. Genshin Impact and all related names and
 images are trademarks of HoYoverse. Marker data and photos come from the community of
-[genshin-impact-map.appsample.com](https://genshin-impact-map.appsample.com), .
+[genshin-impact-map.appsample.com](https://genshin-impact-map.appsample.com).
