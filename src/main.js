@@ -1156,7 +1156,7 @@ ipcMain.on('tracker:extras', (event, extras) => {
 
 // Vergleichsbild der Minimap (Fehlersuche), höchstens 40 im Ordner minimap-debug
 ipcMain.handle('tracker:debug-image', (event, name, bytes) => {
-  if (!fromTracker(event) || typeof name !== 'string' || !/^minimap-[\w-]{1,60}-\d{10,15}\.png$/.test(name) || !bytes || bytes.length > 4e6) return false;
+  if (!fromTracker(event) || typeof name !== 'string' || !/^minimap-[\w-]{1,60}-\d{10,15}\.png$/.test(name) || !bytes || bytes.length > 6e6) return false;
   const dir = path.join(app.getPath('userData'), 'minimap-debug');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, name), Buffer.from(bytes));
