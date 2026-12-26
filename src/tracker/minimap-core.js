@@ -11,9 +11,17 @@
   // Gemessen bei 1080p (testbilder/clips/welt1, welt2): Spielfigur bei (168, 125), Kartenkreis r ≈ 100.
   // Bildschirmpixel je Kartenpixel (z13): offene Welt 1,2, Stadt 3,6, Höhlen/Stockwerke 2,4 (an Shays Bildern aus der
   // Fontaine-Höhle und dem Natlan-Obergeschoss gemessen: Korrelation 0,83–0,97 bei 2,4, bei 1,2/3,6 nur 0,2–0,3); skaliert mit der Bildhöhe
-  // mapScales: Zusatzkarten haben eigene Maßstäbe. Tempel der Zeit zeigt die Minimap auf 0,3 verkleinert (Bild von Shays PC),
-  // Frostmond 1,2; die übrigen sind noch nicht gemessen, darum alle Stufen probieren, bis eine passt
-  const GEOMETRY = { cx: 168, cy: 125, radius: 100, scales: [1.2, 2.4, 3.6], mapScales: [0.3, 0.6, 1.2, 2.4, 3.6], corner: { x: 0, y: 0, w: 420, h: 330 } };
+  // Zusatzkarten haben eigene Maßstäbe und eigene Farben (an Shays Bildern gemessen, Korrelation in Klammern):
+  // Tempel der Zeit 0,3 (0,80), Enkanomiya 0,3 (0,86), Ancient Sacred Mountain 0,2 (0,91), Chasm 0,15 (0,93, nur mit
+  // Sättigung; Rot/Blau 0,36), Frostmond 1,2 (0,75 mit Grün/Blau, Rot/Blau nur 0,55). Unbekannte Karten: alle Stufen probieren.
+  const MAP_HINTS = {
+    temple_of_space: { scale: 0.3, signal: 'rb' },
+    enkanomiya: { scale: 0.3, signal: 'gb' },
+    ancient_sacred_mountain: { scale: 0.2, signal: 'rb' },
+    chasm: { scale: 0.15, signal: 'sat' },
+    frost_moon: { scale: 1.2, signal: 'gb' },
+  };
+  const GEOMETRY = { cx: 168, cy: 125, radius: 100, scales: [1.2, 2.4, 3.6], mapScales: [0.15, 0.2, 0.3, 0.6, 1.2, 2.4, 3.6], corner: { x: 0, y: 0, w: 420, h: 330 } };
   const LOADING_SAMPLE = { width: 96, height: 54 };
 
   function isLoadingScreen({ data, width, height }) {
@@ -72,9 +80,21 @@
 
   // Oberfläche: Rot/Blau-Kontrast. Stockwerke und Zusatzkarten: dazu Grün/Blau, die Karten dort sind graublau
   // (Frostmond: Korrelation 0,55 → 0,74 auf Shays Bild, Stockwerke gleich oder besser)
-  const signalKind = (layer) => (layer ? 'gb' : 'rb');
 
   function mapSignal(cv, rgba, width, height, kind = 'rb') {
+    if (kind === 'sat') {
+      // Sättigung: für graue Karten mit wenig Farbunterschied (Chasm)
+      const mat = new cv.Mat(height, width, cv.CV_32F);
+      const values = mat.data32F;
+      for (let i = 0; i < values.length; i++) {
+        const r = rgba[i * 4];
+        const g = rgba[i * 4 + 1];
+        const b = rgba[i * 4 + 2];
+        const hi = Math.max(r, g, b);
+        values[i] = (hi - Math.min(r, g, b)) / (hi + 8);
+      }
+      return mat;
+    }
     // The camera cone changes brightness. Relative red/blue contrast keeps
     // coastlines and terrain colors useful when it rotates across the minimap.
     const mat = new cv.Mat(height, width, cv.CV_32F);
@@ -218,7 +238,7 @@
         const at = { x: p.x, y: p.y };
         this.rendering.set(id, this.render(layer, at.x, at.y, s, size).then((img) => {
           const cv = this.cv;
-          const f = mapSignal(cv, img.data, img.width, img.height, signalKind(layer));
+          const f = mapSignal(cv, img.data, img.width, img.height, this.signalKind(layer));
           const old = this.regions.get(id);
           if (old) old.mat.delete();
           // Ebene inzwischen gewechselt (Probe, Anker): das Bild gehört niemandem mehr
@@ -270,7 +290,18 @@
     // Zoomstufen, die auf der Ebene in Frage kommen (Zusatzkarten: eigene Maßstäbe)
     layerScales(layer) {
       const def = this.layers && this.layers.layers[layer];
-      return def && def.kind === 'map' ? GEOMETRY.mapScales : GEOMETRY.scales;
+      if (!def || def.kind !== 'map') return GEOMETRY.scales;
+      // bekannte Karte: nur ihr Zoom, solange die Figur nicht verloren ist (spart Rechenzeit); sonst alle Stufen
+      const hint = MAP_HINTS[def.key];
+      return hint && !this.recovering ? [hint.scale] : GEOMETRY.mapScales;
+    }
+
+    // Farbsignal der Ebene: Oberfläche Rot/Blau, Stockwerke Grün/Blau + Rot/Blau, Zusatzkarten je nach Karte
+    signalKind(layer) {
+      if (!layer) return 'rb';
+      const def = this.layers && this.layers.layers[layer];
+      const hint = def && def.kind === 'map' ? MAP_HINTS[def.key] : null;
+      return hint ? hint.signal : 'gb';
     }
 
     // Vergleichsmaske dieses Bildes: der Kreis, ohne die Stellen, an denen das Overlay selbst Symbole auf die Minimap zeichnet
@@ -335,7 +366,7 @@
         }
         return templates[kind];
       };
-      const tpl = templateFor(signalKind(this.layer));
+      const tpl = templateFor(this.signalKind(this.layer));
       let frameMask = this.frameMask(icons);
       const base = { mask: this.mask, motionMask: this.motionMask };
       if (frameMask) {
@@ -414,7 +445,7 @@
       for (const layer of candidates) {
         for (const s of scales) {
           await this.ensureRegion(this.pos, s, true, layer);
-          const m = this.match(templateFor(signalKind(layer)), s, this.o.probeSearch, this.pos, layer);
+          const m = this.match(templateFor(this.signalKind(layer)), s, this.o.probeSearch, this.pos, layer);
           if (m && Number.isFinite(m.corr) && m.corr <= 1.001 && (!best || m.corr > best.corr)) best = { ...m, s, layer };
         }
       }
@@ -449,7 +480,7 @@
       this.confirmSince = null;
       this.confirmPosition = null;
       this.arrival = false;
-      this.rememberMotion(templateFor(signalKind(this.layer)), now);
+      this.rememberMotion(templateFor(this.signalKind(this.layer)), now);
       return { ok: true, x: best.x, y: best.y, scale: best.s, corr: best.corr, layer: this.layer };
     }
 
@@ -539,5 +570,5 @@
     }
   }
 
-  return { MinimapTracker, GEOMETRY, DEFAULTS, LOADING_SAMPLE, isLoadingScreen };
+  return { MinimapTracker, GEOMETRY, DEFAULTS, MAP_HINTS, LOADING_SAMPLE, isLoadingScreen };
 });
