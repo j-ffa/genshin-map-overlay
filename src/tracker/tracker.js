@@ -1,7 +1,7 @@
 // Unsichtbares Tracker-Fenster: Aufnahme + Bildvergleich, Ergebnis an den Hauptprozess.
 // Ablauf (Fluss, Verankern, Drift) in tracker-core.js, Drift-Prüfung im Worker (check-worker.js),
 // Spielfigur auf der Minimap (Weltansicht) in minimap-core.js.
-/* global MatcherCore, ReferenceBuilder, TrackerCore, MinimapCore, MinimapStatus, TeleportCore, PlayerArrow, Hud, Layers */
+/* global MatcherCore, ReferenceBuilder, TrackerCore, MinimapCore, MinimapStatus, MapUi, TeleportCore, PlayerArrow, Hud, Layers */
 const api = window.trackerApi;
 const CAPTURE_WIDTH = 1280;
 const FLOW_FPS = 30;
@@ -17,6 +17,8 @@ const MINIMAP_RECOVERY_FPS = 4;
 const ANCHOR_AFTER_MS = 1500;
 // A map lost this recently may still be open (dragging, zooming): the minimap hint keeps quiet over it
 const STATUS_MAP_GRACE_MS = 1000;
+// The map screen counts as on screen this long after the last frame that showed its zoom slider (frames come every 0.5 s)
+const MAP_UI_HOLD_MS = 1500;
 const TELEPORT_TARGET_MAX_AGE_MS = 1200;
 // So lange bleibt ein Fund der Wegpunkt-Auswahl brauchbar (zwischen Schließen der Karte und Ladebildschirm vergeht bis zu eine
 // Sekunde; auf den Zusatzkarten gelingt die Zuordnung der Karte nur selten und dann oft nur einmal)
@@ -80,6 +82,9 @@ let minimapShown = false;
 // What the player is told next to the minimap while it shows no markers (minimap-status.js); key = last one sent to the overlay
 const minimapStatus = new MinimapStatus.MinimapStatus();
 let minimapStatusKey = '';
+// Zoom slider of the big map seen on the last frames (map-ui.js): consecutive frames that showed it, time of the last sure sighting
+let mapUiStreak = 0;
+let mapUiSeenAt = -Infinity;
 // Stellen der Overlay-Symbole auf der Minimap (nur mit „In Screenshots sichtbar“ gesendet; leer = keine), die der Vergleich auslässt
 let minimapIcons = [];
 let unlockedSince = 0;
@@ -695,20 +700,37 @@ function publishMinimapStatus(now) {
     now,
     enabled,
     mapOpen: !!core && (core.locked || Date.now() - lastLockAt < STATUS_MAP_GRACE_MS),
+    mapUi: now - mapUiSeenAt < MAP_UI_HOLD_MS,
     loading: teleportLoading,
     tracking: minimapShown,
     searching,
     area: registry ? registry.areaName(layer) : null,
   });
-  const key = next ? `${next.kind}|${next.area || ''}` : '';
+  const key = next ? `${next.kind}|${next.area || ''}|${next.long ? 'long' : ''}` : '';
   if (key === minimapStatusKey) return;
   minimapStatusKey = key;
-  api.log(`minimap: status ${next ? next.kind : 'none'}${next && next.area ? ` (${next.area})` : ''}`);
+  api.log(`minimap: status ${next ? next.kind : 'none'}${next && next.area ? ` (${next.area})` : ''}${next && next.long ? ' (long)' : ''}`);
   api.minimapStatus(next);
+}
+
+// Is the big map on screen, whether or not it was recognised? Looked at on the frames the map search reads anyway; one frame
+// alone does not count
+function watchMapUi(img, now) {
+  if (MapUi.detect(img.data, img.width, img.height)) {
+    if (++mapUiStreak >= 2) mapUiSeenAt = now;
+  } else {
+    mapUiStreak = 0;
+  }
+}
+
+function resetMapUi() {
+  mapUiStreak = 0;
+  mapUiSeenAt = -Infinity;
 }
 
 function resetMinimapStatus() {
   minimapStatus.reset();
+  resetMapUi();
   if (!minimapStatusKey) return;
   minimapStatusKey = '';
   api.log('minimap: status none');
@@ -859,6 +881,7 @@ async function loop() {
         teleportNonLoadingSince = null;
         if (teleportLoading) continue;
         teleportLoading = true;
+        resetMapUi();
         api.log(`minimap: waypoint selection ${JSON.stringify(teleportSelectionStats)}`);
         teleportSelectionStats = newTeleportSelectionStats();
         minimap.stop();
@@ -898,6 +921,7 @@ async function loop() {
       if (frame.full) {
         const img = frame.full;
         lastSearch = now;
+        if (minimapEnabled) watchMapUi(img, now);
         const wasLocked = core.locked;
         const prior = core.prior;
         const res = core.step(img, performance.now());
