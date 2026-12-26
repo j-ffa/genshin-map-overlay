@@ -1,0 +1,28 @@
+/* Ergänzt profiles.css: zwei Knöpfe nebeneinander, Hinweiszeile unten */
+.card { gap: 14px; }
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.secondary {
+  height: 38px;
+  padding: 0 20px;
+  border: 1px solid rgba(236, 229, 216, 0.4);
+  border-radius: 19px;
+  background: none;
+  color: var(--cream);
+  font-size: 14px;
+  font-weight: 700;
+}
+.secondary:hover { border-color: var(--cream); background: rgba(236, 229, 216, 0.1); }
+
+button:focus-visible, input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: 2px;
+}
+
+.note { margin: -6px 0 0; color: var(--muted); font-size: 12px; font-weight: 500; }

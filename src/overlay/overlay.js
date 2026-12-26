@@ -1135,6 +1135,8 @@ function renderSettings() {
   $('hide-found').checked = settings.hideFound;
   $('show-captures').checked = !!settings.showInCaptures;
   $('minimap').checked = settings.minimap !== false;
+  $('game-close-row').hidden = !settings.onGameClose;
+  if (settings.onGameClose) $('game-close').textContent = tt(`gameClosed.mode.${settings.onGameClose}`);
   $('opacity').value = Math.round(settings.opacity * 100);
   $('opacity-value').textContent = `${Math.round(settings.opacity * 100)} %`;
   $('size').value = settings.markerSize;
@@ -1181,6 +1183,12 @@ $('refresh').addEventListener('click', () => {
 $('hide-found').addEventListener('change', (event) => api.saveSettings({ hideFound: event.target.checked }));
 $('show-captures').addEventListener('change', (event) => api.saveSettings({ showInCaptures: event.target.checked }));
 $('minimap').addEventListener('change', (event) => api.saveSettings({ minimap: event.target.checked }));
+// Nachfragen → im Tray lassen → beenden, wie im Tray-Menü
+const GAME_CLOSE_MODES = ['ask', 'tray', 'quit'];
+$('game-close').addEventListener('click', () => {
+  const next = GAME_CLOSE_MODES[(GAME_CLOSE_MODES.indexOf(settings.onGameClose) + 1) % GAME_CLOSE_MODES.length];
+  api.saveSettings({ onGameClose: next });
+});
 // --fill: Regler links vom Griff hell, rechts dunkel (overlay.css)
 function updateRangeFill(input) {
   const share = (Number(input.value) - Number(input.min)) / (Number(input.max) - Number(input.min));
