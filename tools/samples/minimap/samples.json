@@ -101,5 +101,11 @@
   "x": 1047736,
   "y": 1048282,
   "expectLayer": "ancient_sacred_mountain"
+ },
+ {
+  "file": "central-lab-ruins.png",
+  "layer": "teyvat",
+  "x": 1049295,
+  "y": 1046208
  }
 ]
