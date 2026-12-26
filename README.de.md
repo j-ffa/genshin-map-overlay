@@ -1,26 +1,58 @@
-# Genshin Map Overlay (Deutsch)
+# Genshin Map Overlay (Fork, Deutsch)
+
+> **Das ist ein Fork von [GenshinMapOverlay](https://github.com/FlavioForci/GenshinMapOverlay) von FlavioForci.**
+> Er hat das Overlay gebaut und verdient das Lob. Wenn es dir gefällt, unterstütze ihn bitte dort; in seinem
+> README stehen Webseite, Discord und Ko-fi. Dieser Fork hat eigene Änderungen (siehe unten), bitte frag ihn
+> deshalb nicht nach Hilfe dazu. Markerdaten und Kartenerkennung lädt der Fork außerdem weiterhin von seinem
+> Server.
 
 Alle Marker, direkt auf deiner **Ingame-Karte**. Drück in Genshin Impact auf **M**, und das Overlay legt
 Truhen, Oculi, Rätsel und 690 weitere Markerarten auf die Karte, mit einem Foto zu jedem Fundort. Es
 folgt, wenn du ziehst und zoomst, und fasst das Spiel nie an.
 
-**[Neueste Version herunterladen](https://github.com/FlavioForci/GenshinMapOverlay/releases/latest)** ·
-[Webseite](https://genshin-map-overlay.pages.dev) · [Discord](https://discord.gg/TaKd4BU8f) ·
-[Auf Ko-fi unterstützen](https://ko-fi.com/s/819525a108)
-
 English: [README.md](README.md)
+
+## Was dieser Fork anders macht
+
+Der Fork baut auf Version 1.1.5 des Originals auf (Snezhnaya-Update) und bringt:
+
+- **Bessere Minimap-Erkennung.** Das ist der [Pull Request #5](https://github.com/FlavioForci/GenshinMapOverlay/pull/5)
+  im Original von [w1ldy0uth](https://github.com/w1ldy0uth), der dort zum Zeitpunkt des Schreibens nicht übernommen
+  ist. Die Minimap bleibt nach Menüs dran, fängt sich nach einem Kartenverlust wieder, setzt sich in
+  Ladebildschirmen zurück und findet dich nach manchen Teleports wieder. Das Lob dafür gehört w1ldy0uth.
+- **Unterwasser- und Untergrund-Stockwerke und Zusatzkarten.** Das Overlay funktioniert jetzt in Fontaines
+  Tiefen, Dungeons, Bergen und auf den Zusatzkarten Enkanomiya, Der Schlund: Untertagminen, Meer vergangener
+  Zeiten, Uralter heiliger Berg, Tempel des Raums und Frostmond. Mehr unter
+  [Ebenen und Zusatzkarten](#ebenen-und-zusatzkarten).
+- **Eine Korrektur der Alt+E-Bestätigung.** Waren zwei Marker in Reichweite, zeigte die Karte „als gefunden
+  markiert“ früher den anderen Marker. Jetzt zeigt sie den, den du gerade markiert hast.
+- **Eine Abfrage, wenn du das Spiel schließt.** Ein paar Sekunden nach dem Ende von Genshin fragt ein
+  kleines Fenster, ob das Overlay im Tray weiterlaufen oder sich beenden soll. Mit **Auswahl merken** kommt die
+  Frage nicht wieder. Nur unter Windows.
+- **Ein Windows-Build-Workflow** (`.github/workflows/windows.yml`), der den Installer auf GitHub Actions baut.
+- **Gleicher App-Name und gleicher Datenordner wie das Original.** Wer diese Version über das Original
+  installiert, behält gefundene Marker und Profile. Zur Sicherheit vorher `%APPDATA%\Genshin Map Overlay`
+  kopieren.
+
+Im Spiel geprüft ist bisher, unter Windows mit einem 1440p-Monitor: Die Minimap-Erkennung ist deutlich
+besser als in 1.1.5, und Abtauchen und Auftauchen in Fontaine funktioniert (das Overlay blinkt beim
+Wechsel der Ebene kurz). Dungeons, Berge und die Zusatzkarten wurden nur mit erzeugten Screenshots getestet,
+die Alt+E-Korrektur und die Abfrage beim Schließen nur mit Skripten. Bitte behandle das als unbestätigt.
 
 ## Installieren
 
-1. `GenshinMapOverlay-Setup-<Version>.exe` unter
-   [Releases](https://github.com/FlavioForci/GenshinMapOverlay/releases/latest) herunterladen.
-2. Starten. Windows zeigt eventuell **„Der Computer wurde durch Windows geschützt“**, weil die App noch
+Dieser Fork veröffentlicht keine Installer. Zum Ausprobieren baust du ihn selbst (siehe
+[Building from source](README.md#building-from-source) im englischen README). Der Installer des Originals
+unter [Releases](https://github.com/FlavioForci/GenshinMapOverlay/releases/latest) bringt dir die
+Originalversion ohne die Änderungen oben. Die Schritte sind für beide gleich:
+
+1. Den Installer starten. Windows zeigt eventuell **„Der Computer wurde durch Windows geschützt“**, weil die App noch
    nicht digital signiert ist: **Weitere Informationen**, dann **Trotzdem ausführen**.
-3. Sprache des Overlays wählen (Deutsch oder Englisch) und installieren. Keine Admin-Rechte nötig.
-4. Das Overlay startet und sitzt im Infobereich (Kompass-Symbol neben der Uhr). Beim ersten Start lädt
+2. Sprache des Overlays wählen (Deutsch oder Englisch) und installieren. Keine Admin-Rechte nötig.
+3. Das Overlay startet und sitzt im Infobereich (Kompass-Symbol neben der Uhr). Beim ersten Start lädt
    es Markerdaten und Kartenerkennung, das dauert ein paar Sekunden.
-5. Das Spiel über das Tray-Menü mit **Genshin randlos starten** öffnen.
-6. Im Spiel mit **M** die Karte öffnen. Die Marker erscheinen von selbst.
+4. Das Spiel über das Tray-Menü mit **Genshin randlos starten** öffnen.
+5. Im Spiel mit **M** die Karte öffnen. Die Marker erscheinen von selbst.
 
 Tipp: Tray-Menü → **Mit Windows starten**, dann ist das Overlay immer bereit.
 
@@ -32,12 +64,13 @@ wird** im Tray-Menü oder in den Panel-Einstellungen.
 
 - Windows 10 (ab Version 2004) oder Windows 11
 - Genshin Impact für PC, randlos oder im Fenster (nicht exklusives Vollbild, siehe unten)
-- Getestet mit 1920×1080 und 4K
+- Vom Autor des Originals getestet mit 1920×1080 und 4K. Dieser Fork wird außerdem auf einem 1440p-Monitor benutzt.
 
 ### macOS (Apple Silicon, Beta)
 
-Es gibt eine Mac-Version für Apple Silicon (M1 und neuer). Sie ist noch nicht so ausgiebig getestet
-wie die Windows-Version, bitte melde Auffälligkeiten im [Discord](https://discord.gg/TaKd4BU8f).
+Das Original hat eine Mac-Version für Apple Silicon (M1 und neuer). Sie ist noch nicht so ausgiebig
+getestet wie die Windows-Version. Die Änderungen dieses Forks werden nur unter Windows gebaut und
+getestet, die Schritte unten gelten also für den Mac-Download des Originals.
 
 1. `GenshinMapOverlay-<Version>-mac-arm64.zip` unter
    [Releases](https://github.com/FlavioForci/GenshinMapOverlay/releases/latest) laden, entpacken und
@@ -114,7 +147,7 @@ Gefundene Marker werden nur auf deinem PC gespeichert (`%APPDATA%\Genshin Map Ov
   bleibt erhalten, wenn du das Overlay zwischendurch schließt.
 - Grenzen: Sehr kleine Stockwerke und Karten mit wenig Details (Frostmond, kleine Höhlen) werden
   eventuell nicht erkannt. In `overlay.log` stehen Zeilen mit `layers:`, die zeigen, was das Overlay
-  gesehen hat. Poste sie gern mit einem Screenshot im Discord.
+  gesehen hat. Eröffne gern ein Issue in diesem Repository mit diesen Zeilen und einem Screenshot.
 
 ## Ist das sicher für meinen Account?
 
@@ -139,8 +172,8 @@ niemand null Risiko versprechen. Ein Fenster, das das Spiel nie anfasst, ist abe
   auch über den Reiter an der Karte auf.
 - **„Bildschirmaufnahme fehlgeschlagen“:** Das Overlay wurde als Administrator gestartet. Normal starten.
 - **Eine Taste ist belegt:** Das Overlay meldet das beim Start. In der Einstellungsdatei ändern.
-- **Marker sitzen daneben:** einen Screenshot der offenen Karte (`Win` + `Druck`) im
-  [Discord](https://discord.gg/TaKd4BU8f) posten.
+- **Marker sitzen daneben:** ein Issue in diesem Repository eröffnen, mit einem Screenshot der offenen
+  Karte (`Win` + `Druck`).
 
 ## Einstellungen
 
@@ -171,6 +204,11 @@ in `%APPDATA%\Genshin Map Overlay` und können danach gelöscht werden.
 
 ## Hinweis
 
+Dies ist ein Fork von [GenshinMapOverlay](https://github.com/FlavioForci/GenshinMapOverlay) von FlavioForci,
+der das Overlay geschrieben hat und den Datenserver betreibt, den es nutzt. Die Verbesserungen der
+Minimap-Erkennung stammen von [w1ldy0uth](https://github.com/w1ldy0uth). Im Original-Repository gab es beim
+Schreiben (Dezember 2026) keine Lizenzdatei, und dieser Fork fügt keine hinzu.
+
 Fanprojekt, nicht mit HoYoverse verbunden und nicht von HoYoverse unterstützt. Genshin Impact und alle
 zugehörigen Namen und Bilder sind Marken von HoYoverse. Markerdaten und Fotos stammen von der Community
-von [genshin-impact-map.appsample.com](https://genshin-impact-map.appsample.com), .
+von [genshin-impact-map.appsample.com](https://genshin-impact-map.appsample.com).
