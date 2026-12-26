@@ -168,6 +168,9 @@
       'ui.minimapLost': 'Position nicht gefunden',
       'ui.minimapNeedsMap': 'Position unbekannt',
       'ui.minimapOpenMap': 'Öffne die Karte (M), warte auf ihre Marker und schließe sie wieder',
+      'ui.mapUnrecognised': 'Karte nicht erkannt',
+      'ui.mapUnrecognisedHint': 'Zoome eine Stufe rein oder raus oder verschiebe die Karte ein Stück',
+      'ui.mapUnrecognisedLong': 'Immer noch nichts. Anderer Zoom, oder dieser Ort fehlt noch',
     },
 
     en: {
@@ -329,6 +332,9 @@
       'ui.minimapLost': 'Position not found',
       'ui.minimapNeedsMap': 'Position unknown',
       'ui.minimapOpenMap': 'Open the map (M), wait for its markers, then close it',
+      'ui.mapUnrecognised': 'Map not recognised',
+      'ui.mapUnrecognisedHint': 'Zoom in or out a step, or drag the map a little',
+      'ui.mapUnrecognisedLong': 'Still not found. Try another zoom, or this spot may not be supported yet',
     },
   };
 

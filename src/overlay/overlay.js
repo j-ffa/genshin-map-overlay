@@ -479,8 +479,8 @@ function drawMinimap() {
   setNearby(closest);
 }
 
-// Hint next to the minimap while it has no markers: determining the position, or open the map once. Only with the big map
-// closed (it has no minimap) and no position known (markers showing are the answer)
+// Hint next to the minimap while it has no markers: determining the position, or open the map once; with the big map open but not
+// recognised: change the zoom or move it. Not while the map is read or markers show (they are the answer)
 function renderMinimapStatus() {
   const el = $('minimap-status');
   const show = !!minimapStatus && !minimap && !target && settings.minimap !== false;
@@ -488,10 +488,13 @@ function renderMinimapStatus() {
   if (!show) return;
   const { kind, area } = minimapStatus;
   el.dataset.kind = kind;
-  $('minimap-status-title').textContent = tt(kind === 'locating' ? 'ui.minimapLocating' : kind === 'lost' ? 'ui.minimapLost' : 'ui.minimapNeedsMap');
+  const titles = { locating: 'ui.minimapLocating', lost: 'ui.minimapLost', 'needs-map': 'ui.minimapNeedsMap', 'map-unrecognised': 'ui.mapUnrecognised' };
+  $('minimap-status-title').textContent = tt(titles[kind]);
   $('minimap-status-text').textContent = kind === 'locating'
     ? tt(area ? 'ui.minimapLocatingArea' : 'ui.minimapLocatingWait', { area })
-    : tt('ui.minimapOpenMap');
+    : kind === 'map-unrecognised'
+      ? tt(minimapStatus.long ? 'ui.mapUnrecognisedLong' : 'ui.mapUnrecognisedHint')
+      : tt('ui.minimapOpenMap');
 }
 
 // Hinweis rechts neben der Minimap + Nähe-Taste im Hauptprozess (nur solange etwas angeboten wird)
