@@ -26,6 +26,9 @@ Der Fork baut auf Version 1.1.5 des Originals auf (Snezhnaya-Update) und bringt:
   [Ebenen und Zusatzkarten](#ebenen-und-zusatzkarten).
 - **Eine Korrektur der Alt+E-Bestätigung.** Waren zwei Marker in Reichweite, zeigte die Karte „als gefunden
   markiert“ früher den anderen Marker. Jetzt zeigt sie den, den du gerade markiert hast.
+- **Eine Abfrage, wenn du das Spiel schließt.** Ein paar Sekunden nach dem Ende von Genshin fragt ein
+  kleines Fenster, ob das Overlay im Tray weiterlaufen oder sich beenden soll. Mit **Auswahl merken** kommt die
+  Frage nicht wieder. Nur unter Windows.
 - **Ein Windows-Build-Workflow** (`.github/workflows/windows.yml`), der den Installer auf GitHub Actions baut.
 - **Gleicher App-Name und gleicher Datenordner wie das Original.** Wer diese Version über das Original
   installiert, behält gefundene Marker und Profile. Zur Sicherheit vorher `%APPDATA%\Genshin Map Overlay`
@@ -34,7 +37,7 @@ Der Fork baut auf Version 1.1.5 des Originals auf (Snezhnaya-Update) und bringt:
 Im Spiel geprüft ist bisher, unter Windows mit einem 1440p-Monitor: Die Minimap-Erkennung ist deutlich
 besser als in 1.1.5, und Abtauchen und Auftauchen in Fontaine funktioniert (das Overlay blinkt beim
 Wechsel der Ebene kurz). Dungeons, Berge und die Zusatzkarten wurden nur mit erzeugten Screenshots getestet,
-die Alt+E-Korrektur nur mit einem Skript. Bitte behandle das als unbestätigt.
+die Alt+E-Korrektur und die Abfrage beim Schließen nur mit Skripten. Bitte behandle das als unbestätigt.
 
 ## Installieren
 

@@ -26,6 +26,8 @@ This fork starts from the original's version 1.1.5 (Snezhnaya update) and adds:
   [Layers and special maps](#layers-and-special-maps).
 - **A fix for the Alt+E confirmation.** With two markers in range, the "marked as found" card used to
   show the other marker. It now shows the one you just marked.
+- **A prompt when you close the game.** A few seconds after Genshin closes, a small window asks whether
+  the overlay should keep running in the tray or quit. You can tick **Remember my choice**. Windows only.
 - **A Windows build workflow** (`.github/workflows/windows.yml`) that builds the installer on GitHub Actions.
 - **Same app name and data folder as the original.** Installing this version over the original keeps
   your found markers and profiles. If you want to be safe, copy `%APPDATA%\Genshin Map Overlay` first.
@@ -33,7 +35,8 @@ This fork starts from the original's version 1.1.5 (Snezhnaya update) and adds:
 What has been checked in the game so far, on Windows with a 1440p monitor: the minimap tracking is
 clearly better than in 1.1.5, and diving and resurfacing in Fontaine works (the overlay flashes briefly
 when the layer changes). Dungeons, mountains and the special maps have only been tested with generated
-screenshots, and the Alt+E fix only with a script, so please treat those as unconfirmed.
+screenshots, and the Alt+E fix and the close-game prompt only with scripts, so please treat those as
+unconfirmed.
 
 ## Features
 
