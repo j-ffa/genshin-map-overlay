@@ -16,6 +16,11 @@ const MINIMAP_FPS = 15;
 const MINIMAP_RECOVERY_FPS = 4;
 const ANCHOR_AFTER_MS = 1500;
 const TELEPORT_TARGET_MAX_AGE_MS = 1200;
+// Zwei Funde derselben Auswahl gelten als gleich, wenn sie höchstens 12 Kartenpixel oder diese Bildschirmpixel auseinanderliegen
+// (Zusatzkarten sind weit herausgezoomt: 12 Kartenpixel sind dort nur 1-2 Bildschirmpixel, das Rauschen der Zuordnung ist größer)
+const TELEPORT_SAME_SCREEN_PX = 6;
+// Ein einzelner frischer Fund mit so vielen Inliern reicht als Ziel, auch ohne zweiten Fund (die Ankunftsprüfung fängt Fehler ab)
+const TELEPORT_LONE_MIN_INLIERS = 40;
 const TELEPORT_ARRIVAL_MS = 5000;
 const TELEPORT_SCAN_INTERVAL_MS = 80;
 const TELEPORT_EXIT_CONFIRM_MS = 250;
@@ -194,8 +199,10 @@ async function renderRegion(layer, cx, cy, scale, size) {
   const y0 = cy - size / (2 * scale);
   if (def && def.kind === 'floor') {
     // Das Spiel zeigt ein Stockwerk über der Oberfläche (Insel mit Meer ringsum): erst Teyvat, dann das Stockwerk-Bild
-    // mit seiner Transparenz darüber. Auf Schwarz passte die Minimap schlechter (Korrelation 0,5 statt 0,97)
-    await drawTiles(ctx, null, null, x0, y0, scale, size);
+    // mit seiner Transparenz darüber. Auf Schwarz passte die Minimap schlechter (Korrelation 0,5 statt 0,97).
+    // Stockwerk einer Zusatzkarte (z. B. Ancient Sacred Mountain B1): die große Karte zeigt es allein auf dunklem Grund,
+    // nicht über den Kacheln der Karte darunter (deren Meer gibt es dort nicht)
+    if (!def.parent) await drawTiles(ctx, null, null, x0, y0, scale, size);
     const bmp = await floorBitmap(layer);
     if (bmp) {
       const r = def.rect;
@@ -381,8 +388,11 @@ async function saveMinimapDebug(layer, at, corner, corr) {
   panels.push({ canvas: game, sx: G.cx - half, sy: G.cy - half });
   // Zusatzkarten: ihr eigener Zoom (Minimap ist dort stark verkleinert), sonst 1,2 | 2,4 | 3,6
   const def = registry.layers[layer];
-  const hint = def.kind === 'map' ? MinimapCore.MAP_HINTS[def.key] : null;
-  const scales = def.kind === 'map' ? [...new Set([...(hint ? [hint.scale] : []), 0.15, 0.3, 1.2])].slice(0, 3) : G.scales;
+  // Stockwerk einer Zusatzkarte: Zoom unbekannt, deshalb dieselben Stufen wie die Karte darunter
+  const base = def.kind === 'floor' && def.parent ? registry.layers[def.parent] : def;
+  const onMap = base.kind === 'map';
+  const hint = onMap ? MinimapCore.MAP_HINTS[base.key] : null;
+  const scales = onMap ? [...new Set([...(hint ? [hint.scale] : []), 0.15, 0.3, 1.2])].slice(0, 3) : G.scales;
   for (const scale of scales) {
     const img = await renderRegion(layer, at.x, at.y, scale, 2 * half);
     const c = new OffscreenCanvas(img.width, img.height);
@@ -476,10 +486,10 @@ let lastFloorSearch = -Infinity;
 // im ganzen Bild und mit voller Auflösung. Selten und nur, wo es Stockwerke gibt → kostet sonst nichts.
 function floorHint(img, now) {
   if (!layersLoaded || !registry || !matcher || !lastKnown || now - lastKnown.at > FLOOR_SEARCH_MAX_AGE_MS) return null;
-  // Zusatzkarten haben eigene Kartenpixel: dort gibt es keine Stockwerke der Oberfläche
-  if (registry.layers[lastKnown.layer].frame !== 0) return null;
   if (now - lastFloorSearch < FLOOR_SEARCH_INTERVAL_MS) return null;
-  const near = registry.floorsNear(lastKnown.x, lastKnown.y, FLOOR_SEARCH_RADIUS);
+  // Stockwerke teilen die Kartenpixel ihrer Karte: nach Oberfläche (Teyvat) oder Zusatzkarte nur deren Stockwerke suchen
+  const last = registry.layers[lastKnown.layer];
+  const near = registry.floorsNear(lastKnown.x, lastKnown.y, FLOOR_SEARCH_RADIUS, last.kind === 'floor' ? last.parent : last.index);
   if (!near.length) return null;
   lastFloorSearch = now;
   const layerOk = new Uint8Array(registry.count);
@@ -496,7 +506,9 @@ function installMatcher(ref, bytes, withLayers) {
   const coarse = settings.levels.filter((z) => z <= 13);
   const layerFrames = Uint8Array.from(registry.layers.map((l) => l.frame));
   const layerRelaxed = Uint8Array.from(registry.layers.map((l) => (l.kind === 'floor' ? 1 : 0)));
-  const options = { globalLevels: coarse.length ? coarse : null, mask: MASK, globalMask: null, layerFrames, layerRelaxed };
+  // Stockwerke der Zusatzkarten bekommen in der Grobsuche einen eigenen Index (sonst gehen große wie Ancient Sacred Mountain B1 unter)
+  const layerExtraGroup = Uint8Array.from(registry.layers.map((l) => (l.kind === 'floor' && l.parent ? 1 : 0)));
+  const options = { globalLevels: coarse.length ? coarse : null, mask: MASK, globalMask: null, layerFrames, layerRelaxed, layerExtraGroup };
   layersLoaded = withLayers;
   matcher = new MatcherCore.Matcher(cv, ref, options);
   if (core) core.reset();
@@ -649,8 +661,14 @@ function rememberTeleportTarget(img, now) {
   teleportSelectionStats.mapMatches++;
   const x = (point.x - view.tx) / view.s;
   const y = (point.y - view.ty) / view.s;
-  const same = teleportTarget && Math.hypot(x - teleportTarget.x, y - teleportTarget.y) <= 12;
-  teleportTarget = { x, y, layer: view.layer || 0, at: now, confirmed: !!same };
+  const gap = teleportTarget ? Math.hypot(x - teleportTarget.x, y - teleportTarget.y) : null;
+  const same = gap !== null && gap <= Math.max(12, TELEPORT_SAME_SCREEN_PX / view.s);
+  // Fehlersuche: Abstand der letzten zwei Funde (Kartenpixel) und Zoom der Karte
+  if (gap !== null) {
+    teleportSelectionStats.lastGap = Math.round(gap);
+    teleportSelectionStats.lastScale = Math.round(view.s * 1000) / 1000;
+  }
+  teleportTarget = { x, y, layer: view.layer || 0, at: now, confirmed: !!same, inliers: view.inliers };
 }
 
 function newTeleportSelectionStats() {
@@ -734,7 +752,11 @@ async function loop() {
         api.log(`minimap: waypoint selection ${JSON.stringify(teleportSelectionStats)}`);
         teleportSelectionStats = newTeleportSelectionStats();
         minimap.stop();
-        minimapAnchor = teleportTarget?.confirmed ? { x: teleportTarget.x, y: teleportTarget.y, layer: teleportTarget.layer || 0 } : null;
+        // Bestätigt (zwei gleiche Funde) oder ein einzelner frischer, gut verankerter Fund: die Ankunftsprüfung der Minimap
+        // verwirft ein falsches Ziel, ein fehlendes kostet dagegen die Minimap bis zum nächsten Öffnen der Karte
+        const lone = !!teleportTarget && !teleportTarget.confirmed && teleportTarget.inliers >= TELEPORT_LONE_MIN_INLIERS;
+        minimapAnchor = teleportTarget && (teleportTarget.confirmed || lone)
+          ? { x: teleportTarget.x, y: teleportTarget.y, layer: teleportTarget.layer || 0, lone } : null;
         teleportTarget = null;
         teleportArrivalUntil = 0;
         teleportArrivalStats = null;
@@ -747,7 +769,7 @@ async function loop() {
         }
         api.log('minimap: anchor cleared on loading screen');
         if (minimapAnchor) rememberPosition(minimapAnchor.x, minimapAnchor.y, now, minimapAnchor.layer);
-        if (minimapAnchor) api.log(`minimap: selected waypoint saved for arrival x=${minimapAnchor.x.toFixed(1)} y=${minimapAnchor.y.toFixed(1)}`);
+        if (minimapAnchor) api.log(`minimap: selected waypoint saved for arrival x=${minimapAnchor.x.toFixed(1)} y=${minimapAnchor.y.toFixed(1)}${minimapAnchor.lone ? ' (single sighting)' : ''}`);
         else api.log('minimap: no confirmed waypoint at loading');
         continue;
       }

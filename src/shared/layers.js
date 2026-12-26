@@ -2,8 +2,9 @@
 // Gemeinsam für Hauptprozess, Overlay, Tracker und Tools; Rohdaten in src/data/layers.json (tools/import-layers.js).
 //
 // - Ebene 0 = Oberfläche: Teyvat-Kacheln (src/data/tileset.js)
-// - Stockwerk: ein Bild mit lng/lat-Rahmen, liegt in Teyvats Kartenpixeln (gleiche Koordinaten wie die Oberfläche),
-//   z. B. Fontaine unter Wasser, Verliese, Gebirge. Name B1…B6 / L1…L5, Gruppe = Stockwerke desselben Orts
+// - Stockwerk: ein Bild mit lng/lat-Rahmen, liegt in den Kartenpixeln seiner Karte (gleiche Koordinaten wie die Karte darunter),
+//   z. B. Fontaine unter Wasser, Verliese, Gebirge, auch Stockwerke einer Zusatzkarte (Ancient Sacred Mountain B1).
+//   Name B1…B6 / L1…L5, Gruppe = Stockwerke desselben Orts, parent = Ebene der Karte darunter (0 = Oberfläche)
 // - Zusatzkarte: eigene Kacheln und eigene Koordinaten (frame ≠ 0), Marker mit anderer Karten-Id (mid)
 // Kartenpixel wie überall: Pixel einer z13-Kachel (geo.js).
 (function (root, factory) {
@@ -28,6 +29,8 @@
       layers.push(layer);
     }
     for (const o of raw.overlays) {
+      // Stockwerk einer Zusatzkarte teilt deren Kartenpixel (frame); ohne Karte liegt es auf der Oberfläche
+      const parent = o.map && byKey.has(o.map) ? layers[byKey.get(o.map)] : layers[0];
       const x0 = Geo.lngToMapX(o.west);
       const x1 = Geo.lngToMapX(o.east);
       const y0 = Geo.latToMapY(o.north);
@@ -36,7 +39,8 @@
         index: layers.length,
         key: `floor:${o.id}`,
         kind: 'floor',
-        frame: 0,
+        frame: parent.frame,
+        parent: parent.index,
         name: o.name,
         id: o.id,
         group: o.group,
@@ -62,22 +66,34 @@
       return 0;
     }
 
+    // Stockwerk, das der Marker meint, falls es zur Karte `parent` gehört (sonst -1)
+    function floorOn(meta, parent) {
+      const index = floorOfMeta(meta);
+      return index && layers[index].parent === parent ? index : -1;
+    }
+
     return {
       layers,
       count: layers.length,
       byKey,
       indexOfKey: (key) => (byKey.has(key) ? byKey.get(key) : -1),
-      // Ebene eines Markers: Zusatzkarte nach mid, sonst Stockwerk laut meta, sonst Oberfläche
+      // Ebene eines Markers: Stockwerk laut meta (auch auf Zusatzkarten), sonst Zusatzkarte nach mid, sonst Oberfläche
       markerLayer(mid, meta) {
         const m = Number(mid);
-        if (m !== TEYVAT_MID) return byMid.has(m) ? byMid.get(m) : -1;
+        if (m !== TEYVAT_MID) {
+          if (!byMid.has(m)) return -1;
+          const map = byMid.get(m);
+          const floor = floorOn(meta, map);
+          return floor >= 0 ? floor : map;
+        }
         return floorOfMeta(meta);
       },
-      // Stockwerke, deren Bild näher als radius (Kartenpixel) am Punkt liegt (radius 0: das Bild überdeckt den Punkt)
-      floorsNear(x, y, radius = 0) {
+      // Stockwerke der Karte `parent` (0 = Oberfläche), deren Bild näher als radius (Kartenpixel) am Punkt liegt
+      // (radius 0: das Bild überdeckt den Punkt)
+      floorsNear(x, y, radius = 0, parent = 0) {
         const hit = [];
         for (const l of layers) {
-          if (l.kind !== 'floor') continue;
+          if (l.kind !== 'floor' || l.parent !== parent) continue;
           const r = l.rect;
           if (x >= r.x - radius && x <= r.x + r.w + radius && y >= r.y - radius && y <= r.y + r.h + radius) hit.push(l.index);
         }
@@ -88,12 +104,13 @@
   }
 
   // Marker der Ebene `marker` auf der angezeigten Ebene `current` zeigen?
-  // - Oberfläche: wie bisher alle Marker von Teyvat, auch die mit Stockwerk (nur Zusatzkarten nicht)
-  // - sonst nur die der Ebene selbst
-  // layers = Array mit kind je Ebene (Registry.layers oder Nutzlast der Markerdaten)
+  // - Oberfläche oder Zusatzkarte: alle ihre Marker, auch die ihrer Stockwerke (Zusatzkarten nicht auf der Oberfläche)
+  // - Stockwerk: nur die Marker des Stockwerks selbst
+  // layers = Array mit kind und parent je Ebene (Registry.layers oder Nutzlast der Markerdaten)
   function visible(layers, current, marker) {
     if (current === marker) return true;
-    return current === SURFACE && !!layers[marker] && layers[marker].kind !== 'map';
+    const m = layers[marker];
+    return !!m && m.kind === 'floor' && (m.parent || 0) === current;
   }
 
   // Kachelbereich einer Zusatzkarte bei Stufe z, in URL-Koordinaten (wie tileset.tileBounds)

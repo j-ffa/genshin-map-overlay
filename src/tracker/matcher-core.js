@@ -40,6 +40,11 @@
     separateExtras: true,
     lshExtraBits: 13,
     extraEveryMs: 400,
+    // Je Ebene 0/1: Ebenen mit 1 bekommen einen eigenen Index in der Grobsuche der Zusatzebenen, die Suchen wechseln sich ab.
+    // Ein einziger Index mit allem (Zusatzkarten und alle Stockwerke, 420 000 Merkmale) findet große Stockwerke nicht mehr
+    // (Verhältnistest und Fächer überfüllt: Ancient Sacred Mountain B1 bei 220 000 Merkmalen schon nicht mehr)
+    layerExtraGroup: null,
+    extraSecondEvery: 3,
     relaxed: { minInliers: 10, minSpread: 0.05 },
   };
 
@@ -490,9 +495,21 @@
       // Die Indizes der Zusatzebenen sind kleiner und brauchen die feinere Fachaufteilung nicht: mehr Bits kosten Treffer
       // (bei 15 statt 13 Bit finden die kleinen Stockwerke seltener ihre Gegenstücke: 214 statt 220 von 312)
       const extraBits = Math.min(this.o.lsh.bits, this.o.lshExtraBits);
+      this.extraSets = [];
+      this.extraTurn = 0;
       if (extra) {
-        this.extraRef = referenceLevels(ref, levels, (l) => l !== 0);
-        this.extraLsh = buildLsh(this.extraRef, this.o.lsh.tables, extraBits);
+        const group = this.o.layerExtraGroup;
+        const parts = group
+          ? [(l) => l !== 0 && group[l] !== 1, (l) => l !== 0 && group[l] === 1]
+          : [(l) => l !== 0];
+        for (const ok of parts) {
+          const set = referenceLevels(ref, levels, ok);
+          if (set.count) this.extraSets.push({ ref: set, lsh: buildLsh(set, this.o.lsh.tables, extraBits) });
+        }
+        if (this.extraSets.length) {
+          this.extraRef = this.extraSets[0].ref;
+          this.extraLsh = this.extraSets[0].lsh;
+        }
       }
       // Stockwerk-Suche nahe der letzten Position (locate mit restrict): eigener Index nur mit den Stockwerken, alle Zoomstufen.
       // Im Gesamtindex füllt die dichte Oberfläche die Fächer, bevor der Filter greift (Fachgrenze), Stockwerke gingen verloren.
@@ -515,9 +532,11 @@
       const tDetect = Date.now() - started;
       const { pts, level, layer } = this.ref;
       let accept = null;
-      let levels = extra ? this.extraRef.levels : this.globalRef.levels;
-      let ref = extra ? this.extraRef : this.globalRef;
-      let lsh = extra ? this.extraLsh : this.globalLsh;
+      // extra: false = Oberfläche, true = erster Index der Zusatzebenen, Zahl = dieser Index
+      const set = extra === false ? null : this.extraSets[extra === true ? 0 : extra];
+      let levels = set ? set.ref.levels : this.globalRef.levels;
+      let ref = set ? set.ref : this.globalRef;
+      let lsh = set ? set.lsh : this.globalLsh;
       if (prior) {
         ref = this.ref;
         lsh = this.lsh;
@@ -647,9 +666,12 @@
         // Oberfläche ohne Treffer: jetzt Zusatzkarten und Stockwerke (nicht öfter als extraEveryMs, die Suche läuft auch ohne Karte)
         if (!coarse.ok && this.extraRef && Date.now() - this.extraAt >= this.o.extraEveryMs) {
           this.extraAt = Date.now();
+          // Zwei Indizes: jede Suche nimmt einen (gleiche Kosten je Suche); der zweite (Stockwerke der Zusatzkarten, meist mit
+          // Positionshinweis gefunden) nur jede extraSecondEvery-te, damit die Zusatzkarten nicht langsamer einrasten
+          const group = this.extraSets.length > 1 && ++this.extraTurn % this.o.extraSecondEvery === 0 ? 1 : 0;
           const small2 = gScale < 1 ? resized(cv, gray, gScale) : gray;
           const smallMask2 = usable && gScale < 1 ? resized(cv, usable, gScale, cv.INTER_NEAREST) : usable;
-          const more = this.pass(small2, globalWidth === null ? this.o.global : this.o.globalDetail, null, smallMask2, 0.6, null, true);
+          const more = this.pass(small2, globalWidth === null ? this.o.global : this.o.globalDetail, null, smallMask2, 0.6, null, group);
           if (small2 !== gray) small2.delete();
           if (smallMask2 && smallMask2 !== usable) smallMask2.delete();
           timing.detect += more.tDetect;

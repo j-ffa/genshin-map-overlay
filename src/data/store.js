@@ -496,7 +496,7 @@ function decodeMarkers(json, names, lang = 'de', registry = null) {
   if (rest.length) categories.push({ key: 'other', title: lang === 'de' ? 'Weitere' : 'Other', icon: null, types: rest });
 
   const layers = (registry ? registry.layers : [{ key: 'teyvat', kind: 'surface', frame: 0, name: 'Teyvat' }])
-    .map((l) => ({ key: l.key, kind: l.kind, frame: l.frame, name: l.name, group: l.group }));
+    .map((l) => ({ key: l.key, kind: l.kind, frame: l.frame, name: l.name, group: l.group, parent: l.parent }));
   return { types, categories, markers, layers };
 }
 

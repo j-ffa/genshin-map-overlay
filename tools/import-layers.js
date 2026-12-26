@@ -1,8 +1,10 @@
 // Erzeugt src/data/layers.json: Zusatzkarten (Enkanomiya, Schlund, …) und Stockwerk-Bilder der Quelle.
-//   node tools/import-layers.js            lädt die Seite der Quelle, schreibt layers.json
-//   node tools/import-layers.js page.html  liest eine gespeicherte Seite
-// Die Kartenliste steckt als JSON im HTML der Quelle (kein eigener Endpunkt). Das Ergebnis wird eingecheckt,
-// zur Laufzeit holt die App nur Kacheln und Bilder. Bei neuer Kartenversion oder neuen Stockwerken neu erzeugen.
+//   node tools/import-layers.js            lädt die Seiten der Quelle, schreibt layers.json
+//   node tools/import-layers.js page.html  liest eine gespeicherte Startseite (Zusatzkarten und ihre Stockwerke werden dann nicht geladen)
+// Die Kartenliste steckt als JSON im HTML der Quelle (kein eigener Endpunkt). Die Stockwerke von Teyvat stehen auf der Startseite,
+// die der Zusatzkarten (Temple of Space, Frost Moon, Ancient Sacred Mountain, Sea of Bygone Eras) nur auf der Seite der jeweiligen Karte.
+// Das Ergebnis wird eingecheckt, zur Laufzeit holt die App nur Kacheln und Bilder.
+// Bei neuer Kartenversion oder neuen Stockwerken neu erzeugen.
 const fs = require('fs');
 const path = require('path');
 
@@ -18,6 +20,16 @@ const NAMES = {
   ancient_sacred_mountain: 'Ancient Sacred Mountain',
   temple_of_space: 'Temple of Space',
   frost_moon: 'Frost Moon',
+};
+
+// Pfad der Seite jeder Zusatzkarte (Schlüssel mit Unterstrichen oder Bindestrichen, wie die Quelle sie verlinkt)
+const PAGES = {
+  enkanomiya: 'enkanomiya',
+  chasm: 'chasm',
+  'sea-of-bygone-eras': 'sea-of-bygone-eras',
+  ancient_sacred_mountain: 'ancient_sacred_mountain',
+  temple_of_space: 'temple_of_space',
+  frost_moon: 'frost_moon',
 };
 
 // Vom Anfang eines JSON-Arrays bis zur passenden schließenden Klammer (Zeichenketten beachten)
@@ -45,25 +57,28 @@ function extractMaps(html) {
   return JSON.parse(sliceArray(text, start));
 }
 
-function convert(maps) {
+function convert(maps, mapOverlays = {}) {
   const round = (v) => Math.round(v * 1e6) / 1e6;
   const out = { version: 1, generatedAt: new Date().toISOString().slice(0, 10), maps: [], overlays: [] };
+  const overlay = (o, map) => ({
+    id: o.id,
+    group: o.groupId,
+    name: o.name,
+    // Stockwerk einer Zusatzkarte: Schlüssel der Karte (ohne: Teyvat)
+    ...(map ? { map } : {}),
+    url: o.url,
+    west: round(o.bounds.west),
+    south: round(o.bounds.south),
+    east: round(o.bounds.east),
+    north: round(o.bounds.north),
+  });
+  const extra = [];
   for (const m of maps) {
     if (m.id === TEYVAT_MID) {
-      for (const o of m.overlays || []) {
-        out.overlays.push({
-          id: o.id,
-          group: o.groupId,
-          name: o.name,
-          url: o.url,
-          west: round(o.bounds.west),
-          south: round(o.bounds.south),
-          east: round(o.bounds.east),
-          north: round(o.bounds.north),
-        });
-      }
+      for (const o of m.overlays || []) out.overlays.push(overlay(o, null));
       continue;
     }
+    for (const o of mapOverlays[m.key] || []) extra.push(overlay(o, m.key));
     const tiles = m.tiles || {};
     const entry = {
       key: m.key,
@@ -78,17 +93,36 @@ function convert(maps) {
     else if (tiles.extent) entry.extent = tiles.extent;
     out.maps.push(entry);
   }
+  // Teyvat zuerst, dann die Stockwerke der Zusatzkarten (in Kartenreihenfolge): so behalten die Ebenen von Teyvat ihre Nummern
   out.overlays.sort((a, b) => a.id - b.id);
+  const order = new Map(out.maps.map((m, i) => [m.key, i]));
+  extra.sort((a, b) => order.get(a.map) - order.get(b.map) || a.id - b.id);
+  out.overlays.push(...extra);
+  return out;
+}
+
+// Stockwerke einer Zusatzkarte: stehen nur auf deren eigener Seite (auf der Startseite ist die Liste leer)
+async function fetchMapOverlays(maps) {
+  const out = {};
+  for (const m of maps) {
+    if (m.id === TEYVAT_MID) continue;
+    const res = await fetch(`${SOURCE}${PAGES[m.key] || m.key}/`);
+    if (!res.ok) throw new Error(`Seite von ${m.key}: HTTP ${res.status}`);
+    const own = extractMaps(await res.text()).find((x) => x.key === m.key);
+    out[m.key] = (own && own.overlays) || [];
+  }
   return out;
 }
 
 (async () => {
   const file = process.argv[2];
   const html = file ? fs.readFileSync(file, 'utf8') : await (await fetch(SOURCE)).text();
-  const layers = convert(extractMaps(html));
+  const maps = extractMaps(html);
+  const layers = convert(maps, file ? {} : await fetchMapOverlays(maps));
   for (const m of layers.maps) if (!m.url || !m.maxZoom) throw new Error(`Karte ${m.key}: Kachel-URL fehlt`);
   fs.writeFileSync(OUT, `${JSON.stringify(layers, null, 1)}\n`);
-  console.log(`${layers.maps.length} Zusatzkarten, ${layers.overlays.length} Stockwerk-Bilder → ${OUT}`);
+  const onMaps = layers.overlays.filter((o) => o.map).length;
+  console.log(`${layers.maps.length} Zusatzkarten, ${layers.overlays.length} Stockwerk-Bilder (davon ${onMaps} auf Zusatzkarten) → ${OUT}`);
 })().catch((err) => {
   console.error(err.message);
   process.exit(1);
