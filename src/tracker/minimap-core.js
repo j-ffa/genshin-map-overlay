@@ -125,6 +125,9 @@
       this.confirmSince = null;
       this.confirmPosition = null;
       this.arrival = arrival;
+      this.traceOk = null;
+      this.lastProbeInfo = null;
+      if (this.o.log && this.layers && layer) this.o.log(`minimap: start on ${this.layers.layers[layer].key} at ${x.toFixed(0)},${y.toFixed(0)}${arrival ? ' (arrival)' : ''}`);
     }
 
     stop() {
@@ -265,9 +268,30 @@
       try {
         this.frameCorr = NaN;
         const result = this.locate(tpl, scales, S, now);
-        return await this.probeLayers(tpl, result, now) || result;
+        const out = await this.probeLayers(tpl, result, now) || result;
+        this.trace(out, now);
+        return out;
       } finally {
         tpl.delete();
+      }
+    }
+
+    // Nur zur Fehlersuche auf Stockwerken/Zusatzkarten: Übergang „folgt“ ↔ „folgt nicht“ und alle 3 s der Stand ins Log
+    trace(out, now) {
+      if (!this.o.log || !this.layers || this.layer === 0 || !this.pos) {
+        this.traceOk = null;
+        return;
+      }
+      const key = this.layers.layers[this.layer].key;
+      const ok = !!(out && out.ok);
+      const corr = Number.isFinite(this.frameCorr) ? this.frameCorr.toFixed(2) : 'none';
+      if (ok !== this.traceOk) {
+        this.traceOk = ok;
+        this.traceAt = now;
+        this.o.log(`minimap: ${key} ${ok ? 'tracking' : 'not tracking'} corr=${corr}${this.fresh ? ' (start)' : ''}${ok ? '' : ` probe=${this.lastProbeInfo || '-'}`}`);
+      } else if (!ok && now - this.traceAt > 3000) {
+        this.traceAt = now;
+        this.o.log(`minimap: ${key} still not tracking corr=${corr} probe=${this.lastProbeInfo || '-'}${this.recovering ? ' (searching)' : ''}`);
       }
     }
 
@@ -302,6 +326,7 @@
           if (m && Number.isFinite(m.corr) && (!best || m.corr > best.corr)) best = { ...m, s, layer };
         }
       }
+      this.lastProbeInfo = best ? `${this.layers.layers[best.layer].key} ${best.corr.toFixed(2)}` : 'none';
       const gain = best ? best.corr - (this.frameCorr > 0 ? this.frameCorr : 0) : 0;
       const clear = !!best && best.corr >= this.o.layerSwitchCorr && gain >= this.o.layerSwitchMargin;
       this.layerVote = clear ? (this.layerVote && this.layerVote.layer === best.layer
