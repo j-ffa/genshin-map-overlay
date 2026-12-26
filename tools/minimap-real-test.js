@@ -34,6 +34,13 @@ async function loadCv() {
 (async () => {
   const cv = await loadCv();
   const surface = createRenderer(store);
+  // Zusatzkarten haben eigene Kacheln
+  const mapRenderers = new Map();
+  const rendererFor = (def) => {
+    if (def.kind !== 'map') return surface;
+    if (!mapRenderers.has(def.key)) mapRenderers.set(def.key, createRenderer(store, { layerKey: def.key, maxZoom: def.map.maxZoom }));
+    return mapRenderers.get(def.key);
+  };
   const samples = JSON.parse(fs.readFileSync(path.join(dir, 'samples.json'), 'utf8'));
   let failed = 0;
   for (const smp of samples) {
@@ -43,7 +50,7 @@ async function loadCv() {
     const def = registry.layers[index];
     const floorPng = def.kind === 'floor' ? PNG.sync.read(Buffer.from(await store.floorImage(index))) : null;
     const render = async (layer, cx, cy, scale, size) => {
-      const view = await surface.renderView(cv, cx, cy, scale, size, size);
+      const view = await rendererFor(registry.layers[layer]).renderView(cv, cx, cy, scale, size, size);
       if (layer !== 0 && floorPng) renderFloorOver(cv, registry.layers[layer], floorPng, cx, cy, scale, view);
       const img = { data: Uint8ClampedArray.from(view.mat.data), width: size, height: size };
       view.mat.delete();
