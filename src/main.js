@@ -1346,12 +1346,14 @@ ipcMain.on('tracker:minimap', (event, pos) => {
   sendToOverlay('minimap', pos);
 });
 
-// What the minimap is doing while it shows no markers ({ kind, area } or null); the overlay turns it into a hint next to the minimap
+// What the minimap is doing while it shows no markers ({ kind, area, long } or null); the overlay turns it into a hint next to the minimap
 ipcMain.on('tracker:minimap-status', (event, status) => {
   if (!fromTracker(event)) return;
-  const kinds = ['locating', 'lost', 'needs-map'];
+  const kinds = ['locating', 'lost', 'needs-map', 'map-unrecognised'];
   const ok = status && kinds.includes(status.kind);
-  sendToOverlay('minimap-status', ok ? { kind: status.kind, area: typeof status.area === 'string' ? status.area : null } : null);
+  sendToOverlay('minimap-status', ok
+    ? { kind: status.kind, area: typeof status.area === 'string' ? status.area : null, long: status.long === true }
+    : null);
 });
 
 // Ebenenwechsel ins Protokoll (Fehlersuche: welche Ebene hat die Erkennung gewählt?)
