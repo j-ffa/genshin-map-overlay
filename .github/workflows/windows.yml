@@ -23,10 +23,11 @@ on:
 permissions:
   contents: read
 
-# Ein neuer Push auf denselben Branch ersetzt den laufenden Build
+# Ein neuer Push auf denselben Branch ersetzt den laufenden Push-Build. Von Hand gestartete Läufe (auch der mit "release")
+# haben eine eigene Gruppe und werden von keinem Push abgebrochen.
 concurrency:
-  group: windows-${{ github.ref }}
-  cancel-in-progress: true
+  group: windows-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   build:
