@@ -13,7 +13,7 @@
     "test:gamewatch": "node tools/game-watch-test.js",
     "test:minimapstatus": "node tools/minimap-status-test.js",
     "test:mapui": "node tools/map-ui-test.js",
-    "test:store": "node tools/store-fallback-test.js",
+    "test:store": "node tools/store-fallback-test.js && node tools/store-live-test.js",
     "data:import-layers": "node tools/import-layers.js",
     "data:layer-ref": "node tools/build-layer-ref.js",
     "dist": "electron-builder --win nsis",

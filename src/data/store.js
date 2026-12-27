@@ -24,6 +24,10 @@ const BLACK_TILE_BYTES = 526;
 const BLACK_TILE_MD5 = '2cfb600f485ab7b88ed450d05dd75b9c';
 const DAY = 24 * 60 * 60 * 1000;
 const MANIFEST_TTL = 10 * 60 * 1000;
+// Frischere Marker von der Quelle: höchstens einmal je Tag fragen, nach einem Fehlschlag sechs Stunden Pause
+const LIVE_RETRY = 6 * 60 * 60 * 1000;
+// Ein Abruf gilt nur, wenn er mindestens so viele Marker hat wie diese Quote der Serverdaten (kaputte oder leere Antwort)
+const LIVE_MIN_SHARE = 0.9;
 
 class DataStore {
   constructor(cacheDir, tileset = DEFAULT_TILESET, serverUrl = '') {
@@ -196,11 +200,26 @@ class DataStore {
   }
 
   // lang: Sprache für Markernamen und Kategorien ('de', 'en', …)
-  async loadMarkers({ force = false, lang = 'de' } = {}) {
+  // onLive (nur mit eigenem Server): frischere Marker direkt von der Quelle. Der Server liefert sofort, die Quelle wird im Hintergrund
+  // geholt (höchstens einmal je Tag) und danach onLive(daten) gemeldet; force wartet darauf. Ohne onLive bleibt es bei den Serverdaten.
+  async loadMarkers({ force = false, lang = 'de', onLive = null } = {}) {
     const m = await this.manifest({ force });
     if (m) {
       const [markersBuf, namesBuf] = await Promise.all([this.serverFile(m.markers), this.serverFile(m.names)]);
-      return { updatedAt: Date.parse(m.generatedAt), ...decodeMarkers(JSON.parse(markersBuf), JSON.parse(namesBuf), lang, this.layers) };
+      const server = { markers: JSON.parse(markersBuf), names: JSON.parse(namesBuf) };
+      const build = (live) => (live
+        ? { updatedAt: live.updatedAt, source: 'live', ...decodeMarkers(live.markers, fillNames(server.names, live.names), lang, this.layers) }
+        : { updatedAt: Date.parse(m.generatedAt), source: 'server', ...decodeMarkers(server.markers, server.names, lang, this.layers) });
+      if (!onLive && !force) return build(null);
+      const min = Math.floor(server.markers.data.id.length * LIVE_MIN_SHARE);
+      const cached = this.cachedLive(min, Date.parse(m.generatedAt) || 0);
+      if (force) return build((await this.fetchLive({ force, min })) || cached);
+      if ((!cached || cached.age >= DAY) && !this.liveRetryLater()) {
+        this.fetchLive({ min }).then((live) => {
+          if (live) onLive(build(live));
+        }).catch(() => {});
+      }
+      return build(cached);
     }
     const [markersBuf, names] = await Promise.all([
       this.fetchCached(MARKERS_URL, this.file('markers.json'), { maxAge: DAY, force }),
@@ -208,7 +227,79 @@ class DataStore {
     ]);
     if (!markersBuf) throw new Error(`${MARKERS_URL}: nicht gefunden (404) und keine Kopie im Cache`);
     const updatedAt = fs.statSync(this.file('markers.json')).mtimeMs;
-    return { updatedAt, ...decodeMarkers(JSON.parse(markersBuf), names, lang, this.layers) };
+    return { updatedAt, source: 'direct', ...decodeMarkers(JSON.parse(markersBuf), names, lang, this.layers) };
+  }
+
+  // Marker und Namen der Quelle aus dem Cache (beliebig alt, aber nicht älter als der Stand des Servers), null ohne brauchbare Kopie
+  cachedLive(min, notBefore = 0) {
+    try {
+      const file = this.file('markers.json');
+      const updatedAt = fs.statSync(file).mtimeMs;
+      if (updatedAt < notBefore) return null;
+      const markers = JSON.parse(fs.readFileSync(file));
+      if (!plausibleMarkers(markers, min)) return null;
+      let names = { en: {}, de: {} };
+      try {
+        names = namesFromIndex(JSON.parse(fs.readFileSync(this.file('marker-names.json'))));
+      } catch {
+        // ohne Namen: neue Typen heißen wie ihr Schlüssel
+      }
+      return { markers, names, updatedAt, age: Date.now() - updatedAt };
+    } catch {
+      return null;
+    }
+  }
+
+  // Marker und Namen von der Quelle holen (nur wenn der Cache älter als ein Tag ist oder force); null, wenn nichts Neues kam
+  async fetchLive({ force = false, min = 0 } = {}) {
+    const maxAge = this.liveRetryLater() ? Infinity : DAY;
+    const fresh = (file) => {
+      try {
+        return Date.now() - fs.statSync(this.file(file)).mtimeMs < DAY;
+      } catch {
+        return false;
+      }
+    };
+    let markers = null;
+    let names = { en: {}, de: {} };
+    const [markersBuf, namesBuf] = await Promise.all([
+      this.fetchCached(MARKERS_URL, this.file('markers.json'), { maxAge, force }).catch(() => null),
+      this.fetchCached(NAMES_URL, this.file('marker-names.json'), { maxAge, force }).catch(() => null),
+    ]);
+    try {
+      markers = markersBuf ? JSON.parse(markersBuf) : null;
+    } catch {
+      markers = null;
+    }
+    try {
+      if (namesBuf) names = namesFromIndex(JSON.parse(namesBuf));
+    } catch {
+      names = { en: {}, de: {} };
+    }
+    // Kopie älter als ein Tag = der Abruf ging nicht (offline, 404, Fehler): später wieder fragen, nicht bei jedem Start
+    const ok = fresh('markers.json') && fresh('marker-names.json');
+    this.noteLive(ok);
+    if (!fresh('markers.json') || !plausibleMarkers(markers, min)) return null;
+    return { markers, names, updatedAt: fs.statSync(this.file('markers.json')).mtimeMs, age: 0 };
+  }
+
+  // Pause nach einem Fehlschlag der Quelle (live-check.json)
+  liveRetryLater() {
+    try {
+      const { failedAt } = JSON.parse(fs.readFileSync(this.file('live-check.json')));
+      return Number(failedAt) > 0 && Date.now() - failedAt < LIVE_RETRY;
+    } catch {
+      return false;
+    }
+  }
+
+  noteLive(ok) {
+    try {
+      if (ok) fs.rmSync(this.file('live-check.json'), { force: true });
+      else writeFile(this.file('live-check.json'), Buffer.from(JSON.stringify({ failedAt: Date.now() })));
+    } catch {
+      // nur eine Merkhilfe
+    }
   }
 
   // Namen der Direktquelle als { en: {Typ: Name}, de: {…} }; ohne Namen heißen die Typen wie ihr Schlüssel, die Marker laden trotzdem.
@@ -445,6 +536,18 @@ function isBlackTile(buf) {
 function writeFile(file, buf) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, buf);
+}
+
+// Sind die Marker der Quelle brauchbar? Spalten gleich lang und mindestens min Marker
+function plausibleMarkers(json, min = 0) {
+  const c = json && json.data;
+  if (!c || !Array.isArray(c.id) || c.id.length < Math.max(min, 1)) return false;
+  return ['type', 'mid', 'level', 'lng', 'lat'].every((key) => Array.isArray(c[key]) && c[key].length === c.id.length);
+}
+
+// Namen des Servers bleiben, die der Quelle ergänzen nur Typen, die der Server nicht kennt (neue Typen, sonst ändert sich nichts)
+function fillNames(base, fresh) {
+  return { ...base, en: { ...fresh.en, ...base.en }, de: { ...fresh.de, ...base.de } };
 }
 
 // Suchindex der Website → { en, de } (Typ → Name). Je Typ eine Liste in der Reihenfolge Englisch, Chinesisch, Koreanisch, Japanisch,
