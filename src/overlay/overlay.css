@@ -114,6 +114,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .nearby-text strong { font-size: calc(14 * var(--u)); font-weight: 700; }
 .nearby-text span { color: var(--gold); font-size: calc(12 * var(--u)); }
 .nearby.done .nearby-text span { color: var(--ok); }
+
+/* Hint in the same place while the minimap has no markers (never together with the one above) */
+.minimap-status-dot {
+  flex: none;
+  width: calc(10 * var(--u));
+  height: calc(10 * var(--u));
+  border-radius: 50%;
+  background: var(--gold);
+}
+.minimap-status[data-kind='locating'] .minimap-status-dot { animation: minimap-status-pulse 1.2s ease-in-out infinite; }
+@keyframes minimap-status-pulse { 50% { opacity: 0.25; } }
 .hud { display: flex; align-items: center; gap: calc(12 * var(--u)); }
 .hud-bar { width: calc(120 * var(--u)); height: calc(4 * var(--u)); border-radius: calc(2 * var(--u)); background: rgba(255, 255, 255, 0.15); overflow: hidden; }
 .hud-bar span { display: block; height: 100%; width: 0; background: var(--gold); transition: width 0.3s; }

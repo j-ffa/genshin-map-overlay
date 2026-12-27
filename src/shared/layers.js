@@ -99,6 +99,14 @@
         }
         return hit;
       },
+      // Name for the player of a map of its own or a floor of one ("Enkanomiya", "Ancient Sacred Mountain B1"); null on Teyvat
+      // and its floors, whose names ("B1") say nothing without the area
+      areaName(index) {
+        const l = layers[index];
+        if (!l || l.kind === 'surface') return null;
+        if (l.kind === 'map') return l.name;
+        return l.parent ? `${layers[l.parent].name} ${l.name}` : null;
+      },
       siblings: (index) => (layers[index] && layers[index].kind === 'floor' ? floorsByGroup.get(layers[index].group) : []),
     };
   }
@@ -135,7 +143,7 @@
   // Zoomstufen der Referenz; BUILD_VERSION hoch, wenn sich die Merkmale ändern (Dichte, Stufen, Verfahren)
   const MAP_LEVELS = [10, 11, 12, 13];
   const FLOOR_LEVELS = [11, 12, 13, 14];
-  const BUILD_VERSION = 3;
+  const BUILD_VERSION = 4;
   const FLOOR_CHUNK = 16;
 
   function hashText(text) {
