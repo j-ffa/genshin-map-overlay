@@ -114,5 +114,11 @@
   "expectLayer": "floor:42",
   "x": 1048935,
   "y": 1046376
+ },
+ {
+  "file": "central-lab-ruins.png",
+  "layer": "teyvat",
+  "x": 1049295,
+  "y": 1046208
  }
 ]
