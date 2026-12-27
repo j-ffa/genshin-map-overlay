@@ -527,16 +527,18 @@
 
     // Nur zur Fehlersuche auf Stockwerken/Zusatzkarten: Übergang „folgt“ ↔ „folgt nicht“ und alle 3 s der Stand ins Log
     trace(out, now) {
-      // Oberfläche: nur ein Start, der nach 2,5 s nicht angenommen ist (je Start einmal, nach 10 s noch einmal; 40 je Sitzung),
-      // damit solche Stellen im Log stehen
-      if (this.o.log && this.layers && this.layer === 0 && this.pos && this.fresh && !(out && out.ok) &&
+      // Oberfläche: nur ein Start, der nach 2,5 s nicht angenommen ist, oder eine verlorene Spur (je Fall einmal, nach 10 s noch
+      // einmal; 40 je Sitzung), damit solche Stellen im Log stehen
+      if (out && out.ok) this.surfaceTraced = 0;
+      if (this.o.log && this.layers && this.layer === 0 && this.pos && (this.fresh || this.recovering) && !(out && out.ok) &&
         now - this.lastGood > 2500 && this.surfaceLogs < 40 &&
         (this.surfaceTraced === 0 || (this.surfaceTraced === 1 && now - this.surfaceTracedAt > 10000))) {
         this.surfaceTraced++;
         this.surfaceTracedAt = now;
         this.surfaceLogs++;
         const corr = Number.isFinite(this.frameCorr) ? this.frameCorr.toFixed(2) : 'none';
-        this.o.log(`minimap: teyvat start not accepted corr=${corr} zoom ${this.scaleInfo || '-'}${this.maskInfo ? ` (${this.maskInfo})` : ''}`);
+        const probe = this.fresh ? '' : ` probe=${this.lastProbeInfo || '-'}`;
+        this.o.log(`minimap: teyvat ${this.fresh ? 'start not accepted' : 'lost'} corr=${corr}${probe} zoom ${this.scaleInfo || '-'}${this.maskInfo ? ` (${this.maskInfo})` : ''}`);
       }
       if (!this.o.log || !this.layers || this.layer === 0 || !this.pos) {
         this.traceOk = null;

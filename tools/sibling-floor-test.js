@@ -1,6 +1,7 @@
-// Prüft die Wahl zwischen Stockwerken derselben Gruppe auf der großen Karte (src/tracker/sibling-floor.js) an einem echten Bild:
+// Prüft die Wahl zwischen Stockwerken an derselben Stelle auf der großen Karte (src/tracker/sibling-floor.js) an einem echten Bild:
 // "Abandoned Laboratory: Ruin Outskirts" (Fontaine), Ebene B2 = floor:116 im Spiel gewählt; der Abgleich der Karte nennt das
-// abgedunkelte B1 (floor:115). Die Figur steht auf dem Bild von floor:116.
+// abgedunkelte B1 (floor:115); in shays Log vom 27.12. wählte er dort floor:78 (Fontaines Tiefe, 12 Inlier). Die Figur steht auf dem
+// Bild von floor:116.
 //   node tools/sibling-floor-test.js [--cache dir]
 const fs = require('fs');
 const path = require('path');
@@ -47,13 +48,15 @@ const VIEW = { s: 5.818122679065485, tx: -6105103.580779362, ty: -6087650.676884
     { name: 'sicherer Abgleich (120 Inlier)', voted: 'floor:115', inliers: 120, expect: null },
     { name: 'alles gedimmt (Bild 35 % dunkler)', voted: 'floor:115', inliers: 25, shot: dimmed, expect: null },
     { name: 'Figur 200 Kartenpixel weiter', voted: 'floor:115', inliers: 25, arrow: { x: arrow.x + 200, y: arrow.y }, expect: null },
-    { name: 'Gruppe ohne Geschwister (floor:78)', voted: 'floor:78', inliers: 25, expect: null },
+    { name: 'floor:78 gewählt (wie in shays Log), 12 Inlier', voted: 'floor:78', inliers: 12, expect: 'floor:116' },
+    { name: 'floor:78 gewählt, Bild gedimmt', voted: 'floor:78', inliers: 12, shot: dimmed, expect: null },
+    { name: 'floor:78 gewählt, Figur 200 Kartenpixel weiter', voted: 'floor:78', inliers: 12, arrow: { x: arrow.x + 200, y: arrow.y }, expect: null },
     { name: 'kein Pfeil', voted: 'floor:115', inliers: 25, arrow: null, expect: null },
   ];
   let failed = 0;
   console.log(`Pfeil bei ${arrow.x.toFixed(1)}, ${arrow.y.toFixed(1)}`);
   for (const c of cases) {
-    const res = SiblingFloor.choose({
+    const res = SiblingFloor.decide({
       layers: registry,
       voted: idx(c.voted),
       inliers: c.inliers,
@@ -63,10 +66,10 @@ const VIEW = { s: 5.818122679065485, tx: -6105103.580779362, ty: -6087650.676884
       exclude,
       pixels: (i) => pixels.get(i) || null,
     });
-    const got = res ? registry.layers[res.layer].key : null;
+    const got = res && res.layer !== null ? registry.layers[res.layer].key : null;
     const ok = got === c.expect;
     if (!ok) failed++;
-    console.log(`${ok ? 'ok  ' : 'FAIL'} ${c.name.padEnd(40)} → ${got || 'bleibt'}${res ? ` (hell ${res.ratio.toFixed(2)} gegen ${res.votedRatio.toFixed(2)})` : ''}`);
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ${c.name.padEnd(40)} → ${got || 'bleibt'}${res && res.reason ? ` (${res.reason}${res.ratio !== undefined ? `, hell ${res.ratio.toFixed(2)} gegen ${res.votedRatio === null ? 'nicht im Bild' : res.votedRatio.toFixed(2)}` : ''})` : ''}`);
   }
   console.log(failed ? `\n${failed} Fall/Fälle falsch` : '\nalle Fälle ok');
   process.exit(failed ? 1 : 0);
