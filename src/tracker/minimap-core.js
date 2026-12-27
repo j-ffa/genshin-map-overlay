@@ -73,6 +73,12 @@
     zoomCheckEvery: 8, zoomCheckBelow: 0.8, zoomSwitchCorr: 0.75, zoomSwitchMargin: 0.08,
     holdMs: 350, reacquireMs: 600, motionMaxAgeMs: 900, waitRender: false, iconPad: 1, iconKeep: 0.4,
     probeAfterMs: 200, probeEveryMs: 150, probeSearch: 16, layerSwitchCorr: 0.65, layerSwitchMargin: 0.15,
+    // Stockwerke: das Bild der Minimap weicht oft von der Karte ab (Symbole des Spiels, Schattierung eigener Ebenen), die Korrelation
+    // am richtigen Ort liegt in der Festung von Meropide bei 0,65-0,73 (an Shays Bildern gemessen, Zoom 2,4): darunter war der Start
+    // (0,7) nie erreicht. floorFreshCorr = Start auf einem Stockwerk, floorSwitchCorr = Wechsel zu einem Stockwerk beim Prüfen,
+    // probeSearchWide = Suchweite (Bildschirmpixel) der Prüfung beim Start und nach Verlust (die Ebene aus der großen Karte
+    // und die tatsächliche Ebene unterscheiden sich oft, die Position ist dann nur ungefähr bekannt)
+    floorFreshCorr: 0.6, floorSwitchCorr: 0.6, probeSearchWide: 48,
     // Oberfläche: die Minimap des Spiels hat eigene Symbole (Wegpunkte, Stecknadeln, Domänen, Stern), die nicht auf unserer Karte
     // sind. In Gegenden mit vielen Symbolen (Zentrallabor-Ruinen in Fontaine: 0,55 statt über 0,7 beim Start) sinkt die Korrelation
     // unter die Startschwelle. Sehr helle Cyan-/Weißpunkte werden dann (gameIconPad px Rand) beim Vergleich ausgelassen;
@@ -577,16 +583,18 @@
       this.lastProbe = now;
       let best = null;
       const scalesOf = new Map(candidates.map((layer) => [layer, this.probeScales(layer)]));
+      const searchWide = this.fresh || this.recovering ? this.o.probeSearchWide : this.o.probeSearch;
       for (const layer of candidates) {
         for (const s of scalesOf.get(layer)) {
           await this.ensureRegion(this.pos, s, true, layer);
-          const m = this.match(templateFor(this.signalKind(layer)), s, this.o.probeSearch, this.pos, layer);
+          const m = this.match(templateFor(this.signalKind(layer)), s, searchWide, this.pos, layer);
           if (m && Number.isFinite(m.corr) && m.corr <= 1.001 && (!best || m.corr > best.corr)) best = { ...m, s, layer };
         }
       }
       this.lastProbeInfo = best ? `${this.layers.layers[best.layer].key} ${best.corr.toFixed(2)}` : 'none';
       const gain = best ? best.corr - (this.frameCorr > 0 ? this.frameCorr : 0) : 0;
-      const clear = !!best && best.corr >= this.o.layerSwitchCorr && gain >= this.o.layerSwitchMargin;
+      const switchCorr = best && this.layers.layers[best.layer].kind === 'floor' ? this.o.floorSwitchCorr : this.o.layerSwitchCorr;
+      const clear = !!best && best.corr >= switchCorr && gain >= this.o.layerSwitchMargin;
       this.layerVote = clear ? (this.layerVote && this.layerVote.layer === best.layer
         ? { layer: best.layer, n: this.layerVote.n + 1 } : { layer: best.layer, n: 1 }) : null;
       const switching = clear && this.layerVote.n >= 2;
@@ -653,7 +661,8 @@
       }
       this.lastCorr = best.corr;
       const jump = Math.hypot(best.x - this.pos.x, best.y - this.pos.y) * best.s;
-      const freshThreshold = this.arrival ? 0.5 : 0.7;
+      const layerDef = this.layers && this.layer ? this.layers.layers[this.layer] : null;
+      const freshThreshold = this.arrival ? 0.5 : layerDef && layerDef.kind === 'floor' ? this.o.floorFreshCorr : 0.7;
       const minCorr = this.fresh ? Math.max(this.o.minCorr, freshThreshold) : this.o.minCorr;
       if (best.corr < minCorr) return this.useMotion(tpl, now, motion, best.corr);
       if (!this.fresh && best.s === this.scale && jump > this.o.maxJump) return this.unsure(now, best.corr);

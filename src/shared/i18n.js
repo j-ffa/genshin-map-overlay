@@ -162,6 +162,15 @@
       'ui.nearby': '{name} in der Nähe',
       'ui.nearbyAction': '{key}: als gefunden markieren',
       'ui.nearbyDone': 'Als gefunden markiert',
+      'ui.minimapLocating': 'Position wird bestimmt …',
+      'ui.minimapLocatingWait': 'Das dauert ein paar Sekunden',
+      'ui.minimapLocatingArea': '{area} · das dauert ein paar Sekunden',
+      'ui.minimapLost': 'Position nicht gefunden',
+      'ui.minimapNeedsMap': 'Position unbekannt',
+      'ui.minimapOpenMap': 'Öffne die Karte (M), warte auf ihre Marker und schließe sie wieder',
+      'ui.mapUnrecognised': 'Karte nicht erkannt',
+      'ui.mapUnrecognisedHint': 'Zoome eine Stufe rein oder raus oder verschiebe die Karte ein Stück',
+      'ui.mapUnrecognisedLong': 'Immer noch nichts. Anderer Zoom, oder dieser Ort fehlt noch',
     },
 
     en: {
@@ -317,6 +326,15 @@
       'ui.nearby': '{name} nearby',
       'ui.nearbyAction': '{key}: mark as found',
       'ui.nearbyDone': 'Marked as found',
+      'ui.minimapLocating': 'Determining position …',
+      'ui.minimapLocatingWait': 'This takes a few seconds',
+      'ui.minimapLocatingArea': '{area} · this takes a few seconds',
+      'ui.minimapLost': 'Position not found',
+      'ui.minimapNeedsMap': 'Position unknown',
+      'ui.minimapOpenMap': 'Open the map (M), wait for its markers, then close it',
+      'ui.mapUnrecognised': 'Map not recognised',
+      'ui.mapUnrecognisedHint': 'Zoom in or out a step, or drag the map a little',
+      'ui.mapUnrecognisedLong': 'Still not found. Try another zoom, or this spot may not be supported yet',
     },
   };
 

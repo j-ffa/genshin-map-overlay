@@ -103,6 +103,19 @@
   "expectLayer": "ancient_sacred_mountain"
  },
  {
+  "file": "meropide-b1.png",
+  "layer": "floor:42",
+  "x": 1048937,
+  "y": 1046377
+ },
+ {
+  "file": "meropide-b1.png",
+  "layer": "floor:78",
+  "expectLayer": "floor:42",
+  "x": 1048935,
+  "y": 1046376
+ },
+ {
   "file": "central-lab-ruins.png",
   "layer": "teyvat",
   "x": 1049295,
