@@ -21,12 +21,20 @@
 
     <p class="hint" data-i18n="profile.hint"></p>
     <ul id="list" class="list"></ul>
-    <button id="add" class="add-btn" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>
-      <span data-i18n="profile.add"></span>
-    </button>
+    <div id="actions" class="actions">
+      <button id="add" class="add-btn" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>
+        <span data-i18n="profile.add"></span>
+      </button>
+      <button id="import" class="add-btn" type="button" data-i18n-title="import.buttonHint">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg>
+        <span data-i18n="import.button"></span>
+      </button>
+    </div>
 
-    <footer class="foot">
+    <section id="import-panel" class="import" hidden></section>
+
+    <footer id="foot" class="foot">
       <label class="check"><input id="ask" type="checkbox"><span data-i18n="profile.ask"></span></label>
       <button id="go" class="primary" type="button">
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>
