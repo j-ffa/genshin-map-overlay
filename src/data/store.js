@@ -10,7 +10,8 @@ const CATEGORIES = require('./categories.json');
 const LAYERS_RAW = require('./layers.json');
 
 const MARKERS_URL = 'https://game-data.lemonapi.com/gim/markers_all.v5.compressed.json';
-const NAMES_URL = 'https://genshin-impact-map.appsample.com/api/markerNames.json';
+// Suchindex der Website: je Typ eine Liste der Namen in allen Sprachen (markerNames.json gibt es dort nicht mehr, 404)
+const NAMES_URL = 'https://genshin-impact-map.appsample.com/api/marker-names.json';
 const ICON_URL = 'https://game-cdn.appsample.com/gim/markers/{type}.png?v=3';
 // gleicher Cache-Server wie die Website
 const COMMENTS_URL = 'https://cache-v2.lemonapi.com/comments/v2?app=gim&ttl=1800&collection={type}&docId={id}&page={page}&pageSize={size}';
@@ -157,7 +158,7 @@ class DataStore {
   }
 
   // - jünger als maxAge → aus dem Cache, sonst neu laden
-  // - offline → ältere Kopie; 404 → als leere Datei merken (null)
+  // - offline → ältere Kopie; 404 → als leere Datei merken (null), eine brauchbare Kopie bleibt aber liegen und gilt weiter
   async fetchCached(url, file, { maxAge = Infinity, force = false } = {}) {
     let stat = null;
     try {
@@ -174,6 +175,8 @@ class DataStore {
       try {
         const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
         if (res.status === 404) {
+          // Quelle umgezogen oder kurz weg: die Kopie nicht durch eine leere Datei ersetzen
+          if (stat && stat.size) return fs.readFileSync(file);
           writeFile(file, Buffer.alloc(0));
           return null;
         }
@@ -199,12 +202,33 @@ class DataStore {
       const [markersBuf, namesBuf] = await Promise.all([this.serverFile(m.markers), this.serverFile(m.names)]);
       return { updatedAt: Date.parse(m.generatedAt), ...decodeMarkers(JSON.parse(markersBuf), JSON.parse(namesBuf), lang, this.layers) };
     }
-    const [markersBuf, namesBuf] = await Promise.all([
+    const [markersBuf, names] = await Promise.all([
       this.fetchCached(MARKERS_URL, this.file('markers.json'), { maxAge: DAY, force }),
-      this.fetchCached(NAMES_URL, this.file('names.json'), { maxAge: DAY, force }),
+      this.directNames({ force }),
     ]);
+    if (!markersBuf) throw new Error(`${MARKERS_URL}: nicht gefunden (404) und keine Kopie im Cache`);
     const updatedAt = fs.statSync(this.file('markers.json')).mtimeMs;
-    return { updatedAt, ...decodeMarkers(JSON.parse(markersBuf), JSON.parse(namesBuf), lang, this.layers) };
+    return { updatedAt, ...decodeMarkers(JSON.parse(markersBuf), names, lang, this.layers) };
+  }
+
+  // Namen der Direktquelle als { en: {Typ: Name}, de: {…} }; ohne Namen heißen die Typen wie ihr Schlüssel, die Marker laden trotzdem.
+  // Ältere Versionen legten names.json (je Sprache) an: bleibt als Reserve, die neuen Namen gehen vor.
+  async directNames({ force = false } = {}) {
+    let old = {};
+    try {
+      const parsed = JSON.parse(fs.readFileSync(this.file('names.json')));
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) old = parsed;
+    } catch {
+      old = {};
+    }
+    let fresh = { en: {}, de: {} };
+    try {
+      const buf = await this.fetchCached(NAMES_URL, this.file('marker-names.json'), { maxAge: DAY, force });
+      if (buf) fresh = namesFromIndex(JSON.parse(buf));
+    } catch {
+      fresh = { en: {}, de: {} };
+    }
+    return { ...old, en: { ...old.en, ...fresh.en }, de: { ...old.de, ...fresh.de } };
   }
 
   async icon(type) {
@@ -423,6 +447,22 @@ function writeFile(file, buf) {
   fs.writeFileSync(file, buf);
 }
 
+// Suchindex der Website → { en, de } (Typ → Name). Je Typ eine Liste in der Reihenfolge Englisch, Chinesisch, Koreanisch, Japanisch,
+// Russisch, Portugiesisch, Spanisch, Indonesisch, Französisch, Deutsch; doppelte Einträge sind weggelassen (z. B. Indonesisch gleich
+// Englisch), die Plätze verschieben sich dadurch. Englisch steht immer vorn; Deutsch steht bei 9-10 Einträgen hinten (an 820 Typen
+// gegen die alte Namensdatei geprüft: 725 von 728 richtig), bei weniger fehlt oft gerade Deutsch → dort bleibt es beim Englischen.
+function namesFromIndex(index) {
+  const en = {};
+  const de = {};
+  for (const [type, list] of Object.entries(index || {})) {
+    if (!Array.isArray(list) || typeof list[0] !== 'string' || !list[0]) continue;
+    en[type] = list[0];
+    const last = list[list.length - 1];
+    if (list.length >= 9 && typeof last === 'string' && last) de[type] = last;
+  }
+  return { en, de };
+}
+
 // Format: spaltenweise, nach Typ/ID sortiert, IDs als Differenzen
 // registry (Layers.create): auch Marker der Stockwerke und Zusatzkarten, mit Ebene je Marker (markers.layer).
 // Ohne registry nur Teyvat, wie bisher (server/tools/build-data.js).
@@ -500,4 +540,4 @@ function decodeMarkers(json, names, lang = 'de', registry = null) {
   return { types, categories, markers, layers };
 }
 
-module.exports = { DataStore, decodeMarkers, COMMENT_IMAGE_BASE };
+module.exports = { DataStore, decodeMarkers, namesFromIndex, COMMENT_IMAGE_BASE };
