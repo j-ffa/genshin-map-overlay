@@ -1,7 +1,7 @@
 // Unsichtbares Tracker-Fenster: Aufnahme + Bildvergleich, Ergebnis an den Hauptprozess.
 // Ablauf (Fluss, Verankern, Drift) in tracker-core.js, Drift-Prüfung im Worker (check-worker.js),
 // Spielfigur auf der Minimap (Weltansicht) in minimap-core.js.
-/* global MatcherCore, ReferenceBuilder, TrackerCore, MinimapCore, TeleportCore, PlayerArrow, Hud, Layers */
+/* global MatcherCore, ReferenceBuilder, TrackerCore, MinimapCore, TeleportCore, PlayerArrow, SiblingFloor, Hud, Layers */
 const api = window.trackerApi;
 const CAPTURE_WIDTH = 1280;
 const FLOW_FPS = 30;
@@ -64,6 +64,11 @@ let minimap = null;
 let minimapAnchor = null;
 let playerArrow = null;
 let lastArrowScan = -Infinity;
+// Geschwister-Stockwerk statt der vom Abgleich gewählten Ebene (SiblingFloor), gilt solange die Karte so gesperrt bleibt
+let layerFix = null;
+let siblingChecked = null;
+let siblingBusy = false;
+const floorPixelCache = new Map();
 let minimapFallback = null;
 let minimapStartedAt = 0;
 let teleportTarget = null;
@@ -666,6 +671,54 @@ function scanPlayerArrow(img, res, now) {
   const layer = res.layer || 0;
   const same = playerArrow && playerArrow.layer === layer && Math.hypot(x - playerArrow.x, y - playerArrow.y) <= ARROW_AGREE_MAP_PX;
   playerArrow = { x, y, layer, seen: same ? playerArrow.seen + 1 : 1 };
+  if (playerArrow.seen >= 2) checkSiblingFloor(img, res, { x, y }).catch(() => {});
+}
+
+// Bildpunkte (RGBA) eines Stockwerk-Bilds für den Helligkeitsvergleich, die letzten 8 bleiben im Speicher
+async function floorPixels(index) {
+  if (floorPixelCache.has(index)) return floorPixelCache.get(index);
+  let px = null;
+  try {
+    const bmp = await floorBitmap(index);
+    if (bmp) {
+      const ctx = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(bmp, 0, 0);
+      const d = ctx.getImageData(0, 0, bmp.width, bmp.height);
+      px = { data: d.data, width: d.width, height: d.height };
+    }
+  } catch {
+    px = null;
+  }
+  floorPixelCache.set(index, px);
+  if (floorPixelCache.size > 8) floorPixelCache.delete(floorPixelCache.keys().next().value);
+  return px;
+}
+
+// Der Abgleich hat ein Stockwerk gewählt (wenige Inlier), die Figur steht aber auf einem hellen Geschwister-Stockwerk derselben
+// Gruppe (SiblingFloor): dieses anzeigen, auch als Startebene der Minimap. Einmal je Ebene und Pfeilposition, im Hintergrund.
+async function checkSiblingFloor(img, res, arrow) {
+  if (siblingBusy || !layersLoaded || !registry) return;
+  const voted = res.votedLayer;
+  const def = registry.layers[voted];
+  if (!def || def.kind !== 'floor' || !(res.inliers < SiblingFloor.DEFAULTS.maxInliers)) return;
+  const group = registry.siblings(voted) || [];
+  if (group.length < 2) return;
+  if (siblingChecked && siblingChecked.layer === voted && Math.hypot(arrow.x - siblingChecked.x, arrow.y - siblingChecked.y) <= ARROW_AGREE_MAP_PX) return;
+  siblingChecked = { layer: voted, x: arrow.x, y: arrow.y };
+  siblingBusy = true;
+  try {
+    const px = new Map();
+    for (const index of group) px.set(index, await floorPixels(index));
+    const view = { s: res.s, tx: res.tx, ty: res.ty };
+    const pick = SiblingFloor.choose({ layers: registry, voted, inliers: res.inliers, view, shot: img, arrow, exclude: Hud.trackerRects(img.width, img.height), pixels: (i) => px.get(i) || null });
+    if (!pick || !core.locked) return;
+    layerFix = { from: voted, to: pick.layer };
+    if (playerArrow && playerArrow.layer === voted) playerArrow.layer = pick.layer;
+    if (minimapAnchor && minimapAnchor.layer === voted) minimapAnchor.layer = pick.layer;
+    api.log(`layers: ${registry.layers[voted].key} → ${registry.layers[pick.layer].key} (Figur steht auf dessen Bild, hell ${pick.ratio.toFixed(2)} gegen ${pick.votedRatio.toFixed(2)}, ${res.inliers} Inlier)`);
+  } finally {
+    siblingBusy = false;
+  }
 }
 
 // Anker der Minimap beim Schließen der Karte: Kartenmitte wie bisher, außer die Karte war verschoben (Pfeil weit von der
@@ -863,6 +916,10 @@ async function loop() {
         const img = frame.full;
         lastSearch = now;
         const wasLocked = core.locked;
+        if (!wasLocked) {
+          layerFix = null;
+          siblingChecked = null;
+        }
         const prior = core.prior;
         const res = core.step(img, performance.now());
         if (res.ok && !wasLocked && !scanAfterMap && !recentlyLocked) {
@@ -874,6 +931,8 @@ async function loop() {
         recent.push({ t: Date.now(), mode: res.mode, ok: res.ok, inliers: res.inliers, pairs: res.pairs, spread: res.spread, s: res.s, ms: res.ms });
         if (recent.length > 240) recent.shift();
         if (res.ok) {
+          res.votedLayer = res.layer || 0;
+          if (layerFix && layerFix.from === res.votedLayer) res.layer = layerFix.to;
           // Karte frisch geöffnet (vorher Weltansicht) → Mitte = Spielfigur, Anker für die Minimap
           if (!wasLocked && res.mode !== 'local-recovery' && now - unlockedSince > ANCHOR_AFTER_MS && minimap) {
             minimapAnchor = { x: (img.width / 2 - res.tx) / res.s, y: (img.height / 2 - res.ty) / res.s, layer: res.layer || 0, fromMap: true };
