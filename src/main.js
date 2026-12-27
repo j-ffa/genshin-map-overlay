@@ -189,13 +189,42 @@ function checkScreenPermission() {
 }
 
 async function loadMarkerData(force) {
+  const forLang = lang;
   try {
-    markerData = await store.loadMarkers({ force, lang });
+    markerData = await store.loadMarkers({
+      force,
+      lang,
+      // frischere Marker von der Quelle kommen im Hintergrund nach (höchstens einmal je Tag)
+      onLive: (data) => {
+        // Sprache inzwischen gewechselt: das neue Laden holt die Daten selbst aus dem Cache
+        if (forLang !== lang) return;
+        markerData = data;
+        sendToOverlay('data:markers', markerData);
+        logMarkerData();
+      },
+    });
     sendToOverlay('data:markers', markerData);
+    logMarkerData();
     if (force) notify(tr('notice.dataUpdated'));
   } catch (err) {
     notify(tr('notice.dataFailed', { error: err.message }));
   }
+}
+
+// Herkunft der Marker im Protokoll
+function logMarkerData() {
+  if (!markerData) return;
+  const stand = Number.isFinite(markerData.updatedAt) ? new Date(markerData.updatedAt).toISOString().slice(0, 10) : '?';
+  log(`data: ${markerData.markers.count} Marker, Quelle ${markerData.source || '?'}, Stand ${stand}`);
+  logMissingFound();
+}
+
+// Gefundene Marker, die es in den Daten nicht gibt: die IDs bleiben in der Datei, es wird nur nichts gezeichnet
+function logMissingFound() {
+  if (!markerData || !found) return;
+  const known = new Set(markerData.markers.id);
+  const missing = found.list().filter((id) => !known.has(id)).length;
+  if (missing) log(`found: ${missing} gefundene Marker-IDs gibt es in den Daten nicht (mehr), sie bleiben in der Datei`);
 }
 
 // ---------- Fenster ----------
@@ -629,6 +658,7 @@ function openFound() {
     notify(recovered.stamp ? tr('notice.foundRecovered', { date }) : tr('notice.foundLost'));
   }
   sendToOverlay('found:all', found.list());
+  logMissingFound();
 }
 
 // profiles.json nicht speicherbar: im Speicher geht es weiter, Hinweis reicht
