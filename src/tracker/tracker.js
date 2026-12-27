@@ -72,7 +72,6 @@ let lastArrowScan = -Infinity;
 let layerFix = null;
 let siblingChecked = null;
 let siblingBusy = false;
-const floorPixelCache = new Map();
 let minimapFallback = null;
 let minimapStartedAt = 0;
 let teleportTarget = null;
@@ -380,14 +379,15 @@ async function prepareExtras(force, token, surfaceRef) {
 }
 
 // ---------- Fehlersuche: Minimap auf Stockwerken ----------
-// Folgt die Minimap auf einem Stockwerk/einer Zusatzkarte längere Zeit nicht, wird die Minimap-Ecke neben dem
+// Folgt die Minimap auf einem Stockwerk, einer Zusatzkarte oder der Oberfläche längere Zeit nicht, wird die Minimap-Ecke neben dem
 // Kartenbild an derselben Stelle gespeichert (Ordner minimap-debug im Datenordner, höchstens 24 Bilder je Sitzung, 3 je Ebene),
 // damit man sieht, wie die Minimap im Spiel und das Kartenbild der Ebene voneinander abweichen.
 const minimapDebug = { since: 0, taken: new Map(), total: 0, busy: false };
 const MINIMAP_DEBUG_AFTER_MS = 2500;
 
 function watchMinimap(pos, corner, now) {
-  if (!minimap || !registry || minimap.layer === 0 || !minimap.pos) {
+  // Oberfläche: nur wenn sie nicht greift, nicht länger als 3 Bilder je Sitzung (siehe taken)
+  if (!minimap || !registry || !minimap.pos) {
     minimapDebug.since = 0;
     return;
   }
@@ -684,48 +684,48 @@ function scanPlayerArrow(img, res, now) {
   if (playerArrow.seen >= 2) checkSiblingFloor(img, res, { x, y }).catch(() => {});
 }
 
-// Bildpunkte (RGBA) eines Stockwerk-Bilds für den Helligkeitsvergleich, die letzten 8 bleiben im Speicher
+// Bildpunkte (RGBA) eines Stockwerk-Bilds für den Helligkeitsvergleich; nicht aufgehoben (große Stockwerke haben bis zu
+// 10 Mio. Bildpunkte, die Prüfung läuft selten), das Bitmap selbst bleibt in floorBitmap im Speicher
 async function floorPixels(index) {
-  if (floorPixelCache.has(index)) return floorPixelCache.get(index);
-  let px = null;
   try {
     const bmp = await floorBitmap(index);
-    if (bmp) {
-      const ctx = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d', { willReadFrequently: true });
-      ctx.drawImage(bmp, 0, 0);
-      const d = ctx.getImageData(0, 0, bmp.width, bmp.height);
-      px = { data: d.data, width: d.width, height: d.height };
-    }
+    if (!bmp) return null;
+    const ctx = new OffscreenCanvas(bmp.width, bmp.height).getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(bmp, 0, 0);
+    const d = ctx.getImageData(0, 0, bmp.width, bmp.height);
+    return { data: d.data, width: d.width, height: d.height };
   } catch {
-    px = null;
+    return null;
   }
-  floorPixelCache.set(index, px);
-  if (floorPixelCache.size > 8) floorPixelCache.delete(floorPixelCache.keys().next().value);
-  return px;
 }
 
-// Der Abgleich hat ein Stockwerk gewählt (wenige Inlier), die Figur steht aber auf einem hellen Geschwister-Stockwerk derselben
-// Gruppe (SiblingFloor): dieses anzeigen, auch als Startebene der Minimap. Einmal je Ebene und Pfeilposition, im Hintergrund.
+// Der Abgleich hat ein Stockwerk gewählt (wenige Inlier), die Figur steht aber auf dem hellen Bild eines anderen Stockwerks derselben
+// Karte (SiblingFloor): dieses anzeigen, auch als Startebene der Minimap. Einmal je Ebene und Pfeilposition, im Hintergrund; jede
+// Prüfung steht im Log (auch wenn es beim Abgleich bleibt), damit man sieht, warum.
 async function checkSiblingFloor(img, res, arrow) {
   if (siblingBusy || !layersLoaded || !registry) return;
   const voted = res.votedLayer;
   const def = registry.layers[voted];
   if (!def || def.kind !== 'floor' || !(res.inliers < SiblingFloor.DEFAULTS.maxInliers)) return;
-  const group = registry.siblings(voted) || [];
-  if (group.length < 2) return;
   if (siblingChecked && siblingChecked.layer === voted && Math.hypot(arrow.x - siblingChecked.x, arrow.y - siblingChecked.y) <= ARROW_AGREE_MAP_PX) return;
   siblingChecked = { layer: voted, x: arrow.x, y: arrow.y };
   siblingBusy = true;
   try {
     const px = new Map();
-    for (const index of group) px.set(index, await floorPixels(index));
+    for (const index of SiblingFloor.pool(registry, voted, arrow)) px.set(index, await floorPixels(index));
     const view = { s: res.s, tx: res.tx, ty: res.ty };
-    const pick = SiblingFloor.choose({ layers: registry, voted, inliers: res.inliers, view, shot: img, arrow, exclude: Hud.trackerRects(img.width, img.height), pixels: (i) => px.get(i) || null });
-    if (!pick || !core.locked) return;
-    layerFix = { from: voted, to: pick.layer };
-    if (playerArrow && playerArrow.layer === voted) playerArrow.layer = pick.layer;
-    if (minimapAnchor && minimapAnchor.layer === voted) minimapAnchor.layer = pick.layer;
-    api.log(`layers: ${registry.layers[voted].key} → ${registry.layers[pick.layer].key} (Figur steht auf dessen Bild, hell ${pick.ratio.toFixed(2)} gegen ${pick.votedRatio.toFixed(2)}, ${res.inliers} Inlier)`);
+    const d = SiblingFloor.decide({ layers: registry, voted, inliers: res.inliers, view, shot: img, arrow, exclude: Hud.trackerRects(img.width, img.height), pixels: (i) => px.get(i) || null });
+    if (!d) return;
+    const key = registry.layers[voted].key;
+    const where = `${res.inliers} inliers, arrow ${arrow.x.toFixed(0)},${arrow.y.toFixed(0)}`;
+    if (d.layer === null || !core.locked) {
+      api.log(`layers: floor check ${key} (${where}) stays: ${d.reason}`);
+      return;
+    }
+    layerFix = { from: voted, to: d.layer };
+    if (playerArrow && playerArrow.layer === voted) playerArrow.layer = d.layer;
+    if (minimapAnchor && minimapAnchor.layer === voted) minimapAnchor.layer = d.layer;
+    api.log(`layers: floor check ${key} (${where}) → ${registry.layers[d.layer].key}: ${d.reason}, bright ${d.ratio.toFixed(2)} against ${d.votedRatio === null ? 'not in view' : d.votedRatio.toFixed(2)}`);
   } finally {
     siblingBusy = false;
   }
