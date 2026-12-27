@@ -1,9 +1,10 @@
-// Welches Stockwerk einer Gruppe zeigt die große Karte? Der Abgleich der Karte verwechselt benachbarte Stockwerke derselben
-// Gruppe (gleiche Gegend, übereinander): bei einer abgedunkelten Nachbarebene mit mehr Merkmalen gewinnt sie, obwohl die
-// helle, gewählte Ebene eine andere ist. Zwei Hinweise müssen sich einig sein, sonst bleibt es beim Abgleich:
-//  1. Die Spielfigur (Pfeil auf der Karte) steht auf dem Bild eines Geschwister-Stockwerks, aber nicht auf dem der gewählten.
-//  2. Das Bild dieses Stockwerks ist im Screenshot hell, das der gewählten Ebene abgedunkelt (das Spiel zeichnet die gewählte
-//     Ebene hell und die anderen gedimmt; verglichen nur dort, wo kein anderes Stockwerk der Gruppe darüber/darunter liegt).
+// Welches Stockwerk zeigt die große Karte? Der Abgleich verwechselt Stockwerke, die an derselben Stelle liegen (Gruppe übereinander
+// oder ein großes Stockwerk wie Fontaines Tiefe neben den kleinen Ebenen darin): bei wenigen Inliern gewinnt oft eine abgedunkelte
+// Nachbarebene, obwohl die helle, gewählte Ebene eine andere ist. Zwei Hinweise müssen sich einig sein, sonst bleibt es beim Abgleich:
+//  1. Die Spielfigur (Pfeil auf der Karte) steht auf dem Bild genau eines anderen Stockwerks derselben Karte, aber nicht auf dem der
+//     gewählten Ebene.
+//  2. Das Bild dieses Stockwerks ist im Screenshot hell, das der gewählten Ebene abgedunkelt oder gar nicht zu sehen (das Spiel
+//     zeichnet die gewählte Ebene hell und die anderen gedimmt; verglichen nur dort, wo kein anderes der Stockwerke darüber/darunter liegt).
 // Läuft im Tracker-Fenster und in den Test-Tools (Node); die Bildpunkte der Stockwerke kommen von außen (pixels(index)).
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
@@ -76,34 +77,56 @@
     return ratios[Math.floor(ratios.length * 0.9)];
   }
 
-  // layers: Registry (layers[], siblings()), voted: Ebene, die der Abgleich wählte, inliers: seine Inlier,
+  // Stockwerke, die in Frage kommen: das gewählte, seine Geschwister (Gruppe) und alle Stockwerke derselben Karte, deren Bildrechteck
+  // die Stelle der Figur enthält (z. B. das große Stockwerk 78 von Fontaine neben den Seen-Ebenen darin)
+  function pool(layers, voted, arrow) {
+    const def = layers.layers[voted];
+    const list = [voted, ...(layers.siblings(voted) || []), ...layers.floorsNear(arrow.x, arrow.y, 0, def.parent)];
+    return list.filter((l, i) => list.indexOf(l) === i);
+  }
+
+  // layers: Registry (layers[], siblings(), floorsNear()), voted: Ebene, die der Abgleich wählte, inliers: seine Inlier,
   // view: { s, tx, ty } (Bildpixel = Kartenpixel * s + t), shot: Screenshot { data, width, height } RGBA,
   // arrow: Figur in Kartenpixeln, exclude: [[x0, y0, x1, y1]] Bedienelemente, pixels(index) → { data, width, height } | null
-  // → { layer, ratio, votedRatio } oder null (beim Abgleich bleiben)
-  function choose(args, options) {
+  // → { layer, reason, ratio, votedRatio }: layer = Stockwerk, das statt der gewählten Ebene gezeigt werden soll, sonst null
+  // (beim Abgleich bleiben) mit dem Grund im Klartext; null, wenn gar nicht geprüft wird (keine Prüfung nötig)
+  function decide(args, options) {
     const o = { ...DEFAULTS, ...(options || {}) };
     const { layers, voted, inliers, view, shot, arrow, pixels } = args;
     const exclude = args.exclude || [];
     const def = layers.layers[voted];
     if (!def || def.kind !== 'floor' || !arrow || !(inliers < o.maxInliers)) return null;
     const own = pixels(voted);
-    if (!own || covers(def, own, arrow.x, arrow.y, o.arrowReach)) return null;
+    if (!own) return { layer: null, reason: 'floor image not available' };
+    if (covers(def, own, arrow.x, arrow.y, o.arrowReach)) return { layer: null, reason: 'arrow is on its art' };
     const group = [{ index: voted, floor: def, px: own }];
-    for (const index of layers.siblings(voted) || []) {
+    for (const index of pool(layers, voted, arrow)) {
       const px = index === voted ? null : pixels(index);
       if (px) group.push({ index, floor: layers.layers[index], px });
     }
     const candidates = group.filter((g) => g.index !== voted && covers(g.floor, g.px, arrow.x, arrow.y, o.arrowReach));
+    if (!candidates.length) return { layer: null, reason: 'no other floor under the arrow' };
     // genau ein Kandidat: bei mehreren (Ebenen übereinander) sagt die Figur nicht, welche
-    if (candidates.length !== 1) return null;
+    if (candidates.length !== 1) return { layer: null, reason: `several floors under the arrow (${candidates.map((c) => c.floor.key).join(', ')})` };
     const overlaps = (me) => group.filter((g) => g !== me);
-    const votedRatio = brightness(def, own, view, shot, exclude, o, overlaps(group[0]));
     const me = candidates[0];
+    // zu wenig Bildpunkte des gewählten Stockwerks im Screenshot: sein Bild ist dort gar nicht zu sehen (z. B. ein großes Stockwerk,
+    // dessen Bild an dieser Stelle durchsichtig ist), dann zählt es als nicht hell
+    const votedMeasured = brightness(def, own, view, shot, exclude, o, overlaps(group[0]));
+    const votedRatio = votedMeasured === null ? 0 : votedMeasured;
     const ratio = brightness(me.floor, me.px, view, shot, exclude, o, overlaps(me));
-    if (votedRatio === null || ratio === null) return null;
-    if (ratio < o.brightMin || ratio < votedRatio + o.brightGap) return null;
-    return { layer: me.index, ratio, votedRatio };
+    if (ratio === null) return { layer: null, reason: `${me.floor.key} too little in view to judge`, votedRatio: votedMeasured };
+    if (ratio < o.brightMin || ratio < votedRatio + o.brightGap) {
+      return { layer: null, reason: `${me.floor.key} not brighter (${ratio.toFixed(2)} against ${votedMeasured === null ? 'not in view' : votedRatio.toFixed(2)})`, ratio, votedRatio: votedMeasured };
+    }
+    return { layer: me.index, reason: 'arrow on its art, drawn bright', ratio, votedRatio: votedMeasured };
   }
 
-  return { choose, covers, opaqueAt, brightness, DEFAULTS };
+  // wie decide, nur das Stockwerk (oder null), für die Tests
+  function choose(args, options) {
+    const d = decide(args, options);
+    return d && d.layer !== null ? d : null;
+  }
+
+  return { decide, choose, pool, covers, opaqueAt, brightness, DEFAULTS };
 });
