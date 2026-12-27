@@ -55,14 +55,22 @@ function parseQuestFile(text) {
   }
   if (!quests.length) return { ok: false, error: 'empty' };
 
-  // Zählung aus dem Kopf der Spiel-Liste („23/25“), je Gebiet höchstens einmal
+  // Zählung aus dem Kopf der Spiel-Listen („23/25“). Ein Gebiet kann mehrere Listen haben (Natlans Stämme) und
+  // mehrfach vorkommen: dann werden die Zahlen je Gebiet addiert
   const regions = [];
   for (const item of Array.isArray(data.regions) ? data.regions : []) {
     if (!item || typeof item !== 'object') continue;
     const region = typeof item.region === 'string' ? item.region.trim().toLowerCase() : '';
     const done = count(item.done);
-    if (!REGIONS.includes(region) || done === null || regions.some((r) => r.region === region)) continue;
-    regions.push({ region, done, total: count(item.total) });
+    if (!REGIONS.includes(region) || done === null) continue;
+    const total = count(item.total);
+    const known = regions.find((r) => r.region === region);
+    if (known) {
+      known.done += done;
+      known.total = known.total !== null && total !== null ? known.total + total : null;
+    } else {
+      regions.push({ region, done, total });
+    }
   }
 
   const text1 = (value) => (typeof value === 'string' ? value.slice(0, 80) : '');
