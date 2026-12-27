@@ -10,7 +10,8 @@ const CATEGORIES = require('./categories.json');
 const LAYERS_RAW = require('./layers.json');
 
 const MARKERS_URL = 'https://game-data.lemonapi.com/gim/markers_all.v5.compressed.json';
-const NAMES_URL = 'https://genshin-impact-map.appsample.com/api/markerNames.json';
+// Suchindex der Website: je Typ eine Liste der Namen in allen Sprachen (markerNames.json gibt es dort nicht mehr, 404)
+const NAMES_URL = 'https://genshin-impact-map.appsample.com/api/marker-names.json';
 const ICON_URL = 'https://game-cdn.appsample.com/gim/markers/{type}.png?v=3';
 // gleicher Cache-Server wie die Website
 const COMMENTS_URL = 'https://cache-v2.lemonapi.com/comments/v2?app=gim&ttl=1800&collection={type}&docId={id}&page={page}&pageSize={size}';
@@ -23,6 +24,10 @@ const BLACK_TILE_BYTES = 526;
 const BLACK_TILE_MD5 = '2cfb600f485ab7b88ed450d05dd75b9c';
 const DAY = 24 * 60 * 60 * 1000;
 const MANIFEST_TTL = 10 * 60 * 1000;
+// Frischere Marker von der Quelle: höchstens einmal je Tag fragen, nach einem Fehlschlag sechs Stunden Pause
+const LIVE_RETRY = 6 * 60 * 60 * 1000;
+// Ein Abruf gilt nur, wenn er mindestens so viele Marker hat wie diese Quote der Serverdaten (kaputte oder leere Antwort)
+const LIVE_MIN_SHARE = 0.9;
 
 class DataStore {
   constructor(cacheDir, tileset = DEFAULT_TILESET, serverUrl = '') {
@@ -157,7 +162,7 @@ class DataStore {
   }
 
   // - jünger als maxAge → aus dem Cache, sonst neu laden
-  // - offline → ältere Kopie; 404 → als leere Datei merken (null)
+  // - offline → ältere Kopie; 404 → als leere Datei merken (null), eine brauchbare Kopie bleibt aber liegen und gilt weiter
   async fetchCached(url, file, { maxAge = Infinity, force = false } = {}) {
     let stat = null;
     try {
@@ -174,6 +179,8 @@ class DataStore {
       try {
         const res = await fetch(url, { signal: AbortSignal.timeout(20000) });
         if (res.status === 404) {
+          // Quelle umgezogen oder kurz weg: die Kopie nicht durch eine leere Datei ersetzen
+          if (stat && stat.size) return fs.readFileSync(file);
           writeFile(file, Buffer.alloc(0));
           return null;
         }
@@ -193,18 +200,126 @@ class DataStore {
   }
 
   // lang: Sprache für Markernamen und Kategorien ('de', 'en', …)
-  async loadMarkers({ force = false, lang = 'de' } = {}) {
+  // onLive (nur mit eigenem Server): frischere Marker direkt von der Quelle. Der Server liefert sofort, die Quelle wird im Hintergrund
+  // geholt (höchstens einmal je Tag) und danach onLive(daten) gemeldet; force wartet darauf. Ohne onLive bleibt es bei den Serverdaten.
+  async loadMarkers({ force = false, lang = 'de', onLive = null } = {}) {
     const m = await this.manifest({ force });
     if (m) {
       const [markersBuf, namesBuf] = await Promise.all([this.serverFile(m.markers), this.serverFile(m.names)]);
-      return { updatedAt: Date.parse(m.generatedAt), ...decodeMarkers(JSON.parse(markersBuf), JSON.parse(namesBuf), lang, this.layers) };
+      const server = { markers: JSON.parse(markersBuf), names: JSON.parse(namesBuf) };
+      const build = (live) => (live
+        ? { updatedAt: live.updatedAt, source: 'live', ...decodeMarkers(live.markers, fillNames(server.names, live.names), lang, this.layers) }
+        : { updatedAt: Date.parse(m.generatedAt), source: 'server', ...decodeMarkers(server.markers, server.names, lang, this.layers) });
+      if (!onLive && !force) return build(null);
+      const min = Math.floor(server.markers.data.id.length * LIVE_MIN_SHARE);
+      const cached = this.cachedLive(min, Date.parse(m.generatedAt) || 0);
+      if (force) return build((await this.fetchLive({ force, min })) || cached);
+      if ((!cached || cached.age >= DAY) && !this.liveRetryLater()) {
+        this.fetchLive({ min }).then((live) => {
+          if (live) onLive(build(live));
+        }).catch(() => {});
+      }
+      return build(cached);
     }
-    const [markersBuf, namesBuf] = await Promise.all([
+    const [markersBuf, names] = await Promise.all([
       this.fetchCached(MARKERS_URL, this.file('markers.json'), { maxAge: DAY, force }),
-      this.fetchCached(NAMES_URL, this.file('names.json'), { maxAge: DAY, force }),
+      this.directNames({ force }),
     ]);
+    if (!markersBuf) throw new Error(`${MARKERS_URL}: nicht gefunden (404) und keine Kopie im Cache`);
     const updatedAt = fs.statSync(this.file('markers.json')).mtimeMs;
-    return { updatedAt, ...decodeMarkers(JSON.parse(markersBuf), JSON.parse(namesBuf), lang, this.layers) };
+    return { updatedAt, source: 'direct', ...decodeMarkers(JSON.parse(markersBuf), names, lang, this.layers) };
+  }
+
+  // Marker und Namen der Quelle aus dem Cache (beliebig alt, aber nicht älter als der Stand des Servers), null ohne brauchbare Kopie
+  cachedLive(min, notBefore = 0) {
+    try {
+      const file = this.file('markers.json');
+      const updatedAt = fs.statSync(file).mtimeMs;
+      if (updatedAt < notBefore) return null;
+      const markers = JSON.parse(fs.readFileSync(file));
+      if (!plausibleMarkers(markers, min)) return null;
+      let names = { en: {}, de: {} };
+      try {
+        names = namesFromIndex(JSON.parse(fs.readFileSync(this.file('marker-names.json'))));
+      } catch {
+        // ohne Namen: neue Typen heißen wie ihr Schlüssel
+      }
+      return { markers, names, updatedAt, age: Date.now() - updatedAt };
+    } catch {
+      return null;
+    }
+  }
+
+  // Marker und Namen von der Quelle holen (nur wenn der Cache älter als ein Tag ist oder force); null, wenn nichts Neues kam
+  async fetchLive({ force = false, min = 0 } = {}) {
+    const maxAge = this.liveRetryLater() ? Infinity : DAY;
+    const fresh = (file) => {
+      try {
+        return Date.now() - fs.statSync(this.file(file)).mtimeMs < DAY;
+      } catch {
+        return false;
+      }
+    };
+    let markers = null;
+    let names = { en: {}, de: {} };
+    const [markersBuf, namesBuf] = await Promise.all([
+      this.fetchCached(MARKERS_URL, this.file('markers.json'), { maxAge, force }).catch(() => null),
+      this.fetchCached(NAMES_URL, this.file('marker-names.json'), { maxAge, force }).catch(() => null),
+    ]);
+    try {
+      markers = markersBuf ? JSON.parse(markersBuf) : null;
+    } catch {
+      markers = null;
+    }
+    try {
+      if (namesBuf) names = namesFromIndex(JSON.parse(namesBuf));
+    } catch {
+      names = { en: {}, de: {} };
+    }
+    // Kopie älter als ein Tag = der Abruf ging nicht (offline, 404, Fehler): später wieder fragen, nicht bei jedem Start
+    const ok = fresh('markers.json') && fresh('marker-names.json');
+    this.noteLive(ok);
+    if (!fresh('markers.json') || !plausibleMarkers(markers, min)) return null;
+    return { markers, names, updatedAt: fs.statSync(this.file('markers.json')).mtimeMs, age: 0 };
+  }
+
+  // Pause nach einem Fehlschlag der Quelle (live-check.json)
+  liveRetryLater() {
+    try {
+      const { failedAt } = JSON.parse(fs.readFileSync(this.file('live-check.json')));
+      return Number(failedAt) > 0 && Date.now() - failedAt < LIVE_RETRY;
+    } catch {
+      return false;
+    }
+  }
+
+  noteLive(ok) {
+    try {
+      if (ok) fs.rmSync(this.file('live-check.json'), { force: true });
+      else writeFile(this.file('live-check.json'), Buffer.from(JSON.stringify({ failedAt: Date.now() })));
+    } catch {
+      // nur eine Merkhilfe
+    }
+  }
+
+  // Namen der Direktquelle als { en: {Typ: Name}, de: {…} }; ohne Namen heißen die Typen wie ihr Schlüssel, die Marker laden trotzdem.
+  // Ältere Versionen legten names.json (je Sprache) an: bleibt als Reserve, die neuen Namen gehen vor.
+  async directNames({ force = false } = {}) {
+    let old = {};
+    try {
+      const parsed = JSON.parse(fs.readFileSync(this.file('names.json')));
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) old = parsed;
+    } catch {
+      old = {};
+    }
+    let fresh = { en: {}, de: {} };
+    try {
+      const buf = await this.fetchCached(NAMES_URL, this.file('marker-names.json'), { maxAge: DAY, force });
+      if (buf) fresh = namesFromIndex(JSON.parse(buf));
+    } catch {
+      fresh = { en: {}, de: {} };
+    }
+    return { ...old, en: { ...old.en, ...fresh.en }, de: { ...old.de, ...fresh.de } };
   }
 
   async icon(type) {
@@ -423,6 +538,34 @@ function writeFile(file, buf) {
   fs.writeFileSync(file, buf);
 }
 
+// Sind die Marker der Quelle brauchbar? Spalten gleich lang und mindestens min Marker
+function plausibleMarkers(json, min = 0) {
+  const c = json && json.data;
+  if (!c || !Array.isArray(c.id) || c.id.length < Math.max(min, 1)) return false;
+  return ['type', 'mid', 'level', 'lng', 'lat'].every((key) => Array.isArray(c[key]) && c[key].length === c.id.length);
+}
+
+// Namen des Servers bleiben, die der Quelle ergänzen nur Typen, die der Server nicht kennt (neue Typen, sonst ändert sich nichts)
+function fillNames(base, fresh) {
+  return { ...base, en: { ...fresh.en, ...base.en }, de: { ...fresh.de, ...base.de } };
+}
+
+// Suchindex der Website → { en, de } (Typ → Name). Je Typ eine Liste in der Reihenfolge Englisch, Chinesisch, Koreanisch, Japanisch,
+// Russisch, Portugiesisch, Spanisch, Indonesisch, Französisch, Deutsch; doppelte Einträge sind weggelassen (z. B. Indonesisch gleich
+// Englisch), die Plätze verschieben sich dadurch. Englisch steht immer vorn; Deutsch steht bei 9-10 Einträgen hinten (an 820 Typen
+// gegen die alte Namensdatei geprüft: 725 von 728 richtig), bei weniger fehlt oft gerade Deutsch → dort bleibt es beim Englischen.
+function namesFromIndex(index) {
+  const en = {};
+  const de = {};
+  for (const [type, list] of Object.entries(index || {})) {
+    if (!Array.isArray(list) || typeof list[0] !== 'string' || !list[0]) continue;
+    en[type] = list[0];
+    const last = list[list.length - 1];
+    if (list.length >= 9 && typeof last === 'string' && last) de[type] = last;
+  }
+  return { en, de };
+}
+
 // Format: spaltenweise, nach Typ/ID sortiert, IDs als Differenzen
 // registry (Layers.create): auch Marker der Stockwerke und Zusatzkarten, mit Ebene je Marker (markers.layer).
 // Ohne registry nur Teyvat, wie bisher (server/tools/build-data.js).
@@ -500,4 +643,4 @@ function decodeMarkers(json, names, lang = 'de', registry = null) {
   return { types, categories, markers, layers };
 }
 
-module.exports = { DataStore, decodeMarkers, COMMENT_IMAGE_BASE };
+module.exports = { DataStore, decodeMarkers, namesFromIndex, COMMENT_IMAGE_BASE };
