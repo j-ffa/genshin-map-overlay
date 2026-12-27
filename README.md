@@ -186,6 +186,9 @@ Found markers are saved only on your PC (`%APPDATA%\Genshin Map Overlay\found.js
 - Limits: very small floors and maps with little detail (Frost Moon, small caves) may not be
   recognised. If a layer is missed, `overlay.log` has lines starting with `layers:` that say what the
   overlay saw. Please open an issue on this repository with those lines and a screenshot.
+- Known gap: on the layer **Abandoned Laboratory: Ruin Outskirts** (the small island south of the Central
+  Laboratory Ruins in Fontaine) the big map isn't recognised in the game and the hint says **Map not
+  recognised**. Its few markers still show on the Teyvat layer of the big map.
 
 ## Is it safe for my account?
 
