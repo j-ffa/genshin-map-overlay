@@ -116,6 +116,52 @@
   "y": 1046376
  },
  {
+  "file": "ruin-outskirts-island.png",
+  "x": 1049421,
+  "y": 1046401,
+  "layer": "floor:116"
+ },
+ {
+  "file": "ruin-outskirts-island.png",
+  "x": 1049421,
+  "y": 1046401,
+  "layer": "floor:115",
+  "expectLayer": "floor:116"
+ },
+ {
+  "file": "ruin-outskirts-island.png",
+  "x": 1049421,
+  "y": 1046401,
+  "layer": "floor:115",
+  "expectLayer": "floor:116",
+  "startOffset": [
+   30,
+   0
+  ]
+ },
+ {
+  "file": "ruin-outskirts-island.png",
+  "x": 1049421,
+  "y": 1046401,
+  "layer": "floor:78",
+  "expectLayer": "floor:116",
+  "startOffset": [
+   0,
+   -30
+  ]
+ },
+ {
+  "file": "ruin-outskirts-island.png",
+  "x": 1049421,
+  "y": 1046401,
+  "layer": "teyvat",
+  "expectLayer": "floor:116",
+  "startOffset": [
+   -30,
+   0
+  ]
+ },
+ {
   "file": "central-lab-ruins.png",
   "layer": "teyvat",
   "x": 1049295,

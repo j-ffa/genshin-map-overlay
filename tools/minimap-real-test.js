@@ -103,7 +103,9 @@ async function loadCv() {
     const log = [];
     const tracker = new MinimapCore.MinimapTracker(cv, render, { layers: registry, waitRender: true, log: (t) => log.push(t) });
     let now = 0;
-    tracker.start(smp.x, smp.y, now, false, startIndex);
+    // startOffset: Anker neben der Figur (Kartenmitte oder Pfeil liegen oft daneben), Kartenpixel
+    const [dx, dy] = smp.startOffset || [0, 0];
+    tracker.start(smp.x + dx, smp.y + dy, now, false, startIndex);
     let res = null;
     let first = null;
     for (let f = 0; f < (smp.expectLayer ? 40 : 15); f++) {
@@ -115,7 +117,7 @@ async function loadCv() {
     const where = res.ok ? `Ebene ${registry.layers[res.layer].key}, Zoom ${res.scale}, Korrelation ${res.corr.toFixed(2)}, Abstand zum Anker ${Math.hypot(res.x - smp.x, res.y - smp.y).toFixed(1)} Kartenpixel` : `nicht gefunden (Korrelation ${Number.isFinite(res.corr) ? res.corr.toFixed(2) : 'none'})`;
     const expect = smp.expect === 'fail' ? 'bekannt schwach' : '';
     if (!ok && smp.expect !== 'fail') failed++;
-    console.log(`${ok ? 'ok  ' : smp.expect === 'fail' ? 'weak' : 'FAIL'} ${(smp.file + (icons ? ' +icons' : '') + (smp.expectLayer ? ` (start ${smp.layer})` : '')).padEnd(34)} ${where}${first !== null ? ` ab Bild ${first}` : ''} ${expect}`);
+    console.log(`${ok ? 'ok  ' : smp.expect === 'fail' ? 'weak' : 'FAIL'} ${(smp.file + (icons ? ' +icons' : '') + (smp.expectLayer ? ` (start ${smp.layer}${smp.startOffset ? ` ${smp.startOffset.join(',')}` : ''})` : '')).padEnd(34)} ${where}${first !== null ? ` ab Bild ${first}` : ''} ${expect}`);
     if (!ok) console.log(log.map((l) => `     ${l}`).join('\n'));
   }
   console.log(failed ? `\n${failed} Bild(er) nicht verfolgt` : '\nalle Bilder verfolgt');
