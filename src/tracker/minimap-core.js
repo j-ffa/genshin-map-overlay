@@ -78,7 +78,7 @@
     // (0,7) nie erreicht. floorFreshCorr = Start auf einem Stockwerk, floorSwitchCorr = Wechsel zu einem Stockwerk beim Prüfen,
     // probeSearchWide = Suchweite (Bildschirmpixel) der Prüfung beim Start und nach Verlust (die Ebene aus der großen Karte
     // und die tatsächliche Ebene unterscheiden sich oft, die Position ist dann nur ungefähr bekannt)
-    floorFreshCorr: 0.6, floorSwitchCorr: 0.6, probeSearchWide: 48,
+    floorFreshCorr: 0.6, floorSwitchCorr: 0.6, probeSearchWide: 48, probeWideMap: 40,
     // Oberfläche: die Minimap des Spiels hat eigene Symbole (Wegpunkte, Stecknadeln, Domänen, Stern), die nicht auf unserer Karte
     // sind. In Gegenden mit vielen Symbolen (Zentrallabor-Ruinen in Fontaine: 0,55 statt über 0,7 beim Start) sinkt die Korrelation
     // unter die Startschwelle. Sehr helle Cyan-/Weißpunkte werden dann (gameIconPad px Rand) beim Vergleich ausgelassen;
@@ -557,12 +557,20 @@
 
     // Ebenen, die an der Stelle der Figur in Frage kommen: die Karte (Oberfläche oder Zusatzkarte) und ihre Stockwerke
     // teilen Kartenpixel, andere Karten nicht
-    layerCandidates() {
+    layerCandidates(reach = 0) {
       const L = this.layers;
       if (!L || !this.pos) return [];
       const def = L.layers[this.layer];
       const map = def.kind === 'floor' ? def.parent : def.index;
-      const list = [map, ...L.floorsNear(this.pos.x, this.pos.y, 0, map)];
+      // reach > 0 (Start/Verlust, der Anker kann daneben liegen): auch Stockwerke, deren Bild bis reach Kartenpixel entfernt liegt,
+      // die mit der Stelle darin zuerst, dann nach Abstand
+      const dist = (l) => {
+        const r = L.layers[l].rect;
+        return Math.hypot(Math.max(r.x - this.pos.x, 0, this.pos.x - (r.x + r.w)), Math.max(r.y - this.pos.y, 0, this.pos.y - (r.y + r.h)));
+      };
+      const near = L.floorsNear(this.pos.x, this.pos.y, reach, map);
+      if (reach > 0) near.sort((a, b) => dist(a) - dist(b));
+      const list = [map, ...near];
       return list.filter((l, i) => l !== this.layer && list.indexOf(l) === i).slice(0, 8);
     }
 
@@ -578,16 +586,18 @@
       }
       this.probeSince ??= now;
       if (now - this.probeSince < this.o.probeAfterMs || now - this.lastProbe < this.o.probeEveryMs) return null;
-      const candidates = this.layerCandidates();
+      const wide = this.fresh || this.recovering;
+      const candidates = this.layerCandidates(wide ? this.o.probeWideMap : 0);
       if (!candidates.length) return null;
       this.lastProbe = now;
       let best = null;
       const scalesOf = new Map(candidates.map((layer) => [layer, this.probeScales(layer)]));
-      const searchWide = this.fresh || this.recovering ? this.o.probeSearchWide : this.o.probeSearch;
       for (const layer of candidates) {
         for (const s of scalesOf.get(layer)) {
           await this.ensureRegion(this.pos, s, true, layer);
-          const m = this.match(templateFor(this.signalKind(layer)), s, searchWide, this.pos, layer);
+          // beim Start/nach Verlust: mindestens probeWideMap Kartenpixel weit (der Anker kann daneben liegen), nie über den Rand des Kachelbilds
+          const search = wide ? Math.min(this.o.margin, Math.max(this.o.probeSearchWide, Math.ceil(this.o.probeWideMap * s))) : this.o.probeSearch;
+          const m = this.match(templateFor(this.signalKind(layer)), s, search, this.pos, layer);
           if (m && Number.isFinite(m.corr) && m.corr <= 1.001 && (!best || m.corr > best.corr)) best = { ...m, s, layer };
         }
       }
