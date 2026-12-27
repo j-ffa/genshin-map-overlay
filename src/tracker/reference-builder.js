@@ -107,6 +107,9 @@
   // die Suche beim weiten Auszoomen sonst scheitert; die nahen Stufen haben auch so genug
   const FLOOR_DENSITY = { 11: 0.012, 12: 0.01, 13: 0.004, 14: 0.0015 };
   const FLOOR_MIN_SIDE = 96;
+  // Mindestzahl Merkmale je Stufe eines Stockwerks: kleine Stockwerke (Festung von Meropide: 125-350 Bildpunkte) bekamen nach der
+  // Dichte nur 90-140 und wurden auf der großen Karte mit 12-15 Inliern gerade noch oder gar nicht erkannt
+  const FLOOR_MIN_FEATURES = Number(process.env.FLOOR_MIN_FEATURES) || 300;
 
   function buildFloor(cv, layer, img, levels, options) {
     const rect = layer.rect;
@@ -145,7 +148,7 @@
         coreY: 0,
         coreW: width,
         coreH: height,
-        minFeatures: 80,
+        minFeatures: FLOOR_MIN_FEATURES,
       }, settings);
       if (level !== source) level.delete();
       if (res.count) results.push(res);

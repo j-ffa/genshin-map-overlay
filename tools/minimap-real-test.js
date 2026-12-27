@@ -50,10 +50,19 @@ async function loadCv() {
     const startIndex = registry.indexOfKey(smp.layer);
     const index = registry.indexOfKey(smp.expectLayer || smp.layer);
     const def = registry.layers[index];
-    const floorPng = def.kind === 'floor' ? PNG.sync.read(Buffer.from(await store.floorImage(index))) : null;
+    // Bilder der Stockwerke, die beim Prüfen gebraucht werden (Start auf einem anderen Stockwerk als dem erwarteten)
+    const floorPngs = new Map();
+    for (const l of new Set([startIndex, index])) {
+      if (registry.layers[l].kind === 'floor') floorPngs.set(l, PNG.sync.read(Buffer.from(await store.floorImage(l))));
+    }
     const render = async (layer, cx, cy, scale, size) => {
       const ldef = registry.layers[layer];
       const view = await rendererFor(ldef).renderView(cv, cx, cy, scale, size, size);
+      let floorPng = floorPngs.get(layer);
+      if (!floorPng && ldef.kind === 'floor') {
+        floorPng = PNG.sync.read(Buffer.from(await store.floorImage(layer)));
+        floorPngs.set(layer, floorPng);
+      }
       if (layer !== 0 && floorPng) {
         // Stockwerk einer Zusatzkarte: allein auf dunklem Grund (wie der Tracker), sonst über der Oberfläche
         if (ldef.parent) view.mat.setTo(new cv.Scalar(0, 0, 0, 255));

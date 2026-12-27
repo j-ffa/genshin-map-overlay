@@ -143,7 +143,7 @@
   // Zoomstufen der Referenz; BUILD_VERSION hoch, wenn sich die Merkmale ändern (Dichte, Stufen, Verfahren)
   const MAP_LEVELS = [10, 11, 12, 13];
   const FLOOR_LEVELS = [11, 12, 13, 14];
-  const BUILD_VERSION = 3;
+  const BUILD_VERSION = 4;
   const FLOOR_CHUNK = 16;
 
   function hashText(text) {
