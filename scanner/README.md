@@ -67,7 +67,8 @@ A frame takes about a second on a normal CPU.
 
 Checked: the five Mondstadt list screenshots (2560x1440, English): 25 of 25 names, 23 claimed, matching the header's
 23/25; the same at 1920x1080, 1440x810 and 1280x720, with JPEG compression, noise and a darker picture; simulated
-scrolling with cut-off cards; the single-file build, run on those screenshots, on Linux.
+scrolling with cut-off cards; the single-file build, run on those screenshots, on Linux. On Windows (GitHub's runner): the
+tests pass, the .exe builds and reads two synthetic list screenshots correctly.
 
 **Not** checked yet, because nobody has run it there: the live capture on a real Windows game window (window finding,
 DPI scaling, exclusive fullscreen), any region other than Mondstadt (the layout is assumed the same; Natlan's tribe
@@ -83,8 +84,9 @@ python build.py             # dist/quest-scanner(.exe), a single file of roughly
 python -m quest_scanner --images SOME_FOLDER_WITH_SCREENSHOTS
 ```
 
-The Windows program is built by `.github/workflows/scanner.yml` on GitHub (run it from the Actions tab); the file comes
-as a workflow artifact, nothing is published.
+The Windows program is built by `.github/workflows/scanner.yml` on GitHub (it runs for changes under `scanner/`, or start
+it from the Actions tab); the file comes as the workflow artifact `quest-scanner-windows` (a ~110 MB zip with the .exe),
+nothing is published.
 
 `tests/fixtures/mondstadt-boxes.json` is recorded text-recognition output (text and positions only) of the Mondstadt
 screenshots, so the parsing is tested without the models and without keeping game screenshots in the repository.
