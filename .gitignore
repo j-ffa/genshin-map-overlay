@@ -14,3 +14,9 @@ src/data/layers.ref.gz
 
 # Cache a test tool writes into the working folder when run without --cache
 Genshin Map Overlay/
+
+# Quest scanner (scanner/): build output and caches
+scanner/dist/
+scanner/build/
+scanner/**/__pycache__/
+scanner/.pytest_cache/

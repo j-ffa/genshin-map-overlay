@@ -1,0 +1,49 @@
+from quest_scanner.names import NameBook, norm_key, region_slug
+
+
+def test_norm_key_ignores_case_quotes_and_spacing():
+    assert norm_key("Flighty Flora... and Flora") == norm_key("Flighty Flora...and  Flora")
+    assert norm_key("Don\u2019t Go") == norm_key("don't go")
+
+
+def test_region_slug():
+    assert region_slug("Mondstadt") == "mondstadt"
+    assert region_slug("Mondstact") == "mondstadt"
+    assert region_slug("Nod-Krai") == "nod-krai"
+    assert region_slug("Nod Krai") == "nod-krai"
+    assert region_slug("Quests") is None
+    assert region_slug("") is None
+
+
+def test_snap_exact_and_damaged(book):
+    assert book.snap("Windrise, Windfall", "mondstadt").name == "Windrise, Windfall"
+    assert book.snap("Windrise,Windfall", "mondstadt").name == "Windrise, Windfall"  # lost space
+    assert book.snap("CleanupAt Dawn", "mondstadt").name == "Cleanup At Dawn"
+    assert book.snap("Lost in the Snovv", "mondstadt").name == "Lost in the Snow"  # w -> vv
+
+
+def test_snap_rejects_unknown_text(book):
+    assert book.snap("Completely Different Words Here", "mondstadt").name is None
+    assert book.snap("ab", "mondstadt").name is None  # too short to mean anything
+
+
+def test_snap_does_not_confuse_similar_quests(book):
+    # The two Great Mountain Surveys differ by a numeral: both must stay what they are
+    assert book.snap("The Great Mountain Survey", "mondstadt").name == "The Great Mountain Survey"
+    assert book.snap("The Great Mountain Survey II", "mondstadt").name == "The Great Mountain Survey II"
+
+
+def test_region_list_first_then_all():
+    b = NameBook({"liyue": ["Another Horizon of Adventure", "Will of Stone"], "fontaine": ["Another Horizon of Adventure"]})
+    m = b.snap("Another Horizon of Adventure", "fontaine")
+    assert (m.name, m.region) == ("Another Horizon of Adventure", "fontaine")
+    # region unknown: the same name is on two lists, which is not ambiguity (same quest name)
+    assert b.snap("Another Horizon of Adventure", None).name == "Another Horizon of Adventure"
+    # region known but the name lives elsewhere: found on the other list
+    assert b.snap("Will of Stone", "fontaine").name == "Will of Stone"
+
+
+def test_ambiguous_near_match_is_not_snapped():
+    b = NameBook({"x": ["The Silent Garden Path", "The Silent Garden Pass"]})
+    assert b.snap("The Silent Garden Pa", "x").name is None  # equally close to both
+    assert b.snap("The Silent Garden Path", "x").name == "The Silent Garden Path"
