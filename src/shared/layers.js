@@ -99,6 +99,14 @@
         }
         return hit;
       },
+      // Name for the player of a map of its own or a floor of one ("Enkanomiya", "Ancient Sacred Mountain B1"); null on Teyvat
+      // and its floors, whose names ("B1") say nothing without the area
+      areaName(index) {
+        const l = layers[index];
+        if (!l || l.kind === 'surface') return null;
+        if (l.kind === 'map') return l.name;
+        return l.parent ? `${layers[l.parent].name} ${l.name}` : null;
+      },
       siblings: (index) => (layers[index] && layers[index].kind === 'floor' ? floorsByGroup.get(layers[index].group) : []),
     };
   }
