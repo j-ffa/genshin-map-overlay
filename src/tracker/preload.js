@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('trackerApi', {
   status: (status) => ipcRenderer.send('tracker:status', status),
   view: (view) => ipcRenderer.send('tracker:view', view),
   minimap: (pos) => ipcRenderer.send('tracker:minimap', pos),
+  minimapStatus: (status) => ipcRenderer.send('tracker:minimap-status', status),
   log: (text) => ipcRenderer.send('tracker:log', String(text)),
   on: (channel, callback) => {
     if (EVENTS.includes(channel)) ipcRenderer.on(channel, (_event, payload) => callback(payload));

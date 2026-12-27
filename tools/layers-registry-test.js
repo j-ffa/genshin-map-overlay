@@ -59,4 +59,11 @@ const cy = rect.y + rect.h / 2;
 assert(registry.floorsNear(cx, cy, 0, asm).includes(b1));
 assert(!registry.floorsNear(cx, cy, 0, 0).includes(b1));
 assert(!registry.floorsNear(cx, cy, 0, registry.indexOfKey('temple_of_space')).includes(b1));
+// Name of the area for the minimap hint: maps of their own and their floors, nothing for Teyvat and its floors
+assert.strictEqual(registry.areaName(0), null);
+assert.strictEqual(registry.areaName(asm), registry.layers[asm].name);
+assert.strictEqual(registry.areaName(b1), `${registry.layers[asm].name} ${registry.layers[b1].name}`);
+assert.strictEqual(registry.areaName(registry.indexOfKey('floor:78')), null);
+assert.strictEqual(registry.areaName(-1), null);
+
 console.log(`ok: ${registry.count} Ebenen, ${raw.overlays.filter((o) => o.map).length} Stockwerke auf Zusatzkarten`);

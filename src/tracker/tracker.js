@@ -1,7 +1,7 @@
 // Unsichtbares Tracker-Fenster: Aufnahme + Bildvergleich, Ergebnis an den Hauptprozess.
 // Ablauf (Fluss, Verankern, Drift) in tracker-core.js, Drift-Prüfung im Worker (check-worker.js),
 // Spielfigur auf der Minimap (Weltansicht) in minimap-core.js.
-/* global MatcherCore, ReferenceBuilder, TrackerCore, MinimapCore, TeleportCore, PlayerArrow, Hud, Layers */
+/* global MatcherCore, ReferenceBuilder, TrackerCore, MinimapCore, MinimapStatus, MapUi, TeleportCore, PlayerArrow, Hud, Layers */
 const api = window.trackerApi;
 const CAPTURE_WIDTH = 1280;
 const FLOW_FPS = 30;
@@ -15,6 +15,10 @@ const CHECK_MS_INLINE = 1000;
 const MINIMAP_FPS = 15;
 const MINIMAP_RECOVERY_FPS = 4;
 const ANCHOR_AFTER_MS = 1500;
+// A map lost this recently may still be open (dragging, zooming): the minimap hint keeps quiet over it
+const STATUS_MAP_GRACE_MS = 1000;
+// The map screen counts as on screen this long after the last frame that showed its zoom slider (frames come every 0.5 s)
+const MAP_UI_HOLD_MS = 1500;
 const TELEPORT_TARGET_MAX_AGE_MS = 1200;
 // So lange bleibt ein Fund der Wegpunkt-Auswahl brauchbar (zwischen Schließen der Karte und Ladebildschirm vergeht bis zu eine
 // Sekunde; auf den Zusatzkarten gelingt die Zuordnung der Karte nur selten und dann oft nur einmal)
@@ -75,6 +79,12 @@ let teleportArrivalStats = null;
 let lastTeleportScan = -Infinity;
 let teleportSelectionStats = newTeleportSelectionStats();
 let minimapShown = false;
+// What the player is told next to the minimap while it shows no markers (minimap-status.js); key = last one sent to the overlay
+const minimapStatus = new MinimapStatus.MinimapStatus();
+let minimapStatusKey = '';
+// Zoom slider of the big map seen on the last frames (map-ui.js): consecutive frames that showed it, time of the last sure sighting
+let mapUiStreak = 0;
+let mapUiSeenAt = -Infinity;
 // Stellen der Overlay-Symbole auf der Minimap (nur mit „In Screenshots sichtbar“ gesendet; leer = keine), die der Vergleich auslässt
 let minimapIcons = [];
 let unlockedSince = 0;
@@ -681,6 +691,52 @@ function chooseMinimapAnchor(anchor) {
   return { x: arrow.x, y: arrow.y, layer: arrow.layer };
 }
 
+// Tells the overlay what to say about the missing minimap markers, when that changes (null = nothing)
+function publishMinimapStatus(now) {
+  const enabled = settings.minimap !== false && !!minimap;
+  const searching = enabled && (minimap.active || !!minimapAnchor);
+  const layer = enabled && minimap.active ? minimap.layer : minimapAnchor ? minimapAnchor.layer : 0;
+  const next = minimapStatus.update({
+    now,
+    enabled,
+    mapOpen: !!core && (core.locked || Date.now() - lastLockAt < STATUS_MAP_GRACE_MS),
+    mapUi: now - mapUiSeenAt < MAP_UI_HOLD_MS,
+    loading: teleportLoading,
+    tracking: minimapShown,
+    searching,
+    area: registry ? registry.areaName(layer) : null,
+  });
+  const key = next ? `${next.kind}|${next.area || ''}|${next.long ? 'long' : ''}` : '';
+  if (key === minimapStatusKey) return;
+  minimapStatusKey = key;
+  api.log(`minimap: status ${next ? next.kind : 'none'}${next && next.area ? ` (${next.area})` : ''}${next && next.long ? ' (long)' : ''}`);
+  api.minimapStatus(next);
+}
+
+// Is the big map on screen, whether or not it was recognised? Looked at on the frames the map search reads anyway; one frame
+// alone does not count
+function watchMapUi(img, now) {
+  if (MapUi.detect(img.data, img.width, img.height)) {
+    if (++mapUiStreak >= 2) mapUiSeenAt = now;
+  } else {
+    mapUiStreak = 0;
+  }
+}
+
+function resetMapUi() {
+  mapUiStreak = 0;
+  mapUiSeenAt = -Infinity;
+}
+
+function resetMinimapStatus() {
+  minimapStatus.reset();
+  resetMapUi();
+  if (!minimapStatusKey) return;
+  minimapStatusKey = '';
+  api.log('minimap: status none');
+  api.minimapStatus(null);
+}
+
 function rememberTeleportTarget(img, now) {
   if (now - lastTeleportScan < TELEPORT_SCAN_INTERVAL_MS) return;
   lastTeleportScan = now;
@@ -812,7 +868,8 @@ async function loop() {
         endTeleportArrival(false);
       }
       const minimapOn = minimapEnabled && (minimap.active || !!minimapAnchor);
-      const watchLoading = minimapEnabled && (minimapOn || teleportTarget || teleportLoading);
+      // Also while the minimap is idle: the loading screen that ends a teleport tells the player what to do (minimap-status.js)
+      const watchLoading = minimapEnabled;
       const frame = await grabFrame(searchDue, minimapOn && !core.locked, watchLoading);
       if (!frame) {
         await sleep(200);
@@ -824,6 +881,7 @@ async function loop() {
         teleportNonLoadingSince = null;
         if (teleportLoading) continue;
         teleportLoading = true;
+        resetMapUi();
         api.log(`minimap: waypoint selection ${JSON.stringify(teleportSelectionStats)}`);
         teleportSelectionStats = newTeleportSelectionStats();
         minimap.stop();
@@ -847,6 +905,7 @@ async function loop() {
         if (minimapAnchor) api.log(`minimap: selected waypoint saved for arrival x=${minimapAnchor.x.toFixed(1)} y=${minimapAnchor.y.toFixed(1)}${minimapAnchor.lone ? ' (single sighting)' : ''}`);
         else api.log(`minimap: no confirmed waypoint at loading${lastSighting ? ` (last sighting ${lastSighting.inliers} inliers, ${Math.round(now - lastSighting.at)} ms before)` : ''}`);
         lastSighting = null;
+        publishMinimapStatus(now);
         continue;
       }
       if (teleportLoading) {
@@ -862,6 +921,7 @@ async function loop() {
       if (frame.full) {
         const img = frame.full;
         lastSearch = now;
+        if (minimapEnabled) watchMapUi(img, now);
         const wasLocked = core.locked;
         const prior = core.prior;
         const res = core.step(img, performance.now());
@@ -927,6 +987,7 @@ async function loop() {
         }
         reportMinimap(pos);
       }
+      publishMinimapStatus(performance.now());
       if (failures) status('ready', 'status.ready');
       failures = 0;
     } catch (err) {
@@ -960,6 +1021,7 @@ async function loop() {
     clearTeleport();
     report(null);
     reportMinimap(null);
+    resetMinimapStatus();
     if (matcher) status('paused', 'status.paused');
   }
 }
@@ -973,6 +1035,7 @@ async function applySettings(next) {
     minimapAnchor = null;
     clearTeleport();
     reportMinimap(null);
+    resetMinimapStatus();
   }
   if (levelsChanged) await prepareReference(false);
   if (settings.active && matcher) {
@@ -996,6 +1059,7 @@ api.on('tracker:restart-capture', () => {
   minimapAnchor = null;
   clearTeleport();
   reportMinimap(null);
+  resetMinimapStatus();
 });
 
 (async () => {
