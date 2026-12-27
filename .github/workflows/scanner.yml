@@ -1,0 +1,63 @@
+# Quest scanner (scanner/): tests, then a single-file Windows program as a workflow artifact.
+# Run: Actions -> Quest scanner -> Run workflow, or automatically on pushes that touch scanner/.
+# Nothing is published; download the artifact "quest-scanner-windows" from the run page.
+name: Quest scanner
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['**']
+    paths:
+      - 'scanner/**'
+      - '.github/workflows/scanner.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scanner-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'push' }}
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: scanner
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: scanner/requirements*.txt
+
+      - run: python -m pip install -r requirements-dev.txt
+
+      # rapidocr pulls in the full opencv-python; the headless build is enough and about 40 MB smaller
+      - name: Keep only headless OpenCV
+        run: |
+          python -m pip uninstall -y opencv-python
+          python -m pip install --force-reinstall --no-deps opencv-python-headless
+
+      - name: Tests
+        run: python -m pytest -q
+
+      - name: Build quest-scanner.exe
+        run: python build.py
+
+      # Run the finished .exe on two synthetic list screenshots (drawn by the tests: no game art, no UID)
+      - name: Smoke test the .exe
+        run: |
+          python -c "from tests.synthetic import write_pages; write_pages('smoke')"
+          dist\quest-scanner.exe --version
+          dist\quest-scanner.exe --images smoke --out smoke\out.json --fresh
+          python -c "import json; d=json.load(open('smoke/out.json', encoding='utf-8')); s={q['name']:q['status'] for q in d['quests']}; print(s); assert s=={'Will of Stone':'done','A Quiet Day in Liyue Harbor':'done','...What Do Adventurers Do Again?':'open','Another Horizon of Adventure':'done'}, s"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: quest-scanner-windows
+          path: scanner/dist/quest-scanner.exe
+          if-no-files-found: error
+          retention-days: 30

@@ -1,0 +1,213 @@
+"""Reading one frame of the reputation quest list.
+
+Layout (all as fractions of the frame, measured on the English client at 2560x1440 and checked at 1920x1080 and
+1280x720; the UI scales with the height of a 16:9 window):
+
+    breadcrumb   top left     "Mondstadt / Mondstadt Quests"
+    header       top right    "23/25  Completion Progress"
+    list         right panel  one card per quest: title, reputation reward, status ("Claimed" / "Not achieved")
+    UID          bottom right never read: the crop stops above it, and nothing below y = 0.90 is ever recognised
+
+`parse` is pure (boxes in, rows out) so it can be tested without the OCR models; `read_frame` runs the OCR.
+"""
+
+from __future__ import annotations
+
+import difflib
+import re
+from dataclasses import dataclass, field
+
+import numpy as np
+
+from .names import REGIONS, NameBook, norm_key, region_slug
+from .ocr import Box, sample_glyph_rgb
+
+# Crops handed to the OCR (x0, y0, x1, y1 as fractions of the frame).
+PANEL_CROP = (0.52, 0.0, 1.0, 0.90)
+CRUMB_CROP = (0.03, 0.01, 0.48, 0.09)
+
+HEADER_BOTTOM = 0.095  # boxes above this line belong to the header, not the list
+LIST_TOP = 0.105  # a row counts only when its title starts below this ...
+LIST_BOTTOM = 0.885  # ... and its status ends above this (cards cut by the list edge are read on the next scroll)
+TITLE_X = (0.595, 0.645)  # left edge of the quest title
+STATUS_X0 = 0.80  # status text sits at the right end of the card
+STATUS_X1 = 0.99
+STATUS_DY = (0.03, 0.10)  # status line centre is this far below the title line centre
+
+CLAIMED = "claimed"
+NOT_ACHIEVED = "not_achieved"
+OTHER = "other"  # anything the scanner does not recognise (e.g. a finished-but-unclaimed state)
+
+
+@dataclass
+class Header:
+    region: str | None  # slug, e.g. "mondstadt"
+    region_text: str  # as read
+    category: str  # e.g. "Mondstadt Quests"
+    done: int | None
+    total: int | None
+
+    @property
+    def list_key(self) -> tuple[str, str]:
+        return (self.region or slug_from_text(self.region_text), norm_key(self.category))
+
+
+@dataclass
+class RowRead:
+    name: str  # canonical name if matched, else the cleaned text as read
+    raw: str
+    matched: bool
+    ratio: float
+    state: str  # CLAIMED / NOT_ACHIEVED / OTHER
+    status_text: str
+    title_score: float
+
+
+@dataclass
+class FrameRead:
+    is_list: bool = False
+    header: Header | None = None
+    rows: list[RowRead] = field(default_factory=list)
+    skipped: int = 0  # title lines seen without a complete card (cut by the list edge, or no status found)
+
+
+def slug_from_text(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "unknown"
+
+
+# ---- status ---------------------------------------------------------------------------------------------
+
+def _ratio(a: str, b: str) -> float:
+    return difflib.SequenceMatcher(None, a, b).ratio()
+
+
+def text_state(text: str) -> str:
+    """What the status words say. Strict on purpose: 'Claim' (a button?) or 'Achieved' must not pass for
+    'Claimed' / 'Not achieved'."""
+    key = norm_key(text)
+    if not key:
+        return OTHER
+    s_claimed, s_claim = _ratio(key, "claimed"), _ratio(key, "claim")
+    if s_claimed >= 0.85 and s_claimed > s_claim:
+        return CLAIMED
+    s_not, s_ach = _ratio(key, "notachieved"), _ratio(key, "achieved")
+    if s_not >= 0.75 and s_not > s_ach + 0.02:
+        return NOT_ACHIEVED
+    return OTHER
+
+
+def colour_class(rgb: tuple[int, int, int] | None) -> str | None:
+    """'green' (Claimed), 'grey' (Not achieved: a warm grey), or 'other'."""
+    if rgb is None:
+        return None
+    r, g, b = rgb
+    if g > r + 25 and g > b + 25:
+        return "green"
+    mx, mn = max(rgb), min(rgb)
+    if mx > 0 and (mx - mn) / mx < 0.30:
+        return "grey"
+    return "other"
+
+
+def decide_state(status_text: str, rgb: tuple[int, int, int] | None) -> str:
+    """Words and colour must agree. A disagreement is 'other' (reported as unknown, never as done)."""
+    words, colour = text_state(status_text), colour_class(rgb)
+    if words == CLAIMED:
+        return CLAIMED if colour in (None, "green") else OTHER
+    if words == NOT_ACHIEVED:
+        return NOT_ACHIEVED if colour in (None, "grey") else OTHER
+    return OTHER
+
+
+# ---- parsing --------------------------------------------------------------------------------------------
+
+_COUNTS = re.compile(r"(\d{1,3})\s*/\s*(\d{1,3})")
+
+
+def split_breadcrumb(text: str) -> tuple[str, str]:
+    """"Mondstadt / Mondstadt Quests" -> ("Mondstadt", "Mondstadt Quests"). At low resolution the slash and the
+    spaces can drop out ("MondstadtMondstadtQuests"): then the known region names are tried as a prefix."""
+    parts = [p.strip() for p in re.split(r"\s*[/|\\]\s*", text.strip(), maxsplit=1)]
+    if len(parts) == 2:
+        return parts[0], parts[1]
+    for name in sorted(REGIONS, key=len, reverse=True):
+        m = re.match(r"\s*(" + re.escape(name).replace(r"\ ", r"\s*") + r")\s*", text, re.IGNORECASE)
+        if m and text[m.end():].strip():
+            return m.group(1), text[m.end():].strip()
+    return text.strip(), ""
+
+
+def parse_header(panel: list[Box], crumb: list[Box], book: NameBook) -> tuple[bool, Header | None]:
+    top = sorted((b for b in panel if b.y1 < HEADER_BOTTOM and b.x0 > 0.5), key=lambda b: b.x0)
+    joined = " ".join(b.text for b in top)
+    counts = _COUNTS.search(joined)
+    completion = any(_ratio(norm_key(b.text), "completionprogress") >= 0.7 or "completion" in norm_key(b.text)
+                     for b in top)
+    if not (completion or counts):
+        return False, None
+    crumb_text = " ".join(b.text for b in sorted(crumb, key=lambda b: b.x0))
+    region_text, category = split_breadcrumb(crumb_text)
+    done = total = None
+    if counts:
+        done, total = int(counts.group(1)), int(counts.group(2))
+        if done > total:  # a misread digit: keep nothing rather than something wrong
+            done = total = None
+    return True, Header(region_slug(region_text), region_text, category, done, total)
+
+
+def parse_rows(panel: list[Box], region: str | None, book: NameBook) -> tuple[list[RowRead], int]:
+    titles, statuses = [], []
+    for b in panel:
+        if b.y0 < HEADER_BOTTOM:
+            continue
+        if TITLE_X[0] <= b.x0 <= TITLE_X[1] and not re.fullmatch(r"[\d\s.,]*", b.text) and len(norm_key(b.text)) >= 3:
+            titles.append(b)
+        elif b.x0 >= STATUS_X0 and b.x1 <= STATUS_X1:
+            statuses.append(b)
+    rows, skipped = [], 0
+    for t in sorted(titles, key=lambda b: b.y0):
+        cands = [s for s in statuses if STATUS_DY[0] <= s.yc - t.yc <= STATUS_DY[1]]
+        if not cands or t.y0 < LIST_TOP:
+            skipped += 1
+            continue
+        s = min(cands, key=lambda s: s.yc - t.yc)
+        if s.y1 > LIST_BOTTOM:
+            skipped += 1
+            continue
+        m = book.snap(t.text, region)
+        name = m.name or re.sub(r"\s+", " ", t.text).strip()
+        rows.append(RowRead(name, t.text, m.name is not None, m.ratio, decide_state(s.text, s.rgb), s.text, t.score))
+    return rows, skipped
+
+
+def parse(panel: list[Box], crumb: list[Box], book: NameBook) -> FrameRead:
+    is_list, header = parse_header(panel, crumb, book)
+    if not is_list:
+        return FrameRead()
+    rows, skipped = parse_rows(panel, header.region if header else None, book)
+    return FrameRead(True, header, rows, skipped)
+
+
+# ---- frames ---------------------------------------------------------------------------------------------
+
+def looks_like_list_screen(frame: np.ndarray) -> bool:
+    """Cheap pre-check, no OCR: the header strip of the list panel is a dark, plain band. Keeps the (slower)
+    text recognition from running on every frame of the open world. Deliberately lenient: a false 'yes' costs
+    one OCR pass, a false 'no' would hide the list."""
+    h, w = frame.shape[:2]
+    band = frame[int(0.012 * h):int(0.08 * h), int(0.53 * w):int(0.97 * w)]
+    grey = band.mean(axis=2)
+    return float(grey.mean()) < 140.0 and float(grey.std()) < 80.0  # the real list: mean 80, std 45
+
+
+def read_frame(frame: np.ndarray, engine, book: NameBook) -> FrameRead:
+    panel = engine.read(frame, PANEL_CROP)
+    for b in panel:
+        if b.rgb is None and b.x0 >= STATUS_X0 and b.y0 >= HEADER_BOTTOM:
+            b.rgb = sample_glyph_rgb(frame, b)
+    # only look for the breadcrumb once the header says this is the list
+    top = [b for b in panel if b.y1 < HEADER_BOTTOM and b.x0 > 0.5]
+    if not any("completion" in norm_key(b.text) or _COUNTS.search(b.text) for b in top):
+        return parse(panel, [], book)
+    crumb = engine.read(frame, CRUMB_CROP)
+    return parse(panel, crumb, book)
