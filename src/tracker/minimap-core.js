@@ -79,6 +79,11 @@
     // probeSearchWide = Suchweite (Bildschirmpixel) der Prüfung beim Start und nach Verlust (die Ebene aus der großen Karte
     // und die tatsächliche Ebene unterscheiden sich oft, die Position ist dann nur ungefähr bekannt)
     floorFreshCorr: 0.6, floorSwitchCorr: 0.6, probeSearchWide: 48, probeWideMap: 40,
+    // Oberfläche: die Minimap des Spiels hat eigene Symbole (Wegpunkte, Stecknadeln, Domänen, Stern), die nicht auf unserer Karte
+    // sind. In Gegenden mit vielen Symbolen (Zentrallabor-Ruinen in Fontaine: 0,55 statt über 0,7 beim Start) sinkt die Korrelation
+    // unter die Startschwelle. Sehr helle Cyan-/Weißpunkte werden dann (gameIconPad px Rand) beim Vergleich ausgelassen;
+    // gameIconMin = so viel vom Kreis müssen Symbolpunkte sein (sonst keine Maske), gameIconKeep = so viel bleibt mindestens übrig
+    gameIconMask: true, gameIconPad: 6, gameIconMin: 0.01, gameIconKeep: 0.6,
     // layers: Layers.create-Ergebnis (null = nur eine Ebene), log: (text) → Meldung bei Ebenenwechsel
     layers: null, log: null,
   };
@@ -138,6 +143,10 @@
       this.lastProbe = -Infinity;
       this.layerVote = null;
       this.frameCorr = NaN;
+      this.altMask = null;
+      this.maskInfo = '';
+      this.surfaceTraced = 0;
+      this.surfaceLogs = 0;
       const R = this.o.tplRadius;
       this.mask = new cv.Mat(2 * R, 2 * R, cv.CV_8U, new cv.Scalar(0));
       cv.circle(this.mask, new cv.Point(R, R), R - 3, new cv.Scalar(255), -1);
@@ -187,6 +196,7 @@
       this.confirmPosition = null;
       this.arrival = arrival;
       this.traceOk = null;
+      this.surfaceTraced = 0;
       this.lastProbeInfo = null;
       if (this.o.log && this.layers && layer) this.o.log(`minimap: start on ${this.layers.layers[layer].key} at ${x.toFixed(0)},${y.toFixed(0)}${arrival ? ' (arrival)' : ''}`);
     }
@@ -286,7 +296,7 @@
       if (x1 - x0 <= 2 * R || y1 - y0 <= 2 * R) return null;
       const win = reg.mat.roi(new cv.Rect(x0, y0, x1 - x0, y1 - y0));
       const out = new cv.Mat();
-      cv.matchTemplate(win, tpl, out, cv.TM_CCOEFF_NORMED, this.mask);
+      cv.matchTemplate(win, tpl, out, cv.TM_CCOEFF_NORMED, layer === 0 && this.altMask ? this.altMask : this.mask);
       const mm = cv.minMaxLoc(out);
       // Sub-Pixel: Parabel durch die Nachbarn der Spitze
       const at = (x, y) => out.floatAt(y, x);
@@ -415,6 +425,7 @@
       }
       try {
         this.frameCorr = NaN;
+        this.altMask = this.o.gameIconMask ? this.gameIconMask(corner) : null;
         let result = this.locate(tpl, scales, S, now);
         // mit Maske nichts Brauchbares: noch einmal ohne (Symbole stören dann, aber besser als gar nichts)
         if (frameMask && !Number.isFinite(this.frameCorr)) {
@@ -423,12 +434,18 @@
           this.motionMask = base.motionMask;
           frameMask.delete();
           frameMask = null;
+          if (this.altMask) this.altMask.delete();
+          this.altMask = this.o.gameIconMask ? this.gameIconMask(corner) : null;
           result = this.locate(tpl, scales, S, now);
         }
         const out = await this.probeLayers(tpl, result, now, templateFor) || result;
         this.trace(out, now);
         return out;
       } finally {
+        if (this.altMask) {
+          this.altMask.delete();
+          this.altMask = null;
+        }
         if (frameMask) {
           this.motionMask.delete();
           this.mask = base.mask;
@@ -439,8 +456,88 @@
       }
     }
 
+    // Maske für die Oberfläche ohne die Symbole des Spiels in der Minimap (helles Cyan: Wegpunkte, Domänen, Statuen; Weiß: Stecknadeln,
+    // Stern, Pfeile), mit Rand gameIconPad. Basis ist die aktuelle Vergleichsmaske (Kreis ohne Pfeil, ggf. ohne Overlay-Symbole).
+    // → cv.Mat oder null (zu wenig Symbole: die normale Maske genügt; zu viele: Werte wären unbrauchbar)
+    gameIconMask(corner) {
+      const cv = this.cv;
+      const R = this.o.tplRadius;
+      const side = 2 * R;
+      const ox = GEOMETRY.cx - R;
+      const oy = GEOMETRY.cy - R;
+      this.maskInfo = '';
+      const base = this.mask.data;
+      const icon = new Uint8Array(side * side);
+      let area = 0;
+      let hits = 0;
+      for (let y = 0; y < side; y++) {
+        const row = ((oy + y) * corner.width + ox) * 4;
+        for (let x = 0; x < side; x++) {
+          const i = y * side + x;
+          if (!base[i]) continue;
+          area++;
+          const r = corner.data[row + x * 4];
+          const g = corner.data[row + x * 4 + 1];
+          const b = corner.data[row + x * 4 + 2];
+          if ((b > 200 && g > 170 && r < 150) || (r > 230 && g > 230 && b > 230)) {
+            icon[i] = 1;
+            hits++;
+          }
+        }
+      }
+      if (!area || hits < area * this.o.gameIconMin) return null;
+      // Rand: erst waagerecht, dann senkrecht (Rechteck um jeden Treffer)
+      const pad = this.o.gameIconPad;
+      const wide = new Uint8Array(side * side);
+      for (let y = 0; y < side; y++) {
+        let last = -Infinity;
+        const next = new Float64Array(side).fill(Infinity);
+        for (let x = side - 1, n = Infinity; x >= 0; x--) {
+          if (icon[y * side + x]) n = x;
+          next[x] = n;
+        }
+        for (let x = 0; x < side; x++) {
+          if (icon[y * side + x]) last = x;
+          if (x - last <= pad || next[x] - x <= pad) wide[y * side + x] = 1;
+        }
+      }
+      const keep = new Uint8Array(base);
+      let left = area;
+      for (let x = 0; x < side; x++) {
+        let last = -Infinity;
+        const next = new Float64Array(side).fill(Infinity);
+        for (let y = side - 1, n = Infinity; y >= 0; y--) {
+          if (wide[y * side + x]) n = y;
+          next[y] = n;
+        }
+        for (let y = 0; y < side; y++) {
+          if (wide[y * side + x]) last = y;
+          if ((y - last <= pad || next[y] - y <= pad) && keep[y * side + x]) {
+            keep[y * side + x] = 0;
+            left--;
+          }
+        }
+      }
+      if (left < area * this.o.gameIconKeep) return null;
+      this.maskInfo = `${Math.round(100 * (1 - left / area))}% of the circle left out as game icons`;
+      const mask = new cv.Mat(side, side, cv.CV_8U);
+      mask.data.set(keep);
+      return mask;
+    }
+
     // Nur zur Fehlersuche auf Stockwerken/Zusatzkarten: Übergang „folgt“ ↔ „folgt nicht“ und alle 3 s der Stand ins Log
     trace(out, now) {
+      // Oberfläche: nur ein Start, der nach 2,5 s nicht angenommen ist (je Start einmal, nach 10 s noch einmal; 40 je Sitzung),
+      // damit solche Stellen im Log stehen
+      if (this.o.log && this.layers && this.layer === 0 && this.pos && this.fresh && !(out && out.ok) &&
+        now - this.lastGood > 2500 && this.surfaceLogs < 40 &&
+        (this.surfaceTraced === 0 || (this.surfaceTraced === 1 && now - this.surfaceTracedAt > 10000))) {
+        this.surfaceTraced++;
+        this.surfaceTracedAt = now;
+        this.surfaceLogs++;
+        const corr = Number.isFinite(this.frameCorr) ? this.frameCorr.toFixed(2) : 'none';
+        this.o.log(`minimap: teyvat start not accepted corr=${corr} zoom ${this.scaleInfo || '-'}${this.maskInfo ? ` (${this.maskInfo})` : ''}`);
+      }
       if (!this.o.log || !this.layers || this.layer === 0 || !this.pos) {
         this.traceOk = null;
         return;

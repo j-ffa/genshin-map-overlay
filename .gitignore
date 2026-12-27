@@ -11,3 +11,6 @@ server/tools/import-*.js
 
 # Fertige Referenz der Zusatzebenen: tools/build-layer-ref.js (Windows-Workflow), nicht einchecken
 src/data/layers.ref.gz
+
+# Cache a test tool writes into the working folder when run without --cache
+Genshin Map Overlay/

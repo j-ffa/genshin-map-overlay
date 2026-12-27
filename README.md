@@ -24,6 +24,10 @@ This fork starts from the original's version 1.1.5 (Snezhnaya update) and adds:
   [Layers and special maps](#layers-and-special-maps).
 - **A fix for the Alt+E confirmation.** With two markers in range, the "marked as found" card used to
   show the other marker. It now shows the one you just marked.
+- **A hint next to the minimap while it has no markers.** It says "Determining position …" while the
+  overlay works out where you are, and tells you to open the map (**M**), wait for its markers and close it
+  again when it doesn't know. When the map is open but the overlay can't read it, it suggests another zoom
+  or moving the map. See [Minimap](#minimap).
 - **A prompt when you close the game.** A few seconds after Genshin closes, a small window asks whether
   the overlay should keep running in the tray or quit. You can tick **Remember my choice**. Windows only.
 - **A Windows build workflow** (`.github/workflows/windows.yml`) that builds the installer on GitHub Actions.
@@ -39,8 +43,8 @@ What has been checked in the game so far, on Windows with a 1440p monitor:
   resurfacing in Fontaine works too (the overlay flashes briefly when the layer changes).
 - The Alt+E fix works, and the close-game window appears.
 
-Not confirmed in the game yet: the lower level of Ancient Sacred Mountain, the Sea of Bygone Eras, and the
-other underground floors such as dungeons and mountains. On some lower levels nothing showed up at
+Not confirmed in the game yet: the minimap hint, the lower level of Ancient Sacred Mountain, the Sea of Bygone
+Eras, and the other underground floors such as dungeons and mountains. On some lower levels nothing showed up at
 first. The cause was found: the data import had skipped 44 floors of Ancient Sacred Mountain, Temple of
 Space, Frost Moon and the Sea of Bygone Eras. They are included now, which still has to be confirmed in
 the game.
@@ -146,6 +150,20 @@ Found markers are saved only on your PC (`%APPDATA%\Genshin Map Overlay\found.js
 - After starting the overlay or after a teleport, open the map once with **M** and close it again.
   The map opens centered on you, so the overlay knows where you are and shows the ticked marker
   types on the minimap. Sometimes it locks on by itself right after a teleport, sometimes it needs this.
+- While the minimap has no markers, a hint next to it says why. **Determining position …** means the overlay
+  is working it out; it takes a few seconds after you close the map, so there is no need to open the map
+  again. **Position unknown** (after a loading screen) and **Position not found** mean it needs the big
+  map: open it with **M**, wait until its markers show up (that is when the overlay knows where you
+  are), then close it. These hints stay until the markers show, so they don't disappear while you still
+  need them, and they stay away while the big map is open and read.
+- If the big map is open and the overlay can't read it, the hint says **Map not recognised**: zoom in or
+  out a step, or drag the map a little. It stays as long as the map is open and unread, and after 20
+  seconds it adds that the spot may not be supported yet. Telling the map screen apart from the game
+  world works by the two diamonds of the map's zoom slider on the left edge. Another zoom or position
+  can help, because the overlay recognises the map from its landmarks. Checked offline on saved game
+  screenshots the overlay had not read: enlarging them by half made all six Ancient Sacred Mountain and
+  Enkanomiya ones readable (big floors can need the opposite, so the hint says "in or out"). It doesn't
+  help everywhere: the Fortress of Meropide screenshot stayed unreadable at every zoom tried.
 - The minimap has to be the game's **fixed** one (north up). The rotating one isn't supported. It hasn't
   been tried, and the markers aren't expected to line up.
 - Walk close to a marker: it gets a ring and a prompt appears next to the minimap. **Alt+E** marks it
