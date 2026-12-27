@@ -14,6 +14,7 @@
     "test:minimapstatus": "node tools/minimap-status-test.js",
     "test:mapui": "node tools/map-ui-test.js",
     "test:questlinks": "node tools/quest-links-test.js",
+    "test:questimport": "node tools/quest-import-test.js",
     "data:import-layers": "node tools/import-layers.js",
     "data:layer-ref": "node tools/build-layer-ref.js",
     "dist": "electron-builder --win nsis",
