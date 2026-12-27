@@ -73,9 +73,32 @@ test('Datei: Fehlerfälle', () => {
   assert.strictEqual(QI.parseQuestFile(null).error, 'size');
 });
 
-test('Gebietszählung: Duplikate und Unsinn fallen weg', () => {
-  const parsed = parse([{ name: 'a' }], { regions: [{ region: 'mondstadt', done: 23, total: 25 }, { region: 'mondstadt', done: 1 }, { region: 'x', done: 1 }, { region: 'liyue', done: -1 }, { region: 'sumeru', done: 3 }] });
-  assert.deepStrictEqual(parsed.regions, [{ region: 'mondstadt', done: 23, total: 25 }, { region: 'sumeru', done: 3, total: null }]);
+test('Gebietszählung: mehrere Listen je Gebiet werden addiert, Unsinn fällt weg', () => {
+  const parsed = parse([{ name: 'a' }], { regions: [
+    { region: 'mondstadt', list: 'Mondstadt Quests', done: 23, total: 25 },
+    { region: 'natlan', list: 'Tribe A', done: 3, total: 5 },
+    { region: 'natlan', list: 'Tribe B', done: 2, total: 4 },
+    { region: 'x', done: 1 },
+    { region: 'liyue', done: -1 },
+    { region: 'sumeru', done: 3 },
+    { region: 'sumeru', done: 1, total: 6 },
+  ] });
+  assert.deepStrictEqual(parsed.regions, [
+    { region: 'mondstadt', done: 23, total: 25 },
+    { region: 'natlan', done: 5, total: 9 },
+    { region: 'sumeru', done: 4, total: null },
+  ]);
+});
+
+test('Datei des Scanners: zusätzliche Felder (list, matched) stören nicht', () => {
+  const parsed = parse([
+    { region: 'mondstadt', name: 'Windrise, Windfall', status: 'done', matched: true },
+    { region: 'mondstadt', name: 'Garbled by OCR', status: 'done', matched: false },
+  ], { regions: [{ region: 'mondstadt', list: 'Mondstadt Quests', done: 2, total: 25 }] });
+  const result = QI.plan(parsed, links);
+  assert.deepStrictEqual(result.notOnMap, ['Garbled by OCR']);
+  assert.deepStrictEqual(result.markers.sure, [1]);
+  assert.strictEqual(result.regions[0].mismatch, false);
 });
 
 test('Zuordnung: Gebiet + Name, Schreibweise egal', () => {
@@ -196,6 +219,18 @@ test('echte Daten: Mondstadt wie auf shays Bildschirmfotos (23 von 25), ohne die
     const marker = real.markers[id];
     assert(marker.q.every((slug) => !open.has(real.quests[slug].name)), `marker ${id} hängt an einer offenen Quest`);
   }
+});
+
+test('Ausgabe des Scanners (shays Mondstadt-Liste, 23 von 25): zählt wie das Spiel', () => {
+  const text = fs.readFileSync(path.join(__dirname, 'samples', 'quest-list-mondstadt.json'), 'utf8');
+  const parsed = QI.parseQuestFile(text);
+  assert.strictEqual(parsed.ok, true);
+  const result = QI.plan(parsed, real);
+  assert.deepStrictEqual([result.rows.done, result.rows.open], [23, 2]);
+  assert.deepStrictEqual(result.notOnMap, ['For a Tomorrow Without Tears', 'Song of the Dragon and Freedom', 'The Outlander Who Caught the Wind']);
+  assert.deepStrictEqual(result.regions.map((r) => [r.region, r.done, r.listDone, r.listTotal, r.mismatch]), [['mondstadt', 23, 23, 25, false]]);
+  assert.deepStrictEqual([result.markers.sure.length, result.markers.probable.length], [15, 4]);
+  assert(!/\buid\b/i.test(text), 'keine Konto-Angaben in der Datei');
 });
 
 // ---- Fundliste ----

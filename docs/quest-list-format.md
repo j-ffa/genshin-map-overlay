@@ -23,8 +23,9 @@ A small JSON file that a separate tool (for example a scanner that reads the in-
 | `quests[].name` | Required. The **English** quest name as the game's list and the wiki show it. The overlay never translates; a scanner running on a non-English game maps to the English name itself. |
 | `quests[].region` | `mondstadt`, `liyue`, `inazuma`, `sumeru`, `fontaine`, `natlan`, `nod-krai` or `snezhnaya`. Recommended; needed when a name exists in two regions (such quests are skipped without it). |
 | `quests[].status` | `done`, `open` or `unknown` (default). Write `done` only for a row the game shows as completed. Only `done` does anything; a quest missing from the file is never treated as not done. |
+| `quests[].matched` | Optional, informational: `false` for a row the scanner kept as read because it is not on its closed name list. Ignored; such a row simply matches no marker. |
 | `quests[].id` | Optional quest id (`region/slug`, as in `src/data/quest-links.json`), tried first. |
-| `regions[]` | Optional: the counts from the header of a list that was scanned completely (`23/25`). The overlay shows them and warns when the number of `done` rows differs. |
+| `regions[]` | Optional: the counts from the header of a list that was scanned completely (`23/25`), with an optional `list` name. A region can have several lists (Natlan's tribes) and so appear more than once; the overlay adds the numbers up per region, shows them, and warns when the number of `done` rows for the region differs. |
 | `tool`, `source`, `scannedAt` | Optional, informational. |
 
 The file must not contain the player's UID, account or player name, paths or any other screen text. UTF-8, at most 2 MB, a BOM is tolerated.
