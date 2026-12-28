@@ -117,28 +117,38 @@ function plan(parsed, links, { knownIds = null, found = null } = {}) {
   const doneQuests = new Set();
   const notOnMap = [];
   const ambiguous = [];
-  const seen = new Set();
   const perRegion = new Map();
   const regionOf = (region) => {
     if (!perRegion.has(region)) perRegion.set(region, { region, done: 0 });
     return perRegion.get(region);
   };
 
+  // Ein Titel kann in der Liste mehrfach vorkommen (zwei Zeilen „Treasure Lost, Treasure Found“): jede Zeile zählt für die
+  // Gebietszahl, aber erledigt ist die Quest nur, wenn ALLE ihre Zeilen erledigt sind
+  const groups = new Map();
   for (const entry of parsed.quests) {
-    if (entry.status !== 'done') {
-      rows[entry.status]++;
-      continue;
-    }
+    rows[entry.status]++;
     const slug = resolve(entry, links);
     const key = slug && slug !== 'ambiguous' ? slug : `${entry.region}|${normalize(entry.name)}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    rows.done++;
-    if (slug === 'ambiguous') ambiguous.push(entry.name);
-    else if (!slug) notOnMap.push(entry.name);
-    else doneQuests.add(slug);
-    const region = entry.region || (slug && slug !== 'ambiguous' ? links.quests[slug].region : '');
-    regionOf(region).done++;
+    if (!groups.has(key)) groups.set(key, { slug, name: entry.name, entries: 0, done: 0 });
+    const group = groups.get(key);
+    group.entries++;
+    if (entry.status === 'done') {
+      group.done++;
+      const region = entry.region || (slug && slug !== 'ambiguous' ? links.quests[slug].region : '');
+      regionOf(region).done++;
+    }
+  }
+  let partial = 0;
+  for (const group of groups.values()) {
+    if (group.done === 0) continue;
+    if (group.done < group.entries) {
+      partial++;
+      continue;
+    }
+    if (group.slug === 'ambiguous') ambiguous.push(group.name);
+    else if (!group.slug) notOnMap.push(group.name);
+    else doneQuests.add(group.slug);
   }
 
   const sure = [];
@@ -185,6 +195,7 @@ function plan(parsed, links, { knownIds = null, found = null } = {}) {
   return {
     rows,
     questsMatched: hasMarker.size,
+    partial,
     notOnMap,
     ambiguous,
     markers: { sure, probable, alreadyFound, missingInData, heldBack },
@@ -207,6 +218,7 @@ function summarize(result) {
     questsMatched: result.questsMatched,
     notOnMap: result.notOnMap.length,
     ambiguous: result.ambiguous.length,
+    partial: result.partial,
     sure: markers.sure.length,
     probable: markers.probable.length,
     alreadyFound: markers.alreadyFound,
