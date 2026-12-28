@@ -8,6 +8,8 @@ let selected = null;
 let editing = null;
 let draft = null;
 let confirming = null;
+// Questlisten-Import: null = Profilliste; sonst { kind: 'confirm' | 'result' | 'undone' | 'error', … }
+let importView = null;
 
 const tt = (key, params) => I18n.t(state.language, key, params);
 
@@ -45,6 +47,15 @@ function applyTexts() {
 
 function render() {
   applyTexts();
+  const importing = Boolean(importView);
+  for (const id of ['list', 'actions', 'foot']) $(id).hidden = importing;
+  document.querySelector('.hint').hidden = importing;
+  $('import-panel').hidden = !importing;
+  if (importing) {
+    renderImport();
+    api.height(Math.ceil($('card').getBoundingClientRect().height));
+    return;
+  }
   if (!state.list.some((p) => p.id === selected)) selected = state.active;
   if (!state.list.some((p) => p.id === editing)) editing = null;
   if (!state.list.some((p) => p.id === confirming)) confirming = null;
@@ -158,6 +169,131 @@ function move(step) {
   select(ids[Math.min(ids.length - 1, Math.max(0, index + step))]);
 }
 
+// ---------- Questliste importieren ----------
+
+function paragraph(text, className) {
+  return el('p', className || 'import-line', text);
+}
+
+// Gebietsnamen sind in beiden Sprachen gleich
+const REGION_NAMES = {
+  mondstadt: 'Mondstadt', liyue: 'Liyue', inazuma: 'Inazuma', sumeru: 'Sumeru', fontaine: 'Fontaine', natlan: 'Natlan', 'nod-krai': 'Nod-Krai', snezhnaya: 'Snezhnaya',
+};
+
+function regionName(code) {
+  return REGION_NAMES[code] || tt('import.regionUnknown');
+}
+
+function importButton(text, className, onClick) {
+  const button = el('button', className, text);
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+function closeImport() {
+  importView = null;
+  api.importCancel();
+  render();
+}
+
+function renderImport() {
+  const view = importView;
+  const panel = $('import-panel');
+  panel.replaceChildren();
+  const n = (value) => Number(value).toLocaleString(I18n.locale(state.language));
+
+  if (view.kind === 'error') {
+    const text = tt(`import.error.${view.error}`, { version: view.detail, detail: view.detail });
+    const buttons = el('div', 'import-buttons');
+    buttons.append(importButton(tt('import.ok'), 'small', closeImport));
+    panel.append(el('h2', 'import-title', tt('import.title')), paragraph(text, 'import-line warn'), buttons);
+    return;
+  }
+  if (view.kind === 'result' || view.kind === 'undone') {
+    const text = view.kind === 'result'
+      ? tt('import.done', { n: n(view.added), name: view.name })
+      : tt('import.undone', { n: n(view.removed) });
+    const buttons = el('div', 'import-buttons');
+    if (view.kind === 'result' && view.added > 0) {
+      buttons.append(importButton(tt('import.undo'), 'small', async () => {
+        const result = await api.importUndo();
+        if (!result) return;
+        state = result.state;
+        importView = { kind: 'undone', removed: result.removed };
+        render();
+      }));
+    }
+    buttons.append(importButton(tt('import.ok'), 'small', closeImport));
+    panel.append(el('h2', 'import-title', tt('import.title')), paragraph(text), buttons);
+    return;
+  }
+
+  const s = view.summary;
+  const fresh = s.sure + s.probable;
+  panel.append(el('h2', 'import-title', tt('import.titleInto', { name: view.name })));
+  panel.append(paragraph(tt('import.summaryQuests', { done: n(s.done), matched: n(s.questsMatched) })));
+  if (s.done === 0) panel.append(paragraph(tt('import.noneDone'), 'import-line warn'));
+  else if (s.sure + s.probable + s.alreadyFound === 0) panel.append(paragraph(tt('import.noMarkers'), 'import-line warn'));
+  else panel.append(paragraph(tt('import.summaryMarkers', { total: n(fresh + s.alreadyFound), sure: n(s.sure), probable: n(s.probable), already: n(s.alreadyFound) })));
+  if (s.notOnMap) panel.append(paragraph(tt('import.notOnMap', { n: n(s.notOnMap) }), 'import-line muted'));
+  if (s.ambiguous) panel.append(paragraph(tt('import.ambiguous', { n: n(s.ambiguous) }), 'import-line warn'));
+  if (s.heldBack) panel.append(paragraph(tt('import.heldBack', { n: n(s.heldBack) }), 'import-line muted'));
+
+  const regions = s.regions.filter((r) => r.done > 0 || r.listDone !== null);
+  if (regions.length) {
+    const list = el('ul', 'import-regions');
+    for (const r of regions) {
+      const line = el('li', r.mismatch ? 'warn' : '');
+      line.append(el('span', 'rname', regionName(r.region)));
+      const count = r.listDone !== null && r.listTotal !== null
+        ? tt('import.regionCount', { done: n(r.done), listDone: n(r.listDone), total: n(r.listTotal) })
+        : tt('import.regionDone', { done: n(r.done) });
+      line.append(el('span', 'rcount', count));
+      list.append(line);
+    }
+    panel.append(list);
+    if (regions.some((r) => r.mismatch)) panel.append(paragraph(tt('import.mismatch'), 'import-line warn'));
+  }
+
+  const buttons = el('div', 'import-buttons');
+  if (fresh === 0) {
+    panel.append(paragraph(s.alreadyFound ? tt('import.nothingNew') : tt('import.nothingToDo')));
+    buttons.append(importButton(tt('import.ok'), 'small', closeImport));
+  } else {
+    panel.append(paragraph(tt('import.ask', { name: view.name }), 'import-line ask'));
+    const apply = (mode) => async () => {
+      const result = await api.importApply(mode);
+      if (!result) {
+        closeImport();
+        return;
+      }
+      state = result.state;
+      importView = { kind: 'result', added: result.added, name: result.name };
+      render();
+    };
+    if (s.probable > 0 && s.sure > 0) {
+      buttons.append(importButton(tt('import.markAll', { n: n(fresh) }), 'small primary-small', apply('all')));
+      buttons.append(importButton(tt('import.markSure', { n: n(s.sure) }), 'small', apply('sure')));
+    } else {
+      buttons.append(importButton(tt('import.mark', { n: n(fresh) }), 'small primary-small', apply(s.probable > 0 ? 'all' : 'sure')));
+    }
+    buttons.append(importButton(tt('import.cancel'), 'small', closeImport));
+  }
+  panel.append(buttons);
+  if (s.probable > 0) panel.append(paragraph(tt('import.probableNote'), 'import-line muted'));
+}
+
+async function startImport() {
+  const result = await api.importPick(selected);
+  if (!result || result.cancelled) return;
+  importView = result.error
+    ? { kind: 'error', error: result.error, detail: result.detail }
+    : { kind: 'confirm', summary: result.summary, name: result.name };
+  render();
+}
+
+$('import').addEventListener('click', startImport);
+
 $('add').addEventListener('click', async () => {
   const result = await api.add();
   if (!result) return;
@@ -177,6 +313,10 @@ $('ask').addEventListener('change', (event) => api.ask(event.target.checked));
 // Enter = Weiter, Esc = so lassen, Pfeile = Auswahl; nicht beim Tippen oder auf Knöpfen
 document.addEventListener('keydown', (event) => {
   if (!state || editing || event.target.tagName === 'INPUT' && event.target.type === 'text') return;
+  if (importView) {
+    if (event.key === 'Escape') closeImport();
+    return;
+  }
   if (event.key === 'Escape') {
     if (confirming) {
       confirming = null;
