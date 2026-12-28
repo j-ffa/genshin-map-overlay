@@ -78,6 +78,8 @@ def _report(events) -> None:
             log(f"\nFound the list: {ev.text}")
         elif ev.kind == "row":
             log("    " + ev.text)
+        elif ev.kind == "jump":
+            log("  ! " + ev.text)
         else:
             log("  " + ev.text)
 

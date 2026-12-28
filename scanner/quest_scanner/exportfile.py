@@ -3,6 +3,10 @@
 Only what the format asks for is written: quest names, a region, a status, per-list counts. Never the UID, the
 player name, paths or any other screen text. Repeated runs add to the same file: each quest is replaced by its
 newest reading, quests from regions that were not scanned this time are kept.
+
+A title that stands on two rows of one list (Liyue's "Treasure Lost, Treasure Found") gets one entry per row, each with
+its own status and an `occurrence` number. An importer must treat such a name as done only when every one of its entries
+is done.
 """
 
 from __future__ import annotations
@@ -29,21 +33,27 @@ def _qkey(q: dict) -> tuple[str, str]:
 
 def build_document(session: Session, previous: dict | None = None, now: _dt.datetime | None = None) -> dict:
     now = now or _dt.datetime.now(_dt.timezone.utc)
-    quests: dict[tuple[str, str], dict] = {}
+    quests: dict[tuple[str, str], list[dict]] = {}
     regions: dict[tuple[str, str], dict] = {}
     if previous and previous.get("format") == FORMAT and previous.get("version") == VERSION:
         for q in previous.get("quests", []):
             if isinstance(q, dict) and q.get("name"):
-                quests[_qkey(q)] = q
+                quests.setdefault(_qkey(q), []).append(q)
         for r in previous.get("regions", []):
             if isinstance(r, dict) and r.get("region"):
                 regions[(r["region"], r.get("list", ""))] = r
     for lst in session.lists.values():
-        for row in lst.believed_rows():
+        fresh: dict[tuple[str, str], list[dict]] = {}
+        for row in sorted(lst.believed_rows(), key=lambda r: (r.base.lower(), r.occurrence)):
             entry = {"region": lst.region, "name": row.name, "status": row.state()}
             if not row.matched:
                 entry["matched"] = False  # not on the scanner's list of known names: kept as read, ignored by the overlay
-            quests[_qkey(entry)] = entry
+            fresh.setdefault(_qkey(entry), []).append(entry)
+        for k, entries in fresh.items():
+            if len(entries) > 1:  # one list can carry a title twice: one entry per row, told apart by `occurrence`
+                for n, e in enumerate(entries, 1):
+                    e["occurrence"] = n
+            quests[k] = entries  # the newest reading replaces what an earlier run wrote for this title
         if lst.complete:
             counts = lst.header_counts()
             regions[(lst.region, lst.category)] = {
@@ -55,7 +65,8 @@ def build_document(session: Session, previous: dict | None = None, now: _dt.date
         "source": "reputation-list",
         "scannedAt": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
         "regions": sorted(regions.values(), key=lambda r: (r["region"], r.get("list", ""))),
-        "quests": sorted(quests.values(), key=lambda q: (q.get("region", ""), q["name"].lower())),
+        "quests": sorted((e for entries in quests.values() for e in entries),
+                         key=lambda q: (q.get("region", ""), q["name"].lower(), q.get("occurrence", 1))),
     }
 
 
