@@ -238,6 +238,7 @@ function renderImport() {
   if (s.notOnMap) panel.append(paragraph(tt('import.notOnMap', { n: n(s.notOnMap) }), 'import-line muted'));
   if (s.ambiguous) panel.append(paragraph(tt('import.ambiguous', { n: n(s.ambiguous) }), 'import-line warn'));
   if (s.heldBack) panel.append(paragraph(tt('import.heldBack', { n: n(s.heldBack) }), 'import-line muted'));
+  if (s.partial) panel.append(paragraph(tt('import.partial', { n: n(s.partial) }), 'import-line muted'));
 
   const regions = s.regions.filter((r) => r.done > 0 || r.listDone !== null);
   if (regions.length) {
