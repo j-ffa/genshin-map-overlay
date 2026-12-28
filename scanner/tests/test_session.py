@@ -329,3 +329,11 @@ def test_log_is_on_disk_after_every_frame(tmp_path):
     log.frame(view(("A", CLAIMED), total=4), "")
     assert "list" in path.read_text(encoding="utf-8")  # readable while the scanner is still running
     log.close()
+
+
+def test_another_screen_with_a_progress_header_is_not_a_list():
+    s = Session()
+    fr = frame([], done=57, total=200)
+    fr.header.region, fr.header.region_text, fr.header.category = None, "Cha", ""
+    assert s.add(fr) == []
+    assert s.lists == {} and not s.anything()

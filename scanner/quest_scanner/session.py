@@ -254,6 +254,8 @@ class Session:
         if not fr.is_list or fr.header is None:
             return []
         h = fr.header
+        if not fr.rows and h.region is None and not h.category.strip():
+            return []  # "57/200 Completion Progress" also heads other screens: no breadcrumb, no rows, no list
         key = self._find_list(h)
         events: list[Event] = []
         lst = self.lists.get(key)

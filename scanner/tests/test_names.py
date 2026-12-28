@@ -56,3 +56,11 @@ def test_a_longer_or_numbered_title_is_a_different_quest():
     assert b.snap("Hereafter Part 2", "x").name is None  # other digit
     assert b.snap("Hereafter Part l", "x").name == "Hereafter Part 1"  # a misread digit is still noise
     assert b.snap("The Great Mountain Surveys", "x").name == "The Great Mountain Survey"  # one stray letter
+
+
+def test_archon_quest_chapters_read_in_the_real_game_are_on_the_list(book):
+    for region, title in (("inazuma", "Omnipresence Over Mortals"), ("inazuma", "Stillness,the Sublimation of Shadow"),
+                          ("sumeru", "Akasha Pulses, the Kalpa Flame Rises"), ("sumeru", "Dreams, Emptiness, Deception")):
+        m = book.snap(title, region)
+        assert m is not None and m.ratio >= 0.9, title
+    assert book.snap("Stillness,the Sublimation of Shadow", "inazuma").name == "Stillness, the Sublimation of Shadow"
