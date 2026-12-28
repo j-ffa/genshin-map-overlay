@@ -13,6 +13,12 @@ if __name__ == "__main__":
         sys.exit(130)
     except Exception:
         # a double-clicked program would close its window on the error before anyone could read it
+        try:  # the status window may have minimised the console
+            from quest_scanner.window import restore_own_console
+
+            restore_own_console()
+        except Exception:
+            pass
         traceback.print_exc()
         if getattr(sys, "frozen", False):
             try:

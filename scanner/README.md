@@ -11,18 +11,22 @@ list. Like any tool that reads the screen it is outside the game's own feature s
 ## Using it
 
 1. Keep the game in **English**, in a **16:9** window or borderless (not exclusive fullscreen, which cannot be captured).
-2. Start `quest-scanner.exe`. A console window opens and waits for the game.
+2. Start `quest-scanner.exe`. A small **status window** opens on the left of the game and stays on top of it. (A console
+   window opens too; it only repeats what the status window says and can stay minimised.)
 3. In game, open a region's reputation list: the screen headed **"N/M Completion Progress"**.
-4. Scroll through it slowly with the mouse wheel. The console prints every quest as it is read (`+ Will of Stone
-   [claimed]`) and how many rows it has read of the game's total. Once the two agree it checks that the claimed rows
-   add up to the game's count ("matches the game's 23/25").
-   If the list stops one or two short, the console says what is missing: a card on screen that could not be read (and
-   between which two quests it sits), known quests that have not been seen yet, titles read only once. It does that by
-   itself after 20 seconds without progress, or when you type `?` and press Enter.
-   If you scroll so far that a view shares no quest with the previous one, it says so ("Scrolled too far?") and, at
-   the end, which two views were never seen together; scroll back over that stretch slowly.
-5. Do the same for the other regions you want, then press **Enter** in the console. The file is saved
-   (`genshin-quests.json` next to the program) and is also saved while you go.
+4. Scroll through it slowly with the mouse wheel. The status window says what it is doing, how many of the list's rows
+   it has read (with a progress bar), and when the list is complete ("Liyue is complete: 60 rows read, 43 claimed: the
+   game says 43/60"; it beeps once). Scroll slowly: if you jump so far that a view shares no quest with the last one,
+   it says "Scrolled too far" and which stretch was skipped. If the list stops a row or two short it says what is
+   missing: a card that could not be read (and between which two quests), known quests not seen yet.
+5. Do the same for the other regions you want, then press **Finish and save** in the status window. The file is saved
+   (`genshin-quests.json` next to the program) and is also saved while you go. Pressing Enter in the console does the
+   same; typing `?` and Enter there prints the long version of what is missing.
+
+The status window never takes the keyboard focus from the game, and it stays off the part of the picture that is read
+(the scanner reads the screen, so a window over the quest list would be read as part of it): it sits at the left edge,
+and moves back there if you drag it onto the list. You can drag it elsewhere on the left, or to a second monitor.
+`--no-window` shows progress in the console only (as before), `--no-sound` turns the beep off.
 
 Running it again later adds to the same file: quests are replaced by their newest reading, other regions are kept.
 `--fresh` starts a new file. `--out PATH` chooses the file. Rows that were read are saved even when a list is not
@@ -43,7 +47,7 @@ Format `genshin-quest-list` version 1 (the overlay's importer defines it):
 ```json
 {
   "format": "genshin-quest-list", "version": 1,
-  "tool": { "name": "quest-scanner", "version": "0.3.0" },
+  "tool": { "name": "quest-scanner", "version": "0.4.0" },
   "source": "reputation-list", "scannedAt": "2026-12-27T21:00:00Z",
   "regions": [ { "region": "mondstadt", "list": "Mondstadt Quests", "done": 23, "total": 25 } ],
   "quests": [
@@ -85,21 +89,27 @@ A frame takes about a second on a normal CPU.
 
 ## What has been checked, and what has not
 
-Checked live by the project's owner on a real Windows game window: Mondstadt reads 25 of 25 with 23 claimed. Liyue
-read 59 of 60 in builds 0.1.0 and 0.2.0 because two rows share one title and were merged; 0.3.0 counts both (not yet
-confirmed in the game). Checked on screenshots: the five Mondstadt list screenshots (2560x1440, English): 25 of 25 names, 23 claimed, matching the header's
-23/25; the same at 1920x1080, 1440x810 and 1280x720, with JPEG compression, noise and a darker picture; simulated
-scrolling with cut-off cards; the single-file build, run on those screenshots, on Linux. On Windows (GitHub's runner): the
-tests pass, the .exe builds and reads two synthetic list screenshots correctly.
+Checked live by the project's owner on a real Windows game window (build 0.3.0): Mondstadt 25 of 25 rows with 23
+claimed, Liyue 60 of 60 with 43 claimed (it has two rows with the same title), Inazuma 45 of 45 with 38 claimed and
+Sumeru 38 of 38 with 24 claimed, each matching the game's own "N/M" header; no quest was missed. (Builds 0.1.0 and
+0.2.0 stopped at 59 of 60 in Liyue because two rows share a title and were merged.)
 
+Checked on screenshots: the five Mondstadt list screenshots (2560x1440, English): 25 of 25 names, 23 claimed, matching
+the header's 23/25; the same at 1920x1080, 1440x810 and 1280x720, with JPEG compression, noise and a darker picture;
+simulated scrolling with cut-off cards; the single-file build, run on those screenshots, on Linux. On Windows (GitHub's
+runner): the tests pass, the .exe builds, reads two synthetic list screenshots correctly and opens its status window.
 Checked on a simulated Liyue list (60 rows, the repeated title, real text recognition) scrolled fast and slowly, up
 and down, and in random order: 60 of 60 rows and the right claimed count whenever the views cover the whole list.
-Scrolling so fast that views do not overlap leaves rows unread, and the console says where.
+Scrolling so fast that views do not overlap leaves rows unread, and the program says where.
+
+The status window was tried with a virtual display and with the automated tests; on a real game window it has not been
+tried yet (stays on top of a borderless game, placement on a second monitor, high DPI scaling).
 
 **Not** checked yet, because nobody has run it there: exclusive fullscreen (it warns when the capture is black), any
-region other than Mondstadt and Liyue (the layout is assumed the same; Natlan's tribe
-lists and the Nod-Krai / Snezhnaya lists have not been seen), other game languages, other aspect ratios, the
-finished-but-unclaimed row, and the names that are not on the bundled list (Archon quest chapters of other regions).
+region other than Mondstadt, Liyue, Inazuma and Sumeru (the layout is assumed the same; Natlan's tribe lists and the
+Nod-Krai / Snezhnaya lists have not been seen, nor Fontaine's), other game languages, other aspect ratios, the
+finished-but-unclaimed row, and Archon quest chapter names of regions not seen yet (they are kept as read with
+`"matched": false`).
 
 ## Build and test
 
