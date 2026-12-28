@@ -177,12 +177,31 @@ test('Gebiete: Zählung aus der Datei gegen den Kopf der Liste', () => {
   ]);
 });
 
-test('doppelte Zeilen zählen einmal', () => {
-  const result = QI.plan(parse([
-    { name: 'Windrise, Windfall', region: 'mondstadt', status: 'done' },
-    { name: 'windrise windfall', region: 'mondstadt', status: 'done' },
-  ]), links);
-  assert.strictEqual(result.rows.done, 1);
+test('Titel mehrfach in der Liste: erledigt nur, wenn alle Zeilen erledigt sind', () => {
+  const row = (status, extra = {}) => ({ name: 'Windrise, Windfall', region: 'mondstadt', status, ...extra });
+  // beide Zeilen „Claimed“: erledigt, beide zählen für die Gebietszahl
+  const both = QI.plan(parse([row('done', { occurrence: 1 }), row('done', { occurrence: 2 })], { regions: [{ region: 'mondstadt', done: 2, total: 2 }] }), links);
+  assert.deepStrictEqual([both.rows.done, both.partial], [2, 0]);
+  assert.deepStrictEqual(both.markers.sure, [1]);
+  assert.strictEqual(both.regions[0].mismatch, false);
+  // eine Zeile offen, unbekannt oder fehlend gelesen: nicht erledigt, Marker bleiben frei
+  for (const other of ['open', 'unknown']) {
+    const one = QI.plan(parse([row('done', { occurrence: 1 }), row(other, { occurrence: 2 })], { regions: [{ region: 'mondstadt', done: 1, total: 2 }] }), links);
+    assert.deepStrictEqual([one.rows.done, one.rows[other], one.partial], [1, 1, 1], other);
+    assert.deepStrictEqual([one.markers.sure, one.markers.probable], [[], []], other);
+    assert.strictEqual(one.questsMatched, 0);
+    assert.strictEqual(one.regions[0].mismatch, false, 'eine Zeile erledigt = Kopf der Liste 1');
+    assert.strictEqual(QI.summarize(one).partial, 1);
+  }
+  // Reihenfolge der Zeilen spielt keine Rolle
+  const reversed = QI.plan(parse([row('open'), row('done')]), links);
+  assert.deepStrictEqual([reversed.markers.sure, reversed.partial], [[], 1]);
+  // auch ohne Gebiet oder über die id zusammengefasst
+  const mixed = QI.plan(parse([{ name: 'Windrise, Windfall', status: 'done' }, { id: 'mondstadt/windrise-windfall', name: 'x', status: 'open' }]), links);
+  assert.deepStrictEqual([mixed.markers.sure, mixed.partial], [[], 1]);
+  // zwei Zeilen mit dem Namen einer unbekannten Quest: zählt einmal als „nicht auf der Karte“
+  const unknown = QI.plan(parse([{ name: 'No such quest', region: 'liyue', status: 'done' }, { name: 'No such quest', region: 'liyue', status: 'done' }]), links);
+  assert.deepStrictEqual([unknown.rows.done, unknown.notOnMap], [2, ['No such quest']]);
 });
 
 // ---- mit den echten Daten ----
