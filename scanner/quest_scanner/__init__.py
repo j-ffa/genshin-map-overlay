@@ -4,4 +4,4 @@ Passive by design: it only looks at pixels of the game window (screen capture + 
 It never touches the game's files, memory, network traffic or input.
 """
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

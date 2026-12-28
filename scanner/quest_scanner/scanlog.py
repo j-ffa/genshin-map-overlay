@@ -40,6 +40,15 @@ class ScanLog:
 
     def note(self, text: str) -> None:
         self.line(f"[{time.monotonic() - self.t0:7.1f}s] {text}")
+        self.flush()
+
+    def flush(self) -> None:
+        """Written to disk at once: the file may be copied while the scanner is still running."""
+        if self._f is not None:
+            try:
+                self._f.flush()
+            except OSError:
+                pass
 
     def frame(self, fr: FrameRead, source: str = "", events: list[Event] | None = None) -> None:
         self.n += 1
@@ -60,8 +69,9 @@ class ScanLog:
                 if a.y + 0.07 < bx.yc < b.y - 0.03:
                     self.line(f"      x {bx.x0:.3f}-{bx.x1:.3f} y {bx.y0:.3f}-{bx.y1:.3f} score {bx.score:.2f} {bx.text!r}")
         for e in events or []:
-            if e.kind in ("list-started", "complete"):
+            if e.kind in ("list-started", "complete", "jump"):
                 self.note(e.text)
+        self.flush()
 
     def close(self) -> None:
         if self._f is not None:
