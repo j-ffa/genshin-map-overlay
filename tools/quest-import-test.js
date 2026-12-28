@@ -252,6 +252,33 @@ test('Ausgabe des Scanners (shays Mondstadt-Liste, 23 von 25): zählt wie das Sp
   assert(!/\buid\b/i.test(text), 'keine Konto-Angaben in der Datei');
 });
 
+test('Ausgabe des Scanners mit doppeltem Titel (Liyue, „Treasure Lost, Treasure Found“ zweimal)', () => {
+  const load = (name) => {
+    const text = fs.readFileSync(path.join(__dirname, 'samples', `quest-list-liyue-repeated-title-${name}.json`), 'utf8');
+    assert(!/\buid\b/i.test(text), 'keine Konto-Angaben in der Datei');
+    const parsed = QI.parseQuestFile(text);
+    assert.strictEqual(parsed.ok, true);
+    return QI.plan(parsed, real);
+  };
+  const hasMarker = (result, id) => result.markers.probable.map(String).includes(String(id));
+  // beide Zeilen erledigt: die Quest zählt, ihr Marker 4520 (wahrscheinlich) wird gesetzt, Gebietszahl 43 = Kopf der Liste
+  const both = load('both-done');
+  assert.deepStrictEqual([both.rows.done, both.rows.open, both.partial], [43, 17, 0]);
+  assert.deepStrictEqual(both.regions.map((r) => [r.region, r.done, r.listDone, r.listTotal, r.mismatch]), [['liyue', 43, 43, 60, false]]);
+  assert.strictEqual(hasMarker(both, 4520), true);
+  assert.strictEqual(both.markers.probable.length, 38);
+  // eine Zeile offen: Quest und Marker 4520 bleiben unberührt, die Datei sagt es, die Gebietszahl 42 stimmt trotzdem
+  const one = load('one-open');
+  assert.deepStrictEqual([one.rows.done, one.rows.open, one.partial], [42, 18, 1]);
+  assert.deepStrictEqual(one.regions.map((r) => [r.region, r.done, r.listDone, r.listTotal, r.mismatch]), [['liyue', 42, 42, 60, false]]);
+  assert.strictEqual(hasMarker(one, 4520), false);
+  assert.strictEqual(one.markers.probable.length, 37);
+  assert.strictEqual(QI.summarize(one).partial, 1);
+  // sonst gleich: dieselben sicheren Marker, dieselben Quests ohne Marker
+  assert.deepStrictEqual(one.markers.sure, both.markers.sure);
+  assert.deepStrictEqual(one.notOnMap, both.notOnMap);
+});
+
 // ---- Fundliste ----
 
 test('Fundliste: addMany/removeMany, speichern, Sicherung', () => {
