@@ -47,3 +47,12 @@ def test_ambiguous_near_match_is_not_snapped():
     b = NameBook({"x": ["The Silent Garden Path", "The Silent Garden Pass"]})
     assert b.snap("The Silent Garden Pa", "x").name is None  # equally close to both
     assert b.snap("The Silent Garden Path", "x").name == "The Silent Garden Path"
+
+
+def test_a_longer_or_numbered_title_is_a_different_quest():
+    b = NameBook({"x": ["The Great Mountain Survey", "Hereafter Part 1", "Snow"]})
+    assert b.snap("The Great Mountain Survey II", "x").name is None  # tail "II"
+    assert b.snap("The Great Mountain Survey III", "x").name is None
+    assert b.snap("Hereafter Part 2", "x").name is None  # other digit
+    assert b.snap("Hereafter Part l", "x").name == "Hereafter Part 1"  # a misread digit is still noise
+    assert b.snap("The Great Mountain Surveys", "x").name == "The Great Mountain Survey"  # one stray letter

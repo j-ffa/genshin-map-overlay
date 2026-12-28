@@ -99,3 +99,46 @@ def test_live_loop_waits_for_the_game_window(tmp_path, monkeypatch, book, capsys
 
 def test_default_output_name():
     assert cli.default_out().name == "genshin-quests.json"
+
+
+def test_stalled_list_says_what_is_missing(tmp_path, monkeypatch, recorded, book, capsys):
+    clock = {"t": 1000.0}
+
+    class FakeTime:
+        @staticmethod
+        def monotonic():
+            return clock["t"]
+
+        @staticmethod
+        def sleep(s):
+            clock["t"] += 1.0  # one second per capture
+
+    seq = []
+    for i in range(30):  # the player keeps flipping between two pages and never gets further
+        seq += [list_frame(i % 2)] * 3
+    monkeypatch.setattr(cli, "ScreenSource", lambda whole_screen=False: FakeSource(seq))
+    monkeypatch.setattr(cli, "time", FakeTime)
+    out = tmp_path / "genshin-quests.json"
+    args = cli.parse_args(["--out", str(out), "--interval", "0"])
+    engine = FakeEngine(recorded["pages"][:2])
+    assert cli.run_live(args, out, engine, book, Session()) == 0
+    text = capsys.readouterr().out
+    assert "Progress has stalled" in text
+    assert "15 of the game's 25 rows still not read" in text
+    assert "Known quests of this region not seen yet" in text
+    assert "+ Windrise, Windfall  [claimed]" in text  # rows are announced by name as they are read
+    # the log next to the output file says what was seen
+    log_text = out.with_suffix(".log").read_text(encoding="utf-8")
+    assert "Windrise, Windfall" in log_text and "list 'Mondstadt'" in log_text
+    # and carries nothing but quest text: no UID-like numbers
+    import re
+    assert not re.search(r"\d{6,}", log_text)
+
+
+def test_no_log_option(tmp_path, monkeypatch, recorded, book):
+    seq = [list_frame(0)] * 4
+    monkeypatch.setattr(cli, "ScreenSource", lambda whole_screen=False: FakeSource(seq))
+    out = tmp_path / "q.json"
+    args = cli.parse_args(["--out", str(out), "--interval", "0", "--no-log"])
+    cli.run_live(args, out, FakeEngine(recorded["pages"]), book, Session())
+    assert not out.with_suffix(".log").exists()

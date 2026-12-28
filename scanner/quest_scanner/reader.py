@@ -33,6 +33,8 @@ TITLE_X = (0.595, 0.645)  # left edge of the quest title
 STATUS_X0 = 0.80  # status text sits at the right end of the card
 STATUS_X1 = 0.99
 STATUS_DY = (0.03, 0.10)  # status line centre is this far below the title line centre
+CARD_PITCH = 0.1533  # distance from one card to the next, fraction of the frame height
+SAME_LINE = 0.012  # text boxes whose centres are this close vertically are one line
 
 CLAIMED = "claimed"
 NOT_ACHIEVED = "not_achieved"
@@ -61,6 +63,17 @@ class RowRead:
     state: str  # CLAIMED / NOT_ACHIEVED / OTHER
     status_text: str
     title_score: float
+    y: float = 0.0  # vertical centre of the title line, fraction of the frame height
+
+
+@dataclass
+class Gap:
+    """Two rows read one after the other whose distance says that `hidden` cards sit between them: cards that were
+    on screen, fully inside the list, and could not be read."""
+
+    above: int  # index into FrameRead.rows
+    below: int
+    hidden: int
 
 
 @dataclass
@@ -69,6 +82,8 @@ class FrameRead:
     header: Header | None = None
     rows: list[RowRead] = field(default_factory=list)
     skipped: int = 0  # title lines seen without a complete card (cut by the list edge, or no status found)
+    gaps: list[Gap] = field(default_factory=list)
+    boxes: list[Box] = field(default_factory=list)  # everything recognised in the panel (for the log)
 
 
 def slug_from_text(text: str) -> str:
@@ -155,7 +170,17 @@ def parse_header(panel: list[Box], crumb: list[Box], book: NameBook) -> tuple[bo
     return True, Header(region_slug(region_text), region_text, category, done, total)
 
 
-def parse_rows(panel: list[Box], region: str | None, book: NameBook) -> tuple[list[RowRead], int]:
+def _title_line(anchor: Box, panel: list[Box]) -> tuple[str, float]:
+    """The anchor box plus any boxes to its right on the same line (a long title can come back in pieces)."""
+    parts = [anchor]
+    for b in panel:
+        if b is not anchor and abs(b.yc - anchor.yc) < SAME_LINE and b.x0 >= anchor.x1 - 0.01 and b.x1 <= STATUS_X1:
+            parts.append(b)
+    parts.sort(key=lambda b: b.x0)
+    return " ".join(b.text for b in parts), min(b.score for b in parts)
+
+
+def parse_rows(panel: list[Box], region: str | None, book: NameBook) -> tuple[list[RowRead], int, list[Gap]]:
     titles, statuses = [], []
     for b in panel:
         if b.y0 < HEADER_BOTTOM:
@@ -174,18 +199,29 @@ def parse_rows(panel: list[Box], region: str | None, book: NameBook) -> tuple[li
         if s.y1 > LIST_BOTTOM:
             skipped += 1
             continue
-        m = book.snap(t.text, region)
-        name = m.name or re.sub(r"\s+", " ", t.text).strip()
-        rows.append(RowRead(name, t.text, m.name is not None, m.ratio, decide_state(s.text, s.rgb), s.text, t.score))
-    return rows, skipped
+        text, score = _title_line(t, panel)
+        m = book.snap(text, region)
+        name = m.name or re.sub(r"\s+", " ", text).strip()
+        rows.append(RowRead(name, text, m.name is not None, m.ratio, decide_state(s.text, s.rgb), s.text, score, t.yc))
+    return rows, skipped, find_gaps(rows)
+
+
+def find_gaps(rows: list[RowRead]) -> list[Gap]:
+    gaps = []
+    for i in range(len(rows) - 1):
+        steps = (rows[i + 1].y - rows[i].y) / CARD_PITCH
+        hidden = round(steps) - 1
+        if hidden >= 1 and abs(steps - round(steps)) < 0.25:
+            gaps.append(Gap(i, i + 1, hidden))
+    return gaps
 
 
 def parse(panel: list[Box], crumb: list[Box], book: NameBook) -> FrameRead:
     is_list, header = parse_header(panel, crumb, book)
     if not is_list:
         return FrameRead()
-    rows, skipped = parse_rows(panel, header.region if header else None, book)
-    return FrameRead(True, header, rows, skipped)
+    rows, skipped, gaps = parse_rows(panel, header.region if header else None, book)
+    return FrameRead(True, header, rows, skipped, gaps, panel)
 
 
 # ---- frames ---------------------------------------------------------------------------------------------

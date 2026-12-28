@@ -20,3 +20,4 @@ scanner/dist/
 scanner/build/
 scanner/**/__pycache__/
 scanner/.pytest_cache/
+scanner/genshin-quests.*
