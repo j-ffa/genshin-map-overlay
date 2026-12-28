@@ -11,4 +11,8 @@ contextBridge.exposeInMainWorld('profileApi', {
   ask: (on) => ipcRenderer.send('profiles:ask', on),
   close: () => ipcRenderer.send('profiles:close'),
   height: (px) => ipcRenderer.send('profiles:height', px),
+  importPick: (id) => ipcRenderer.invoke('profiles:import-pick', id),
+  importApply: (mode) => ipcRenderer.invoke('profiles:import-apply', mode),
+  importUndo: () => ipcRenderer.invoke('profiles:import-undo'),
+  importCancel: () => ipcRenderer.send('profiles:import-cancel'),
 });

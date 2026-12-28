@@ -41,6 +41,30 @@ class FoundStore {
     return this.ids.has(n);
   }
 
+  // Mehrere Marker auf einmal (Import einer Questliste); gibt nur die wirklich neuen bzw. entfernten Ids zurück
+  addMany(ids) {
+    const added = [];
+    for (const raw of ids) {
+      const n = Number(raw);
+      if (Number.isFinite(n) && !this.ids.has(n)) {
+        this.ids.add(n);
+        added.push(n);
+      }
+    }
+    if (added.length) this.saveSoon();
+    return added;
+  }
+
+  removeMany(ids) {
+    const removed = [];
+    for (const raw of ids) {
+      const n = Number(raw);
+      if (this.ids.delete(n)) removed.push(n);
+    }
+    if (removed.length) this.saveSoon();
+    return removed;
+  }
+
   list() {
     return [...this.ids];
   }

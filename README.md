@@ -142,6 +142,12 @@ Found markers are saved only on your PC (`%APPDATA%\Genshin Map Overlay\found.js
 - Before the first change after each start the overlay backs up the list (the last 20 per profile).
   If the file gets damaged, it loads the newest backup by itself. Deleted profiles also end up there.
   Tray menu → **Advanced** → **Open backups folder**.
+- **Import quest list…** (same window) marks the world quests that a file lists as done as found, for the
+  selected profile. The file comes from a separate scanner tool, not from the overlay; its format is in
+  [docs/quest-list-format.md](docs/quest-list-format.md). The overlay shows how many quests the file marks as
+  done and how many markers they match, asks before it marks anything, backs up the list first and offers
+  **Undo**. It only adds found markers. Which quest each world quest marker belongs to is in
+  `src/data/quest-links.json`; markers without a known quest are left alone.
 
 ### Minimap
 

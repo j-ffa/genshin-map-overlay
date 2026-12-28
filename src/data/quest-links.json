@@ -1,0 +1,5903 @@
+{
+ "version": 2,
+ "generated": "2026-12-27",
+ "markers_feed": "markers_all.v5.compressed.json, 593 Teyvat o52 markers",
+ "about": "Which quest each Teyvat world quest marker (type o52) starts or belongs to. Quest names only. A marker may carry several quests (hub). Markers not listed under markers are unmapped.",
+ "confidence": {
+  "high": "quest named outright for this marker",
+  "medium": "named but title or pin needs a second check",
+  "low": "probably an Archon quest step or unclear"
+ },
+ "source": {
+  "map": "looked up on the HoYoLAB map pin at the same position",
+  "notes": "quest named twice or more in community notes on the marker, matched to the wiki reputation list",
+  "map+kongying": "HoYoLAB pin name, independently confirmed by a hand check on the Kongying Tavern map (Chinese name matched to the English title through the wiki)"
+ },
+ "quests": {
+  "fontaine/a-brush-of-seafoam-and-crimson": {
+   "name": "A Brush of Seafoam and Crimson",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/a-certain-stamp": {
+   "name": "A Certain Stamp",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/a-fontanian-message": {
+   "name": "A Fontanian Message",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/a-gift-from-the-sea-spirits": {
+   "name": "A Gift from the Sea Spirits",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/a-letter": {
+   "name": "A Letter",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/an-expected-lie": {
+   "name": "An Expected Lie",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/an-expected-plan": {
+   "name": "An Expected Plan",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/an-eye-for-an-eye": {
+   "name": "An Eye for an Eye",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/ann-of-the-narzissenkreuz": {
+   "name": "Ann of the Narzissenkreuz",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/aqueous-tidemarks": {
+   "name": "Aqueous Tidemarks",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/both-brains-and-brawn": {
+   "name": "Both Brains and Brawn",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/canticles-of-harmony": {
+   "name": "Canticles of Harmony",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/cupids-lover": {
+   "name": "Cupid's Lover",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/danger-lurks-everywhere-in-fontaine": {
+   "name": "Danger Lurks Everywhere in Fontaine",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/echoes-of-the-ancient-world": {
+   "name": "Echoes of the Ancient World",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/fishing-game": {
+   "name": "Fishing Game",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/fontaine-research-institute-chronicles": {
+   "name": "Fontaine Research Institute Chronicles",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/fontaine-research-institute-stagnating-in-the-rubble": {
+   "name": "Fontaine Research Institute, Stagnating in the Rubble",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/free-verse": {
+   "name": "Free Verse",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/good-stuff-but-terrible-taste": {
+   "name": "Good Stuff, but Terrible Taste",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/happy-birthday": {
+   "name": "Happy Birthday",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/hereafter": {
+   "name": "Hereafter...",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/hey-this-isn-t-pumpkin-soup": {
+   "name": "\"Hey, this isn't Pumpkin Soup...\"",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/if-she-no-longer-dreams-of-you": {
+   "name": "If She No Longer Dreams of You...",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/impromptu-poem-of-the-crimson-dawn": {
+   "name": "Impromptu Poem of the Crimson Dawn",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/in-expert-company-i": {
+   "name": "In Expert Company? (I)",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/in-expert-company-ii": {
+   "name": "In Expert Company? (II)",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/in-search-of-lost-time": {
+   "name": "In Search of Lost Time",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/in-the-wake-of-narcissus": {
+   "name": "In the Wake of Narcissus",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/initial-facts": {
+   "name": "Initial Facts",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/kingdom-through-the-looking-glass": {
+   "name": "Kingdom through the Looking-Glass",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/latecoming-homecoming": {
+   "name": "Latecoming Homecoming",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/leroy": {
+   "name": "Leroy",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/limner-dreamer-and-robotic-dog": {
+   "name": "Limner, Dreamer, and Robotic Dog",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/our-purpose-is-in-another-canal": {
+   "name": "Our Purpose Is in Another Canal",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/pursuit": {
+   "name": "Pursuit",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/questioning-melusine-and-answering-machine": {
+   "name": "Questioning Melusine and Answering Machine",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/road-to-the-singularity": {
+   "name": "Road to the Singularity",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/scenes-from-life-in-meropide-a-raw-deal": {
+   "name": "Scenes from Life in Meropide: A Raw Deal",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/scenes-from-life-in-meropide-an-actors-training": {
+   "name": "Scenes from Life in Meropide: An Actor's Training",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/scenes-from-life-in-meropide-chit-chat": {
+   "name": "Scenes from Life in Meropide: Chit-Chat",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/scenes-from-life-in-meropide-dead-end": {
+   "name": "Scenes from Life in Meropide: Dead End",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/scenes-from-life-in-meropide-every-debt-has-a-creditor": {
+   "name": "Scenes from Life in Meropide: Every Debt Has a Creditor",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/scenes-from-life-in-meropide-fists-of-fury": {
+   "name": "Scenes from Life in Meropide: Fists of Fury",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/scenes-from-life-in-meropide-memories": {
+   "name": "Scenes from Life in Meropide: Memories",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/scenes-from-life-in-meropide-safe-operation": {
+   "name": "Scenes from Life in Meropide: Safe Operation",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/scenes-from-life-in-meropide-the-art-of-negotiation": {
+   "name": "Scenes from Life in Meropide: The Art of Negotiation",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/scenes-from-life-in-meropide-treat-the-symptoms": {
+   "name": "Scenes from Life in Meropide: Treat the Symptoms",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/scenes-from-life-in-meropide-unfinished-task": {
+   "name": "Scenes from Life in Meropide: Unfinished Task",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/scenes-from-life-in-meropide-visible-hands": {
+   "name": "Scenes from Life in Meropide: Visible Hands",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/semi-automatic-forging": {
+   "name": "Semi-Automatic Forging",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/steambird-interview": {
+   "name": "Steambird Interview",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/strange-stone-chronicle": {
+   "name": "Strange Stone Chronicle",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/thalia-and-melpomene": {
+   "name": "Thalia and Melpomene",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/the-final-question": {
+   "name": "The Final Question",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/the-fountain-flows-again": {
+   "name": "The Fountain Flows Again",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/the-last-day-of-remuria": {
+   "name": "The Last Day of Remuria",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/the-lone-phantom-sail": {
+   "name": "The Lone Phantom Sail",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/the-long-failed-graph-adversarial-technology": {
+   "name": "The Long-Failed \"Graph Adversarial Technology\"...",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/the-narzissenkreuz-adventure": {
+   "name": "The Narzissenkreuz Adventure",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/the-three-primary-colors-of-the-solar-corona": {
+   "name": "The Three Primary Colors of the Solar Corona",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/the-wild-fairy-of-erinnyes": {
+   "name": "The Wild Fairy of Erinnyes",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/there-will-come-soft-rains": {
+   "name": "There Will Come Soft Rains",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/through-the-looking-glass": {
+   "name": "Through the Looking Glass",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/treacherous-light-of-the-depths": {
+   "name": "Treacherous Light of the Depths",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/truly-mouthwatering": {
+   "name": "Truly Mouthwatering!",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/underwater-nocturne": {
+   "name": "Underwater Nocturne",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/unfinished-comedy": {
+   "name": "Unfinished Comedy",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/unfinished-story": {
+   "name": "Unfinished Story",
+   "region": "fontaine",
+   "rep": false
+  },
+  "fontaine/upon-a-flowery-field-of-grass": {
+   "name": "Upon a Flowery Field of Grass",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/villains": {
+   "name": "Villains",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/were-it-so-easy": {
+   "name": "Were It So Easy",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/where-his-life-lies": {
+   "name": "Where His Life Lies",
+   "region": "fontaine",
+   "rep": true
+  },
+  "fontaine/wish-fulfilling-treasure-hunt": {
+   "name": "Wish-Fulfilling Treasure Hunt",
+   "region": "fontaine",
+   "rep": true
+  },
+  "inazuma/answer-me-this-outlander": {
+   "name": "Answer Me This, Outlander",
+   "region": "inazuma",
+   "rep": false
+  },
+  "inazuma/battle-of-revenge": {
+   "name": "Battle of Revenge",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/clean-house": {
+   "name": "Clean House",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/divine-plant-of-the-depths": {
+   "name": "Divine Plant of the Depths",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/dreams-of-sword-art": {
+   "name": "Dreams of Sword Art",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/fate-of-a-fighter": {
+   "name": "Fate of a Fighter",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/fertilizer-salesperson": {
+   "name": "Fertilizer... Salesperson?",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/gazing-three-thousand-miles-away": {
+   "name": "Gazing Three Thousand Miles Away",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/gourmet-supremos-assemble": {
+   "name": "Gourmet Supremos, Assemble!",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/heart-of-watatsumi": {
+   "name": "\"Heart of Watatsumi\"",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/hiromi-s-watch": {
+   "name": "Hiromi's Watch",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/home-lies-over-the-ocean": {
+   "name": "Home Lies Over the Ocean",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/in-another-land": {
+   "name": "In Another Land",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/international-travel-log": {
+   "name": "International Travel Log",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/katheryne-in-inazuma": {
+   "name": "Katheryne in Inazuma",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/neko-is-a-cat": {
+   "name": "Neko Is a Cat",
+   "region": "inazuma",
+   "rep": false
+  },
+  "inazuma/o-archon-have-i-done-right": {
+   "name": "O Archon, Have I Done Right?",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/orobashis-legacy-prologue-and-part-i": {
+   "name": "Orobashi's Legacy: Prologue and Part I",
+   "region": "inazuma",
+   "rep": false
+  },
+  "inazuma/pizza-from-another-land": {
+   "name": "Pizza From Another Land",
+   "region": "inazuma",
+   "rep": false
+  },
+  "inazuma/relics-of-seirai": {
+   "name": "Relics of Seirai",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/reminiscence-of-seirai": {
+   "name": "Reminiscence of Seirai",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/sacred-sakura-cleansing-ritual-yougou-cleansing": {
+   "name": "Sacred Sakura Cleansing Ritual: Yougou Cleansing",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/sakura-arborism": {
+   "name": "Sakura Arborism",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/seirai-stormchasers": {
+   "name": "Seirai Stormchasers",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/sinister-instruction": {
+   "name": "Sinister Instruction",
+   "region": "inazuma",
+   "rep": false
+  },
+  "inazuma/solitary-sea-beast": {
+   "name": "Solitary Sea-Beast",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/storytelling-method": {
+   "name": "Storytelling Method",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/tatara-tales": {
+   "name": "Tatara Tales",
+   "region": "inazuma",
+   "rep": false
+  },
+  "inazuma/temaria-game": {
+   "name": "Temaria Game",
+   "region": "inazuma",
+   "rep": false
+  },
+  "inazuma/the-art-of-horticulture": {
+   "name": "The Art of Horticulture",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/the-farmer-s-treasure": {
+   "name": "The Farmer's Treasure",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/the-gourmet-supremos-on-the-road": {
+   "name": "The Gourmet Supremos: On the Road",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/the-gourmet-supremos-the-deep-divers": {
+   "name": "The Gourmet Supremos: The Deep Divers",
+   "region": "inazuma",
+   "rep": false
+  },
+  "inazuma/the-gourmet-supremos-the-importance-of-eating-well": {
+   "name": "The Gourmet Supremos: The Importance of Eating Well",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/the-gourmet-supremos-the-seashore-strider": {
+   "name": "The Gourmet Supremos: The Seashore Strider",
+   "region": "inazuma",
+   "rep": false
+  },
+  "inazuma/the-moon-bathed-deep": {
+   "name": "The Moon-Bathed Deep",
+   "region": "inazuma",
+   "rep": false
+  },
+  "inazuma/the-narukami-trail": {
+   "name": "The Narukami Trail",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/the-ritou-road": {
+   "name": "The Ritou Road",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/the-saga-of-mr-forgetful": {
+   "name": "The Saga of Mr. Forgetful",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/the-seventh-samurai": {
+   "name": "\"The Seventh Samurai\"",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/the-still-water-s-flow": {
+   "name": "The Still Water's Flow",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/the-sun-wheel-and-mt-kanna": {
+   "name": "The Sun-Wheel and Mt. Kanna",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/through-the-mists-a-particularly-particular-author": {
+   "name": "Through the Mists: A Particularly Particular Author",
+   "region": "inazuma",
+   "rep": false
+  },
+  "inazuma/travelers-tales-destiny-drawn": {
+   "name": "Travelers' Tales: Destiny Drawn",
+   "region": "inazuma",
+   "rep": false
+  },
+  "inazuma/treatment-on-the-island": {
+   "name": "Treatment on the Island",
+   "region": "inazuma",
+   "rep": true
+  },
+  "inazuma/yae-publishing-house-s-invitation": {
+   "name": "Yae Publishing House's Invitation",
+   "region": "inazuma",
+   "rep": true
+  },
+  "liyue/a-cliff-side-hero-s-past": {
+   "name": "A Cliff-Side Hero's Past",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/a-dish-beyond-mortal-ken": {
+   "name": "A Dish Beyond Mortal Ken",
+   "region": "liyue",
+   "rep": false
+  },
+  "liyue/a-little-game": {
+   "name": "A Little Game",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/a-lone-ship-in-guyun": {
+   "name": "A Lone Ship in Guyun",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/a-provisional-arrangement": {
+   "name": "A Provisional Arrangement",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/a-quiet-day-in-liyue-harbor": {
+   "name": "A Quiet Day in Liyue Harbor",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/a-wangshan-walk-to-remember": {
+   "name": "A Wangshan Walk to Remember",
+   "region": "liyue",
+   "rep": false
+  },
+  "liyue/adeptuss-gift": {
+   "name": "Adeptus's Gift",
+   "region": "liyue",
+   "rep": false
+  },
+  "liyue/an-adeptal-summons": {
+   "name": "An Adeptal Summons",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/an-ode-to-yonder-city": {
+   "name": "An Ode to Yonder City",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/and-this-treasure-goes-to": {
+   "name": "And This Treasure Goes To...",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/big-business": {
+   "name": "Big Business",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/blackcliff-woes": {
+   "name": "Blackcliff Woes",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/book-in-the-woods": {
+   "name": "Book in the Woods",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/changchang-s-little-friend": {
+   "name": "Changchang's Little Friend",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/chenyus-blessings-of-sunken-jade": {
+   "name": "Chenyu's Blessings of Sunken Jade",
+   "region": "liyue",
+   "rep": false
+  },
+  "liyue/chili-con-cloudy": {
+   "name": "Chili Con Cloudy",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/endless-research": {
+   "name": "Endless Research",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/fishing-for-jade": {
+   "name": "Fishing For Jade",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/garcias-paean": {
+   "name": "Garcia's Paean",
+   "region": "liyue",
+   "rep": false
+  },
+  "liyue/hereafter-all-is-well": {
+   "name": "Hereafter: All Is Well",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/hereafter-return-to-the-mountains": {
+   "name": "Hereafter: Return to the Mountains",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/hereafter-the-trail-of-pervases": {
+   "name": "Hereafter: The Trail of Pervases",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/luhua-landscape": {
+   "name": "Luhua Landscape",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/necessary-procedures": {
+   "name": "Necessary Procedures",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/nine-pillars-of-peace": {
+   "name": "Nine Pillars of Peace",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/old-tastes-die-hard": {
+   "name": "Old Tastes Die Hard",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/on-the-stage-behind-the-stage": {
+   "name": "On the Stage, Behind the Stage",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/our-chenyu-vale-trek": {
+   "name": "Our Chenyu Vale Trek",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/overstretched": {
+   "name": "Overstretched",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/perfect-shot": {
+   "name": "Perfect Shot",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/pressing-deadlines": {
+   "name": "Pressing Deadlines",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/qiaoying-the-village-of-many-tales": {
+   "name": "Qiaoying, the Village of Many Tales",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/says-he-who-seeks-stone": {
+   "name": "Says He Who Seeks Stone",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/scrolls-and-sword-manuals-of-guhua": {
+   "name": "Scrolls and Sword Manuals of Guhua",
+   "region": "liyue",
+   "rep": false
+  },
+  "liyue/share-not-your-treasures": {
+   "name": "Share Not Your Treasures",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/shrouded-vale-hidden-hero": {
+   "name": "Shrouded Vale, Hidden Hero",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/silently-the-butterfly-crosses-the-valley": {
+   "name": "Silently the Butterfly Crosses the Valley",
+   "region": "liyue",
+   "rep": false
+  },
+  "liyue/snapshots": {
+   "name": "Snapshots",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/stolen-by-the-rightful-owner": {
+   "name": "Stolen, by the Rightful Owner",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/surreptitious-seven-star-seal-sundering": {
+   "name": "Surreptitious Seven-Star Seal Sundering",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/temporary-acclimatization": {
+   "name": "Temporary Acclimatization",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/the-adventurers-guild-s-affairs": {
+   "name": "The Adventurers' Guild's Affairs",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/the-chasm-charters": {
+   "name": "The Chasm Charters",
+   "region": "liyue",
+   "rep": false
+  },
+  "liyue/the-chasms-bounty": {
+   "name": "The Chasm's Bounty",
+   "region": "liyue",
+   "rep": false
+  },
+  "liyue/the-chi-of-yore": {
+   "name": "The Chi of Yore",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/the-cloud-padded-path-to-the-chiwang-repose": {
+   "name": "The Cloud-Padded Path to the Chiwang Repose",
+   "region": "liyue",
+   "rep": false
+  },
+  "liyue/the-dealing-sands": {
+   "name": "The Dealing Sands",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/the-millennial-mountains": {
+   "name": "The Millennial Mountains",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/the-ocean-pearl": {
+   "name": "The Ocean Pearl",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/the-roaming-abode": {
+   "name": "The Roaming Abode",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/the-secret-of-nantianmen": {
+   "name": "The Secret of Nantianmen",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/the-tree-who-stands-alone": {
+   "name": "The Tree who Stands Alone",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/the-yakshas-wish": {
+   "name": "The Yaksha's Wish",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/there-s-no-restoring-this-past-land-of-beauty": {
+   "name": "There's no restoring this past land of beauty",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/threefold-expectations": {
+   "name": "Threefold Expectations",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/tianqiu-treasure-trail": {
+   "name": "Tianqiu Treasure Trail",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/trails-in-tianqiu": {
+   "name": "Trails in Tianqiu",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/treasure-lost-treasure-found": {
+   "name": "Treasure Lost, Treasure Found",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/tumult-subduer": {
+   "name": "Tumult Subduer",
+   "region": "liyue",
+   "rep": false
+  },
+  "liyue/undetected-infiltration": {
+   "name": "Undetected Infiltration",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/valors-afterglow-the-faint-light-remembered": {
+   "name": "Valor's Afterglow: The Faint Light Remembered",
+   "region": "liyue",
+   "rep": false
+  },
+  "liyue/what-do-adventurers-do-again": {
+   "name": "...What Do Adventurers Do Again?",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/will-of-stone": {
+   "name": "Will of Stone",
+   "region": "liyue",
+   "rep": true
+  },
+  "liyue/words-worth-their-weight-in-mora": {
+   "name": "Words Worth Their Weight in Mora",
+   "region": "liyue",
+   "rep": true
+  },
+  "mondstadt/a-fine-opportunity": {
+   "name": "A Fine Opportunity?",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "mondstadt/a-land-entombed": {
+   "name": "A Land Entombed",
+   "region": "mondstadt",
+   "rep": true
+  },
+  "mondstadt/a-long-day-in-the-mountains": {
+   "name": "A Long Day in the Mountains",
+   "region": "mondstadt",
+   "rep": true
+  },
+  "mondstadt/after-the-storm": {
+   "name": "After the Storm",
+   "region": "mondstadt",
+   "rep": true
+  },
+  "mondstadt/ah-fresh-meat": {
+   "name": "Ah, Fresh Meat!",
+   "region": "mondstadt",
+   "rep": true
+  },
+  "mondstadt/battlefield-of-dice-cats-and-cards": {
+   "name": "Battlefield of Dice, Cats, and Cards",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "mondstadt/break-the-sword-cemetery-seal": {
+   "name": "Break the Sword Cemetery Seal",
+   "region": "mondstadt",
+   "rep": true
+  },
+  "mondstadt/busy-adventurers-guild": {
+   "name": "Busy Adventurers' Guild",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "mondstadt/cleanup-at-dawn": {
+   "name": "Cleanup At Dawn",
+   "region": "mondstadt",
+   "rep": true
+  },
+  "mondstadt/collector-of-anemo-sigils": {
+   "name": "Collector of Anemo Sigils",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "mondstadt/equivalent-exchange": {
+   "name": "Equivalent Exchange",
+   "region": "mondstadt",
+   "rep": true
+  },
+  "mondstadt/every-day-a-new-adventure": {
+   "name": "Every Day a New Adventure",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "mondstadt/exploding-population": {
+   "name": "Exploding Population",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "mondstadt/flighty-flora-and-flora": {
+   "name": "Flighty Flora... and Flora",
+   "region": "mondstadt",
+   "rep": true
+  },
+  "mondstadt/forest-boar-pauses-for-the-bloom": {
+   "name": "Forest Boar Pauses for the Bloom",
+   "region": "mondstadt",
+   "rep": true
+  },
+  "mondstadt/in-the-aftermath": {
+   "name": "In the Aftermath",
+   "region": "mondstadt",
+   "rep": true
+  },
+  "mondstadt/in-the-mountains": {
+   "name": "In the Mountains",
+   "region": "mondstadt",
+   "rep": true
+  },
+  "mondstadt/knight-of-the-realm": {
+   "name": "Knight of the Realm",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "mondstadt/lingering-malady": {
+   "name": "Lingering Malady",
+   "region": "mondstadt",
+   "rep": true
+  },
+  "mondstadt/lost-in-the-snow": {
+   "name": "Lost in the Snow",
+   "region": "mondstadt",
+   "rep": true
+  },
+  "mondstadt/mine-craft": {
+   "name": "Mine Craft",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "mondstadt/mondstadt-and-its-archon": {
+   "name": "Mondstadt and Its Archon",
+   "region": "mondstadt",
+   "rep": true
+  },
+  "mondstadt/not-to-be-missed": {
+   "name": "Not to be Missed",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "mondstadt/question-and-answer": {
+   "name": "Question and Answer",
+   "region": "mondstadt",
+   "rep": true
+  },
+  "mondstadt/ragged-records": {
+   "name": "Ragged Records",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "mondstadt/scent-on-the-wind": {
+   "name": "Scent on the Wind",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "mondstadt/sharpening-the-axe-won-t-hinder-the-work": {
+   "name": "Sharpening the Axe Won't Hinder the Work",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "mondstadt/snowy-silhouette-hope": {
+   "name": "Snowy Silhouette: Hope",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "mondstadt/snowy-silhouette-reunion": {
+   "name": "Snowy Silhouette: Reunion",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "mondstadt/solo-venture": {
+   "name": "Solo Venture",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "mondstadt/the-art-of-cooking": {
+   "name": "The Art of Cooking",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "mondstadt/the-blessings-of-the-seven": {
+   "name": "The Blessings of the Seven",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "mondstadt/the-call-of-mystical-material-arts": {
+   "name": "The Call of Mystical Material Arts",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "mondstadt/the-festering-fang": {
+   "name": "The Festering Fang",
+   "region": "mondstadt",
+   "rep": true
+  },
+  "mondstadt/the-great-mountain-survey": {
+   "name": "The Great Mountain Survey",
+   "region": "mondstadt",
+   "rep": true
+  },
+  "mondstadt/the-great-mountain-survey-ii": {
+   "name": "The Great Mountain Survey II",
+   "region": "mondstadt",
+   "rep": true
+  },
+  "mondstadt/thief-catcher": {
+   "name": "Thief-Catcher",
+   "region": "mondstadt",
+   "rep": true
+  },
+  "mondstadt/time-and-wind": {
+   "name": "Time and Wind",
+   "region": "mondstadt",
+   "rep": true
+  },
+  "mondstadt/time-waits-for-no-man": {
+   "name": "Time Waits for No Man",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "mondstadt/to-the-winds-of-freedom": {
+   "name": "To the Winds of Freedom",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "mondstadt/unbegun-unending": {
+   "name": "Unbegun, Unending",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "mondstadt/welcome-to-the-adventurers-guild": {
+   "name": "Welcome to the Adventurers' Guild",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "mondstadt/windrise-windfall": {
+   "name": "Windrise, Windfall",
+   "region": "mondstadt",
+   "rep": true
+  },
+  "mondstadt/winds-beneath-the-tower-of-silence": {
+   "name": "Winds Beneath the Tower of Silence",
+   "region": "mondstadt",
+   "rep": true
+  },
+  "mondstadt/wisdom-of-ancient-civilizations": {
+   "name": "Wisdom of Ancient Civilizations",
+   "region": "mondstadt",
+   "rep": false
+  },
+  "natlan/a-brief-history-of-rocks": {
+   "name": "A Brief History of Rocks",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/a-saurian-lovers-ordinary-days": {
+   "name": "A Saurian Lover's Ordinary Days",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/a-saurian-returns-to-the-nest": {
+   "name": "A Saurian Returns to the Nest",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/all-good-reunions-follow-a-search": {
+   "name": "All Good Reunions Follow A Search",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/an-air-race-and-an-alibi": {
+   "name": "An Air Race and an Alibi",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/beneath-the-crystal-rock": {
+   "name": "Beneath the Crystal Rock",
+   "region": "natlan",
+   "rep": true
+  },
+  "natlan/between-pledge-and-forgettance": {
+   "name": "Between Pledge and Forgettance",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/charge-forward-go-go-go": {
+   "name": "Charge Forward! Go, Go, Go!",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/city-buried-by-ash": {
+   "name": "City Buried by Ash",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/come-fly-with-me": {
+   "name": "Come Fly With Me",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/dancin-in-the-moonlight": {
+   "name": "Dancin' in the Moonlight",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/dreamy-paititi": {
+   "name": "Dreamy Paititi",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/encounters-always-happen-on-a-holiday": {
+   "name": "Encounters Always Happen on a Holiday",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/every-aspect-of-a-warrior": {
+   "name": "Every Aspect of a Warrior",
+   "region": "natlan",
+   "rep": true
+  },
+  "natlan/feeling-like-fish-today": {
+   "name": "Feeling Like Fish Today!",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/friends-of-fire-and-water": {
+   "name": "Friends of Fire and Water",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/gifts-and-gifts-in-return": {
+   "name": "Gifts and Gifts in Return",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/in-the-footsteps-of-the-chosen-of-dragons": {
+   "name": "In the Footsteps of the Chosen of Dragons",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/in-the-footsteps-of-the-chosen-of-dragons-lights-kamera-action": {
+   "name": "In the Footsteps of the Chosen of Dragons: Lights, Kamera, Action!",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/incidents-are-ever-sudden": {
+   "name": "Incidents Are Ever Sudden",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/investigator-of-ancient-ruins": {
+   "name": "Investigator of Ancient Ruins",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/is-intensity-really-the-key": {
+   "name": "Is \"Intensity\" Really the Key?",
+   "region": "natlan",
+   "rep": true
+  },
+  "natlan/lost-in-the-woods": {
+   "name": "Lost in the Woods",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/molting-season": {
+   "name": "Molting Season",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/open-your-heart-to-me": {
+   "name": "Open Your Heart to Me",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/path-to-the-flaming-peaks": {
+   "name": "Path to the Flaming Peaks",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/ripe-for-trouble": {
+   "name": "Ripe For Trouble",
+   "region": "natlan",
+   "rep": true
+  },
+  "natlan/rite-of-the-bold": {
+   "name": "Rite of the Bold",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/sauro-vets-dilemma": {
+   "name": "Sauro-Vet's Dilemma",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/shine-on-pipilpan-idol": {
+   "name": "Shine On, Pipilpan Idol!",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/sing-ho-for-the-greatness-of-fat": {
+   "name": "Sing-Ho, For the Greatness of Fat!",
+   "region": "natlan",
+   "rep": true
+  },
+  "natlan/someday-we-all-must-walk-alone": {
+   "name": "Someday, We All Must Walk Alone",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/special-friends": {
+   "name": "Special Friends",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/stand-by-me": {
+   "name": "Stand By Me",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/strange-encounter-of-the-tete-isle-kind": {
+   "name": "Strange Encounter of the Tete Isle Kind",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/stride-on-rainbows-split-the-waves": {
+   "name": "Stride on Rainbows, Split the Waves",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/sunspray-summer-resort": {
+   "name": "Sunspray Summer Resort",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/tale-of-dreams-plucked-from-fire": {
+   "name": "Tale of Dreams Plucked From Fire",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/tepetlisaurus-hide-and-seek": {
+   "name": "Tepetlisaurus Hide-and-Seek",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/the-attack-of-the-purple-tepetlisaurus": {
+   "name": "The Attack of the... Purple Tepetlisaurus?",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/the-case-of-the-crafting-bench": {
+   "name": "The Case of the Crafting Bench",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/the-last-survivor-of-tenchtzitoc": {
+   "name": "The Last Survivor of Tenchtzitoc",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/the-lone-isle-named-night": {
+   "name": "The Lone Isle Named Night",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/the-mystery-of-tecoloapan-beach": {
+   "name": "The Mystery of Tecoloapan Beach",
+   "region": "natlan",
+   "rep": true
+  },
+  "natlan/the-surprise-that-awaits-us-all": {
+   "name": "The Surprise That Awaits Us All!",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/the-way-into-the-mountain": {
+   "name": "The Way Into the Mountain",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/the-world-is-your-canvas": {
+   "name": "The World Is Your Canvas!",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/to-a-carefree-vacation": {
+   "name": "To a Carefree Vacation!",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/to-the-night-what-is-the-nights": {
+   "name": "To the Night, What is the Night's",
+   "region": "natlan",
+   "rep": true
+  },
+  "natlan/to-wish-upon-a-star": {
+   "name": "To Wish Upon a Star",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/toward-red-hot-adventure": {
+   "name": "Toward Red-Hot Adventure!",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/traces-of-chroma": {
+   "name": "Traces of Chroma",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/twisted-extension": {
+   "name": "Twisted Extension",
+   "region": "natlan",
+   "rep": false
+  },
+  "natlan/waiting-for-seeds-to-sprout": {
+   "name": "Waiting For Seeds to Sprout",
+   "region": "natlan",
+   "rep": false
+  },
+  "nod-krai/a-small-venture": {
+   "name": "A Small Venture",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/blessings-of-the-frost-moon": {
+   "name": "Blessings of the Frost Moon",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/colors-of-emptiness": {
+   "name": "Colors of Emptiness",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/drifting-toward-a-promised-sky": {
+   "name": "Drifting Toward a Promised Sky",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/east-of-the-moon-west-of-the-sun": {
+   "name": "East of the Moon, West of the Sun",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/echoes-of-a-forsaken-song": {
+   "name": "Echoes of a Forsaken Song",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/food-matters": {
+   "name": "Food Matters",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/friends-of-moleyvalley": {
+   "name": "Friends of Moleyvalley",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/moon-gazing": {
+   "name": "Moon Gazing",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/on-this-intoxicating-night": {
+   "name": "On This Intoxicating Night",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/polkka-beneath-the-moons-oracle": {
+   "name": "Polkka Beneath the Moon's Oracle",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/prelude-to-the-night-vigil": {
+   "name": "Prelude to the Night Vigil",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/priorities-first": {
+   "name": "Priorities First",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/problem-sorting-robot": {
+   "name": "Problem-Sorting Robot",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/research-spillover": {
+   "name": "Research Spillover",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/reverberation-of-heroic-spirits": {
+   "name": "Reverberation of Heroic Spirits",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/team-rigor-or-team-intuition": {
+   "name": "Team Rigor, or Team Intuition",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/the-bell-of-mourning-echoes": {
+   "name": "The Bell of Mourning Echoes",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/the-empty-courtyard": {
+   "name": "The Empty Courtyard",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/the-moonlit-watcher": {
+   "name": "The Moonlit Watcher",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/the-power-of-research": {
+   "name": "The Power of Research",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/the-special-support-squads-tale": {
+   "name": "The Special Support Squad's Tale",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/the-spurious-cannot-be-made-genuine": {
+   "name": "The Spurious Cannot Be Made Genuine",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/the-stress-of-changing-careers": {
+   "name": "The Stress of Changing Careers",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/the-tale-of-the-gate-stone": {
+   "name": "The Tale of the Gate Stone",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/to-the-lighthouse": {
+   "name": "To the Lighthouse",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/to-turn-each-sin-against-the-sinner": {
+   "name": "To Turn Each Sin Against the Sinner",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/venture-towards-the-moonlight": {
+   "name": "Venture Towards the Moonlight",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "nod-krai/witchs-lodge": {
+   "name": "Witch's Lodge",
+   "region": "nod-krai",
+   "rep": false
+  },
+  "snezhnaya/a-special-selection": {
+   "name": "A Special Selection",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/a-thread-of-dawn-light": {
+   "name": "A Thread of Dawn-Light",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/another-horizon-of-adventure": {
+   "name": "Another Horizon of Adventure",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/beneath-dust-and-snow": {
+   "name": "Beneath Dust and Snow",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/childhood-happiness": {
+   "name": "Childhood Happiness",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/curious-lights": {
+   "name": "Curious Lights",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/ever-beneath-the-waves": {
+   "name": "Ever Beneath the Waves",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/first-let-the-earth-open-its-maw": {
+   "name": "First, Let the Earth Open Its Maw",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/for-an-ice-mirror-fragment": {
+   "name": "For an Ice Mirror Fragment",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/forested-snowfield": {
+   "name": "Forested Snowfield",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/her-palace-collapses-into-the-blizzard": {
+   "name": "Her Palace Collapses Into the Blizzard",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/hunter-on-the-snowfields": {
+   "name": "Hunter on the Snowfields",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/in-the-dwelling-of-life": {
+   "name": "In the Dwelling of Life",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/just-like-a-snowball": {
+   "name": "Just Like a Snowball",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/like-a-labyrinth-imprisons-her-servants": {
+   "name": "Like a Labyrinth Imprisons her Servants",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/like-a-land-where-the-tides-song-whispers": {
+   "name": "Like a Land Where the Tide's Song Whispers",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/many-hands-make-light-work": {
+   "name": "Many Hands Make Light Work",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/mean-streets-of-the-despicable": {
+   "name": "Mean Streets of the Despicable",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/on-one-side-a-palace-on-the-other-a-tomb": {
+   "name": "On One Side a Palace, On the Other a Tomb",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/remnants-of-the-shadow-realm": {
+   "name": "Remnants of the Shadow Realm",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/simple-chores": {
+   "name": "Simple Chores",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/small-jack-frost-big-problems": {
+   "name": "Small Jack Frost, Big Problems",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/special-recruitment-project-secret-tsarist-assignment": {
+   "name": "Special Recruitment Project: Secret Tsarist Assignment",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/swords-and-secrets": {
+   "name": "Swords and Secrets",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/the-crystal-city-in-the-gorges-depths": {
+   "name": "The Crystal City in the Gorge's Depths",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/the-kind-soul-who-brings-bread": {
+   "name": "The Kind Soul Who Brings Bread",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/the-soft-song-she-sang": {
+   "name": "The Soft Song She Sang",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/the-sunken-ship-sailed-past-ringing-no-bells": {
+   "name": "The Sunken Ship Sailed Past, Ringing No Bells",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/the-tides-echo-themselves": {
+   "name": "The Tides Echo Themselves",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/through-the-gates-of-ivory": {
+   "name": "Through the Gates of Ivory",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/tranquility-of-cycles": {
+   "name": "Tranquility of Cycles",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/upstream-variations": {
+   "name": "Upstream Variations",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/variations-on-belyi-and-chernyi": {
+   "name": "Variations on Belyi and Chernyi",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "snezhnaya/who-can-last-longest-in-the-cold": {
+   "name": "Who Can Last Longest in the Cold",
+   "region": "snezhnaya",
+   "rep": false
+  },
+  "sumeru/a-gifted-rose": {
+   "name": "A Gifted Rose",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/a-short-encounter-with-a-rare-bird": {
+   "name": "A Short Encounter with a Rare Bird",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/adventure-takes-courage": {
+   "name": "Adventure Takes Courage!",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/afratu-s-dilemma": {
+   "name": "Afratu's Dilemma",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/agnihotra-sutra": {
+   "name": "Agnihotra Sutra",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/amnita-pool": {
+   "name": "Amnita Pool",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/an-artist-adrift": {
+   "name": "An Artist Adrift",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/an-unwavering-culinary-dream": {
+   "name": "An Unwavering Culinary Dream",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/aranagas-memory": {
+   "name": "Aranaga's Memory",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/aranyaka": {
+   "name": "Aranyaka",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/asipattravana-itihasa": {
+   "name": "Asipattravana Itihasa",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/blooming-sands": {
+   "name": "Blooming Sands",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/cooking-the-beauty-of-sharing": {
+   "name": "Cooking, the Beauty of Sharing",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/cooking-the-flavor-of-nature": {
+   "name": "Cooking, the Flavor of Nature",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/corps-of-thirty-recruitment": {
+   "name": "Corps of Thirty Recruitment",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/courage-is-in-the-heart": {
+   "name": "Courage Is in the Heart",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/dreams-beneath-the-searing-sand": {
+   "name": "Dreams Beneath the Searing Sand",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/dune-entombed-fecundity": {
+   "name": "Dune-Entombed Fecundity",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/encounter-in-the-woods": {
+   "name": "Encounter in the Woods",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/even-beasts-stumble": {
+   "name": "Even Beasts Stumble",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/for-her-judgment-reaches-to-the-skies": {
+   "name": "For Her Judgment Reaches to the Skies...",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/garcia-s-paean-a-gift-of-compatibility": {
+   "name": "Garcia's Paean: A Gift of Compatibility",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/golden-slumber": {
+   "name": "Golden Slumber",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/gourmet-supremos-within-our-duties": {
+   "name": "Gourmet Supremos: Within Our Duties",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/her-foes-rage-like-great-waters": {
+   "name": "Her Foes Rage Like Great Waters",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/into-the-woods": {
+   "name": "Into the Woods",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/irate-iron-chunk": {
+   "name": "Irate Iron Chunk",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/join-the-eremites-and-embrace-a-wonderful-new-life": {
+   "name": "Join the Eremites and embrace a wonderful new life!",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/khvarena-of-good-and-evil": {
+   "name": "Khvarena of Good and Evil",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/lightcall-resonance": {
+   "name": "Lightcall Resonance",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/memory-of-stone": {
+   "name": "Memory of Stone",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/monumental-study": {
+   "name": "Monumental Study",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/old-notes-and-new-friends": {
+   "name": "Old Notes and New Friends",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/pale-fire": {
+   "name": "Pale Fire",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/purbiruni-s-commandment": {
+   "name": "Purbiruni's Commandment",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/rejoice-with-me-for-what-was-lost-is-now-found": {
+   "name": "Rejoice With Me, for What Was Lost Is Now Found",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/soheil-s-wish": {
+   "name": "Soheil's Wish",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/sprouting-seedlings": {
+   "name": "Sprouting Seedlings",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/static-views": {
+   "name": "Static Views",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/tadhla-the-falcon": {
+   "name": "Tadhla the Falcon",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/taste-of-happiness": {
+   "name": "Taste of Happiness",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/the-dirge-of-bilqis": {
+   "name": "The Dirge of Bilqis",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/the-eternal-dream-ever-lush": {
+   "name": "The Eternal Dream, Ever Lush",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/the-exile-sprouting": {
+   "name": "The Exile, Sprouting",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/the-fallen-falcon": {
+   "name": "The Fallen Falcon",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/the-foolish-fatuus": {
+   "name": "The Foolish Fatuus",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/the-path-of-papers": {
+   "name": "The Path of Papers",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/the-price": {
+   "name": "The Price",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/the-rhythm-that-leads-to-the-gloomy-path": {
+   "name": "The Rhythm That Leads to the Gloomy Path",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/the-rhythm-that-nurtures-the-sprout": {
+   "name": "The Rhythm That Nurtures the Sprout",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/the-rhythm-that-reveals-the-beastly-trail": {
+   "name": "The Rhythm That Reveals the Beastly Trail",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/the-secret-of-al-amar": {
+   "name": "The Secret of Al-Amar",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/the-temple-where-sand-flows-like-tears": {
+   "name": "The Temple Where Sand Flows Like Tears",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/treasure-of-wisdom-a-new-plan": {
+   "name": "Treasure of Wisdom: A New Plan",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/trees-and-dreams": {
+   "name": "Trees and Dreams",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/until-vana-is-healed": {
+   "name": "Until Vana is Healed",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/varuna-gatha": {
+   "name": "Varuna Gatha",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/vimana-agama": {
+   "name": "Vimana Agama",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/where-are-the-fierce-creatures": {
+   "name": "Where Are the Fierce Creatures?",
+   "region": "sumeru",
+   "rep": true
+  },
+  "sumeru/while-the-dreams-lingers": {
+   "name": "While the Dreams Lingers",
+   "region": "sumeru",
+   "rep": false
+  },
+  "sumeru/wisdom-has-built-her-house-she-has-hewn-out-her-seven-pillars": {
+   "name": "Wisdom Has Built Her House, She Has Hewn Out Her Seven Pillars",
+   "region": "sumeru",
+   "rep": true
+  }
+ },
+ "markers": {
+  "4516": {
+   "q": [
+    "liyue/blackcliff-woes"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "4517": {
+   "q": [
+    "liyue/a-quiet-day-in-liyue-harbor"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "4518": {
+   "q": [
+    "liyue/pressing-deadlines"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "4519": {
+   "q": [
+    "liyue/what-do-adventurers-do-again"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "4520": {
+   "q": [
+    "liyue/treasure-lost-treasure-found"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "4521": {
+   "q": [
+    "liyue/a-little-game"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "4523": {
+   "q": [
+    "liyue/old-tastes-die-hard"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "4524": {
+   "q": [
+    "liyue/luhua-landscape"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "4525": {
+   "q": [
+    "liyue/will-of-stone"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "4526": {
+   "q": [
+    "liyue/the-ocean-pearl"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "4528": {
+   "q": [
+    "liyue/and-this-treasure-goes-to"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "4529": {
+   "q": [
+    "liyue/share-not-your-treasures"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "4530": {
+   "q": [
+    "liyue/nine-pillars-of-peace"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "4532": {
+   "q": [
+    "liyue/a-lone-ship-in-guyun"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "4534": {
+   "q": [
+    "liyue/big-business"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "4535": {
+   "q": [
+    "liyue/overstretched"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "4536": {
+   "q": [
+    "liyue/the-chi-of-yore"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "4537": {
+   "q": [
+    "mondstadt/time-and-wind"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "4538": {
+   "q": [
+    "liyue/book-in-the-woods"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "4541": {
+   "q": [
+    "liyue/tianqiu-treasure-trail"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "4542": {
+   "q": [
+    "liyue/trails-in-tianqiu"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "4543": {
+   "q": [
+    "liyue/the-tree-who-stands-alone"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "4544": {
+   "q": [
+    "mondstadt/after-the-storm",
+    "mondstadt/sharpening-the-axe-won-t-hinder-the-work"
+   ],
+   "c": "high",
+   "s": "map",
+   "hub": true
+  },
+  "4545": {
+   "q": [
+    "liyue/the-yakshas-wish"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "4546": {
+   "q": [
+    "mondstadt/welcome-to-the-adventurers-guild",
+    "mondstadt/every-day-a-new-adventure",
+    "mondstadt/busy-adventurers-guild"
+   ],
+   "c": "high",
+   "s": "map",
+   "hub": true
+  },
+  "4547": {
+   "q": [
+    "mondstadt/not-to-be-missed",
+    "mondstadt/time-waits-for-no-man",
+    "mondstadt/thief-catcher"
+   ],
+   "c": "high",
+   "s": "map",
+   "hub": true
+  },
+  "4548": {
+   "q": [
+    "liyue/a-provisional-arrangement"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "4549": {
+   "q": [
+    "mondstadt/break-the-sword-cemetery-seal"
+   ],
+   "c": "high",
+   "s": "map+kongying"
+  },
+  "4550": {
+   "q": [
+    "mondstadt/question-and-answer",
+    "mondstadt/battlefield-of-dice-cats-and-cards"
+   ],
+   "c": "high",
+   "s": "map",
+   "hub": true
+  },
+  "4552": {
+   "q": [
+    "mondstadt/windrise-windfall"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "4553": {
+   "q": [
+    "mondstadt/cleanup-at-dawn"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "4554": {
+   "q": [
+    "mondstadt/collector-of-anemo-sigils"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "4556": {
+   "q": [
+    "mondstadt/busy-adventurers-guild"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "4557": {
+   "q": [
+    "mondstadt/flighty-flora-and-flora"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "4559": {
+   "q": [
+    "mondstadt/the-blessings-of-the-seven"
+   ],
+   "c": "high",
+   "s": "map+kongying"
+  },
+  "4561": {
+   "q": [
+    "mondstadt/a-fine-opportunity",
+    "mondstadt/solo-venture",
+    "mondstadt/not-to-be-missed",
+    "mondstadt/time-waits-for-no-man",
+    "mondstadt/snowy-silhouette-hope",
+    "mondstadt/snowy-silhouette-reunion",
+    "mondstadt/the-great-mountain-survey",
+    "mondstadt/the-great-mountain-survey-ii",
+    "mondstadt/thief-catcher"
+   ],
+   "c": "high",
+   "s": "map",
+   "hub": true
+  },
+  "4563": {
+   "q": [
+    "mondstadt/wisdom-of-ancient-civilizations"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "4564": {
+   "q": [
+    "mondstadt/the-art-of-cooking"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "4565": {
+   "q": [
+    "mondstadt/scent-on-the-wind"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "4566": {
+   "q": [
+    "mondstadt/in-the-aftermath"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "4567": {
+   "q": [
+    "mondstadt/solo-venture"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "4569": {
+   "q": [
+    "mondstadt/lingering-malady"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "4570": {
+   "q": [
+    "mondstadt/equivalent-exchange"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "6478": {
+   "q": [
+    "liyue/the-adventurers-guild-s-affairs"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "6479": {
+   "q": [
+    "liyue/endless-research"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "6480": {
+   "q": [
+    "liyue/snapshots"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "6481": {
+   "q": [
+    "liyue/words-worth-their-weight-in-mora"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "6482": {
+   "q": [
+    "liyue/necessary-procedures"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "6483": {
+   "q": [
+    "liyue/changchang-s-little-friend"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "6488": {
+   "q": [
+    "liyue/an-ode-to-yonder-city"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "10182": {
+   "q": [
+    "mondstadt/a-land-entombed"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "10183": {
+   "q": [
+    "mondstadt/in-the-mountains"
+   ],
+   "c": "medium",
+   "s": "map+kongying"
+  },
+  "10184": {
+   "q": [
+    "mondstadt/the-festering-fang"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "10185": {
+   "q": [
+    "mondstadt/the-festering-fang"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "10186": {
+   "q": [
+    "mondstadt/lost-in-the-snow"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "10187": {
+   "q": [
+    "mondstadt/ah-fresh-meat"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "10188": {
+   "q": [
+    "mondstadt/the-great-mountain-survey"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "10189": {
+   "q": [
+    "liyue/the-secret-of-nantianmen"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "16535": {
+   "q": [
+    "inazuma/gourmet-supremos-assemble"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "16536": {
+   "q": [
+    "inazuma/sacred-sakura-cleansing-ritual-yougou-cleansing"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "16537": {
+   "q": [
+    "inazuma/temaria-game"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "16538": {
+   "q": [
+    "inazuma/treatment-on-the-island"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "16539": {
+   "q": [
+    "inazuma/orobashis-legacy-prologue-and-part-i"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "16715": {
+   "q": [
+    "inazuma/hiromi-s-watch"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "16716": {
+   "q": [
+    "inazuma/katheryne-in-inazuma"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "16717": {
+   "q": [
+    "inazuma/yae-publishing-house-s-invitation"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "16911": {
+   "q": [
+    "inazuma/the-art-of-horticulture"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "16912": {
+   "q": [
+    "inazuma/international-travel-log"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "16986": {
+   "q": [
+    "inazuma/the-seventh-samurai"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "16987": {
+   "q": [
+    "inazuma/tatara-tales"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "17224": {
+   "q": [
+    "inazuma/gazing-three-thousand-miles-away"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "17261": {
+   "q": [
+    "inazuma/dreams-of-sword-art"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "17282": {
+   "q": [
+    "inazuma/home-lies-over-the-ocean"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "17778": {
+   "q": [
+    "liyue/a-dish-beyond-mortal-ken"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "18182": {
+   "q": [
+    "inazuma/the-gourmet-supremos-on-the-road"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "18190": {
+   "q": [
+    "inazuma/the-gourmet-supremos-the-seashore-strider"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "18191": {
+   "q": [
+    "inazuma/the-gourmet-supremos-the-deep-divers"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "18430": {
+   "q": [
+    "inazuma/o-archon-have-i-done-right"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "18431": {
+   "q": [
+    "inazuma/fate-of-a-fighter"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "18432": {
+   "q": [
+    "inazuma/sakura-arborism"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "18433": {
+   "q": [
+    "inazuma/sakura-arborism"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "18434": {
+   "q": [
+    "inazuma/sakura-arborism"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "18435": {
+   "q": [
+    "inazuma/sakura-arborism"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "18436": {
+   "q": [
+    "inazuma/sakura-arborism"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "18437": {
+   "q": [
+    "inazuma/sakura-arborism"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "18438": {
+   "q": [
+    "inazuma/in-another-land"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "18439": {
+   "q": [
+    "inazuma/the-farmer-s-treasure"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "18440": {
+   "q": [
+    "mondstadt/the-festering-fang"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "18442": {
+   "q": [
+    "mondstadt/ragged-records"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "18479": {
+   "q": [
+    "liyue/fishing-for-jade"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "19316": {
+   "q": [
+    "inazuma/the-moon-bathed-deep"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "19317": {
+   "q": [
+    "inazuma/divine-plant-of-the-depths"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "19318": {
+   "q": [
+    "inazuma/heart-of-watatsumi"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "19319": {
+   "q": [
+    "inazuma/solitary-sea-beast"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "19320": {
+   "q": [
+    "inazuma/the-moon-bathed-deep"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "19321": {
+   "q": [
+    "inazuma/the-moon-bathed-deep"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "19322": {
+   "q": [
+    "inazuma/the-moon-bathed-deep"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "19323": {
+   "q": [
+    "inazuma/the-moon-bathed-deep"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "19324": {
+   "q": [
+    "inazuma/neko-is-a-cat"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "19325": {
+   "q": [
+    "inazuma/seirai-stormchasers"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "19326": {
+   "q": [
+    "inazuma/seirai-stormchasers"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "19327": {
+   "q": [
+    "inazuma/relics-of-seirai"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "19328": {
+   "q": [
+    "inazuma/seirai-stormchasers"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "19329": {
+   "q": [
+    "inazuma/seirai-stormchasers"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "19330": {
+   "q": [
+    "inazuma/neko-is-a-cat"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "19331": {
+   "q": [
+    "inazuma/neko-is-a-cat"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "19332": {
+   "q": [
+    "inazuma/neko-is-a-cat"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "19610": {
+   "q": [
+    "mondstadt/exploding-population"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "19611": {
+   "q": [
+    "inazuma/neko-is-a-cat"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "19612": {
+   "q": [
+    "inazuma/neko-is-a-cat"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "19613": {
+   "q": [
+    "inazuma/seirai-stormchasers"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "20498": {
+   "q": [
+    "inazuma/neko-is-a-cat"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "20499": {
+   "q": [
+    "inazuma/neko-is-a-cat"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "20501": {
+   "q": [
+    "inazuma/reminiscence-of-seirai"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "20645": {
+   "q": [
+    "inazuma/battle-of-revenge"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "20646": {
+   "q": [
+    "inazuma/neko-is-a-cat"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "20971": {
+   "q": [
+    "inazuma/pizza-from-another-land"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "20972": {
+   "q": [
+    "inazuma/the-ritou-road"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "21745": {
+   "q": [
+    "inazuma/the-narukami-trail"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "21955": {
+   "q": [
+    "inazuma/seirai-stormchasers"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "21965": {
+   "q": [
+    "inazuma/answer-me-this-outlander"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "22102": {
+   "q": [
+    "inazuma/the-saga-of-mr-forgetful"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "22104": {
+   "q": [
+    "inazuma/through-the-mists-a-particularly-particular-author"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "22105": {
+   "q": [
+    "inazuma/clean-house"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "22657": {
+   "q": [
+    "inazuma/fertilizer-salesperson"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "22658": {
+   "q": [
+    "inazuma/the-sun-wheel-and-mt-kanna"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "23042": {
+   "q": [
+    "inazuma/the-gourmet-supremos-the-importance-of-eating-well"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "24315": {
+   "q": [
+    "inazuma/the-still-water-s-flow"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "26000": {
+   "q": [
+    "liyue/hereafter-all-is-well"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "26004": {
+   "q": [
+    "liyue/hereafter-return-to-the-mountains"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "26016": {
+   "q": [
+    "liyue/hereafter-the-trail-of-pervases"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "28548": {
+   "q": [
+    "liyue/undetected-infiltration"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "28549": {
+   "q": [
+    "liyue/a-cliff-side-hero-s-past"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "28550": {
+   "q": [
+    "liyue/the-millennial-mountains"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "28551": {
+   "q": [
+    "liyue/stolen-by-the-rightful-owner"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "28552": {
+   "q": [
+    "liyue/surreptitious-seven-star-seal-sundering",
+    "liyue/valors-afterglow-the-faint-light-remembered",
+    "liyue/says-he-who-seeks-stone",
+    "liyue/the-chasms-bounty"
+   ],
+   "c": "high",
+   "s": "map",
+   "hub": true
+  },
+  "28553": {
+   "q": [
+    "liyue/surreptitious-seven-star-seal-sundering"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "28554": {
+   "q": [
+    "liyue/says-he-who-seeks-stone"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "28555": {
+   "q": [
+    "liyue/the-chasm-charters"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "29162": {
+   "q": [
+    "liyue/says-he-who-seeks-stone"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31365": {
+   "q": [
+    "inazuma/the-seventh-samurai"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31632": {
+   "q": [
+    "sumeru/corps-of-thirty-recruitment"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "31633": {
+   "q": [
+    "sumeru/corps-of-thirty-recruitment"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "31634": {
+   "q": [
+    "sumeru/agnihotra-sutra"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31635": {
+   "q": [
+    "sumeru/courage-is-in-the-heart"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31636": {
+   "q": [
+    "sumeru/where-are-the-fierce-creatures"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31637": {
+   "q": [
+    "sumeru/where-are-the-fierce-creatures"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "31638": {
+   "q": [
+    "sumeru/static-views"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "31639": {
+   "q": [
+    "sumeru/aranyaka"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31640": {
+   "q": [
+    "sumeru/aranyaka"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31641": {
+   "q": [
+    "sumeru/aranyaka"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31642": {
+   "q": [
+    "sumeru/aranyaka"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31643": {
+   "q": [
+    "sumeru/agnihotra-sutra"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31644": {
+   "q": [
+    "sumeru/aranagas-memory"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "31645": {
+   "q": [
+    "sumeru/until-vana-is-healed"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31646": {
+   "q": [
+    "sumeru/trees-and-dreams"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "31648": {
+   "q": [
+    "sumeru/aranyaka"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "31650": {
+   "q": [
+    "sumeru/aranyaka"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "31651": {
+   "q": [
+    "sumeru/static-views"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "31652": {
+   "q": [
+    "sumeru/sprouting-seedlings"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "31653": {
+   "q": [
+    "sumeru/sprouting-seedlings"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "31654": {
+   "q": [
+    "sumeru/vimana-agama"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31655": {
+   "q": [
+    "sumeru/vimana-agama"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31656": {
+   "q": [
+    "sumeru/vimana-agama"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31657": {
+   "q": [
+    "sumeru/vimana-agama"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31658": {
+   "q": [
+    "sumeru/vimana-agama"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31659": {
+   "q": [
+    "sumeru/vimana-agama"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31660": {
+   "q": [
+    "sumeru/varuna-gatha"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31661": {
+   "q": [
+    "sumeru/varuna-gatha"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31662": {
+   "q": [
+    "sumeru/varuna-gatha"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31663": {
+   "q": [
+    "sumeru/irate-iron-chunk"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "31664": {
+   "q": [
+    "sumeru/memory-of-stone"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "31665": {
+   "q": [
+    "sumeru/varuna-gatha"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31666": {
+   "q": [
+    "sumeru/agnihotra-sutra"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31667": {
+   "q": [
+    "sumeru/aranyaka"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31668": {
+   "q": [
+    "sumeru/agnihotra-sutra"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31669": {
+   "q": [
+    "sumeru/cooking-the-flavor-of-nature"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "31670": {
+   "q": [
+    "sumeru/an-unwavering-culinary-dream"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31671": {
+   "q": [
+    "sumeru/an-unwavering-culinary-dream"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31672": {
+   "q": [
+    "sumeru/cooking-the-beauty-of-sharing"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "31673": {
+   "q": [
+    "sumeru/a-short-encounter-with-a-rare-bird"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31675": {
+   "q": [
+    "sumeru/aranyaka"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31676": {
+   "q": [
+    "sumeru/the-rhythm-that-nurtures-the-sprout"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "31677": {
+   "q": [
+    "sumeru/encounter-in-the-woods"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "31678": {
+   "q": [
+    "sumeru/the-rhythm-that-leads-to-the-gloomy-path",
+    "sumeru/the-rhythm-that-nurtures-the-sprout",
+    "sumeru/the-rhythm-that-reveals-the-beastly-trail"
+   ],
+   "c": "medium",
+   "s": "map",
+   "hub": true
+  },
+  "31679": {
+   "q": [
+    "sumeru/taste-of-happiness"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "31680": {
+   "q": [
+    "sumeru/aranyaka"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31681": {
+   "q": [
+    "sumeru/aranyaka"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31682": {
+   "q": [
+    "sumeru/aranyaka"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "31683": {
+   "q": [
+    "sumeru/into-the-woods"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "31684": {
+   "q": [
+    "sumeru/aranyaka"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "35285": {
+   "q": [
+    "sumeru/aranyaka"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "35686": {
+   "q": [
+    "sumeru/the-path-of-papers"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "35687": {
+   "q": [
+    "sumeru/adventure-takes-courage"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "35688": {
+   "q": [
+    "sumeru/while-the-dreams-lingers"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "35689": {
+   "q": [
+    "sumeru/even-beasts-stumble"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "35690": {
+   "q": [
+    "sumeru/treasure-of-wisdom-a-new-plan"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "35691": {
+   "q": [
+    "sumeru/the-foolish-fatuus"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "35692": {
+   "q": [
+    "sumeru/the-price"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "38019": {
+   "q": [
+    "liyue/garcias-paean"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "38020": {
+   "q": [
+    "inazuma/storytelling-method"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "39556": {
+   "q": [
+    "sumeru/afratu-s-dilemma"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "39557": {
+   "q": [
+    "sumeru/a-gifted-rose"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "39558": {
+   "q": [
+    "sumeru/a-gifted-rose"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "39559": {
+   "q": [
+    "sumeru/a-gifted-rose"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "39560": {
+   "q": [
+    "sumeru/a-gifted-rose"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "39561": {
+   "q": [
+    "sumeru/a-gifted-rose"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "39562": {
+   "q": [
+    "sumeru/the-exile-sprouting"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "39563": {
+   "q": [
+    "sumeru/blooming-sands"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "39564": {
+   "q": [
+    "sumeru/dreams-beneath-the-searing-sand"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "39565": {
+   "q": [
+    "sumeru/the-secret-of-al-amar"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "39566": {
+   "q": [
+    "sumeru/golden-slumber"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "39567": {
+   "q": [
+    "sumeru/golden-slumber"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "41989": {
+   "q": [
+    "sumeru/soheil-s-wish"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "41990": {
+   "q": [
+    "sumeru/soheil-s-wish"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "41991": {
+   "q": [
+    "sumeru/old-notes-and-new-friends"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "41992": {
+   "q": [
+    "sumeru/soheil-s-wish"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "41993": {
+   "q": [
+    "sumeru/old-notes-and-new-friends"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "42024": {
+   "q": [
+    "sumeru/golden-slumber"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "42287": {
+   "q": [
+    "sumeru/blooming-sands"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "42288": {
+   "q": [
+    "sumeru/join-the-eremites-and-embrace-a-wonderful-new-life"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "44008": {
+   "q": [
+    "liyue/on-the-stage-behind-the-stage"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "45534": {
+   "q": [
+    "sumeru/for-her-judgment-reaches-to-the-skies"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "45535": {
+   "q": [
+    "sumeru/dune-entombed-fecundity"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "45536": {
+   "q": [
+    "sumeru/wisdom-has-built-her-house-she-has-hewn-out-her-seven-pillars"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "45538": {
+   "q": [
+    "sumeru/tadhla-the-falcon"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "45539": {
+   "q": [
+    "sumeru/the-fallen-falcon"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "45540": {
+   "q": [
+    "sumeru/her-foes-rage-like-great-waters"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "45541": {
+   "q": [
+    "sumeru/the-temple-where-sand-flows-like-tears"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "45542": {
+   "q": [
+    "sumeru/the-eternal-dream-ever-lush"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "45543": {
+   "q": [
+    "sumeru/dune-entombed-fecundity"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "45544": {
+   "q": [
+    "sumeru/dune-entombed-fecundity"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "45545": {
+   "q": [
+    "sumeru/dune-entombed-fecundity"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "45546": {
+   "q": [
+    "sumeru/rejoice-with-me-for-what-was-lost-is-now-found"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "45547": {
+   "q": [
+    "sumeru/the-dirge-of-bilqis"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47664": {
+   "q": [
+    "sumeru/monumental-study"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47665": {
+   "q": [
+    "sumeru/pale-fire"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47666": {
+   "q": [
+    "sumeru/pale-fire"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47667": {
+   "q": [
+    "sumeru/pale-fire"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47668": {
+   "q": [
+    "sumeru/pale-fire"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47669": {
+   "q": [
+    "sumeru/pale-fire"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47670": {
+   "q": [
+    "sumeru/pale-fire"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47671": {
+   "q": [
+    "sumeru/pale-fire"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47672": {
+   "q": [
+    "sumeru/pale-fire"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47673": {
+   "q": [
+    "sumeru/pale-fire"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47674": {
+   "q": [
+    "sumeru/pale-fire"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "47675": {
+   "q": [
+    "sumeru/khvarena-of-good-and-evil"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47676": {
+   "q": [
+    "sumeru/khvarena-of-good-and-evil"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47677": {
+   "q": [
+    "sumeru/an-artist-adrift"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47678": {
+   "q": [
+    "sumeru/khvarena-of-good-and-evil"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47679": {
+   "q": [
+    "sumeru/asipattravana-itihasa"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47680": {
+   "q": [
+    "sumeru/pale-fire"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "47681": {
+   "q": [
+    "sumeru/monumental-study"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "47683": {
+   "q": [
+    "sumeru/khvarena-of-good-and-evil"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47684": {
+   "q": [
+    "sumeru/khvarena-of-good-and-evil"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47685": {
+   "q": [
+    "sumeru/khvarena-of-good-and-evil"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47686": {
+   "q": [
+    "sumeru/amnita-pool"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "47687": {
+   "q": [
+    "sumeru/khvarena-of-good-and-evil"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47688": {
+   "q": [
+    "sumeru/lightcall-resonance"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47689": {
+   "q": [
+    "sumeru/monumental-study"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47755": {
+   "q": [
+    "sumeru/an-artist-adrift"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "47756": {
+   "q": [
+    "sumeru/an-artist-adrift"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "50956": {
+   "q": [
+    "fontaine/were-it-so-easy"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "50958": {
+   "q": [
+    "fontaine/fishing-game"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "50959": {
+   "q": [
+    "fontaine/the-three-primary-colors-of-the-solar-corona"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "50960": {
+   "q": [
+    "fontaine/unfinished-story",
+    "fontaine/the-final-question"
+   ],
+   "c": "medium",
+   "s": "map",
+   "hub": true
+  },
+  "50961": {
+   "q": [
+    "fontaine/unfinished-story"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "50962": {
+   "q": [
+    "fontaine/if-she-no-longer-dreams-of-you"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "50963": {
+   "q": [
+    "fontaine/kingdom-through-the-looking-glass"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "50964": {
+   "q": [
+    "fontaine/ann-of-the-narzissenkreuz"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "50965": {
+   "q": [
+    "fontaine/the-narzissenkreuz-adventure"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "50966": {
+   "q": [
+    "fontaine/strange-stone-chronicle"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "50967": {
+   "q": [
+    "fontaine/strange-stone-chronicle"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "50968": {
+   "q": [
+    "fontaine/hey-this-isn-t-pumpkin-soup"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "50969": {
+   "q": [
+    "fontaine/hey-this-isn-t-pumpkin-soup"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "50970": {
+   "q": [
+    "fontaine/echoes-of-the-ancient-world"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "50971": {
+   "q": [
+    "fontaine/limner-dreamer-and-robotic-dog"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "50972": {
+   "q": [
+    "fontaine/there-will-come-soft-rains"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "50974": {
+   "q": [
+    "fontaine/a-brush-of-seafoam-and-crimson"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "50975": {
+   "q": [
+    "fontaine/the-lone-phantom-sail"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "50977": {
+   "q": [
+    "fontaine/good-stuff-but-terrible-taste"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "50980": {
+   "q": [
+    "fontaine/truly-mouthwatering"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "50981": {
+   "q": [
+    "fontaine/good-stuff-but-terrible-taste"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "50982": {
+   "q": [
+    "fontaine/steambird-interview"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "50983": {
+   "q": [
+    "fontaine/a-fontanian-message"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "50984": {
+   "q": [
+    "fontaine/aqueous-tidemarks"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "50985": {
+   "q": [
+    "fontaine/good-stuff-but-terrible-taste"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "50986": {
+   "q": [
+    "fontaine/upon-a-flowery-field-of-grass"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "52937": {
+   "q": [
+    "fontaine/danger-lurks-everywhere-in-fontaine"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "52938": {
+   "q": [
+    "fontaine/in-expert-company-i"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "53270": {
+   "q": [
+    "fontaine/in-expert-company-ii"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "53496": {
+   "q": [
+    "fontaine/the-fountain-flows-again"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "54055": {
+   "q": [
+    "fontaine/a-certain-stamp"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "54252": {
+   "q": [
+    "fontaine/semi-automatic-forging"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "54331": {
+   "q": [
+    "fontaine/initial-facts"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "54332": {
+   "q": [
+    "fontaine/hereafter"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "55483": {
+   "q": [
+    "fontaine/in-search-of-lost-time"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "55484": {
+   "q": [
+    "fontaine/in-search-of-lost-time"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "55485": {
+   "q": [
+    "fontaine/in-search-of-lost-time"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "55486": {
+   "q": [
+    "fontaine/road-to-the-singularity"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "55487": {
+   "q": [
+    "fontaine/our-purpose-is-in-another-canal"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "55488": {
+   "q": [
+    "fontaine/villains"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "55489": {
+   "q": [
+    "fontaine/treacherous-light-of-the-depths"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "55490": {
+   "q": [
+    "fontaine/in-search-of-lost-time"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "55491": {
+   "q": [
+    "fontaine/both-brains-and-brawn"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "55492": {
+   "q": [
+    "fontaine/scenes-from-life-in-meropide-chit-chat"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "55493": {
+   "q": [
+    "fontaine/scenes-from-life-in-meropide-dead-end"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "55494": {
+   "q": [
+    "fontaine/fontaine-research-institute-chronicles"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "55495": {
+   "q": [
+    "fontaine/scenes-from-life-in-meropide-fists-of-fury"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "55496": {
+   "q": [
+    "fontaine/scenes-from-life-in-meropide-unfinished-task"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "55498": {
+   "q": [
+    "fontaine/unfinished-comedy"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "55500": {
+   "q": [
+    "fontaine/scenes-from-life-in-meropide-a-raw-deal"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "55501": {
+   "q": [
+    "fontaine/scenes-from-life-in-meropide-treat-the-symptoms"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "55581": {
+   "q": [
+    "fontaine/scenes-from-life-in-meropide-the-art-of-negotiation"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "55582": {
+   "q": [
+    "fontaine/scenes-from-life-in-meropide-every-debt-has-a-creditor"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "55583": {
+   "q": [
+    "fontaine/scenes-from-life-in-meropide-memories"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "55584": {
+   "q": [
+    "fontaine/scenes-from-life-in-meropide-an-actors-training"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "55585": {
+   "q": [
+    "fontaine/scenes-from-life-in-meropide-visible-hands"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "55586": {
+   "q": [
+    "fontaine/road-to-the-singularity"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "55587": {
+   "q": [
+    "fontaine/an-eye-for-an-eye"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "55707": {
+   "q": [
+    "fontaine/a-letter"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "56005": {
+   "q": [
+    "fontaine/scenes-from-life-in-meropide-safe-operation"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "56077": {
+   "q": [
+    "fontaine/our-purpose-is-in-another-canal"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "56916": {
+   "q": [
+    "fontaine/fontaine-research-institute-stagnating-in-the-rubble"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "57368": {
+   "q": [
+    "fontaine/happy-birthday"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "57370": {
+   "q": [
+    "fontaine/pursuit"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "57372": {
+   "q": [
+    "fontaine/questioning-melusine-and-answering-machine"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "57373": {
+   "q": [
+    "fontaine/questioning-melusine-and-answering-machine"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "57374": {
+   "q": [
+    "fontaine/questioning-melusine-and-answering-machine"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "57375": {
+   "q": [
+    "fontaine/wish-fulfilling-treasure-hunt"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "57377": {
+   "q": [
+    "fontaine/in-the-wake-of-narcissus"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "57378": {
+   "q": [
+    "fontaine/in-the-wake-of-narcissus"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "57379": {
+   "q": [
+    "fontaine/in-the-wake-of-narcissus"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "57380": {
+   "q": [
+    "fontaine/thalia-and-melpomene"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "57381": {
+   "q": [
+    "fontaine/cupids-lover"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "57382": {
+   "q": [
+    "fontaine/in-the-wake-of-narcissus"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "57383": {
+   "q": [
+    "fontaine/questioning-melusine-and-answering-machine"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "57384": {
+   "q": [
+    "fontaine/hereafter"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "57385": {
+   "q": [
+    "fontaine/free-verse"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "57386": {
+   "q": [
+    "fontaine/an-expected-plan"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "57387": {
+   "q": [
+    "fontaine/the-wild-fairy-of-erinnyes"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "57388": {
+   "q": [
+    "fontaine/the-wild-fairy-of-erinnyes"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "57389": {
+   "q": [
+    "fontaine/impromptu-poem-of-the-crimson-dawn"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "57390": {
+   "q": [
+    "fontaine/the-wild-fairy-of-erinnyes"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "59229": {
+   "q": [
+    "fontaine/an-expected-lie"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "62840": {
+   "q": [
+    "fontaine/through-the-looking-glass"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "62884": {
+   "q": [
+    "fontaine/leroy"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "62885": {
+   "q": [
+    "fontaine/leroy"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "62886": {
+   "q": [
+    "fontaine/leroy"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "62887": {
+   "q": [
+    "fontaine/leroy"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "62888": {
+   "q": [
+    "fontaine/leroy"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "62889": {
+   "q": [
+    "fontaine/leroy"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "62890": {
+   "q": [
+    "fontaine/questioning-melusine-and-answering-machine"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "67592": {
+   "q": [
+    "liyue/the-roaming-abode"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "67596": {
+   "q": [
+    "liyue/silently-the-butterfly-crosses-the-valley"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "67597": {
+   "q": [
+    "liyue/our-chenyu-vale-trek"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "67598": {
+   "q": [
+    "liyue/chili-con-cloudy"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "67599": {
+   "q": [
+    "liyue/a-wangshan-walk-to-remember"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "67600": {
+   "q": [
+    "liyue/threefold-expectations"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "67601": {
+   "q": [
+    "liyue/the-cloud-padded-path-to-the-chiwang-repose"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "67602": {
+   "q": [
+    "liyue/the-dealing-sands"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "67603": {
+   "q": [
+    "liyue/chenyus-blessings-of-sunken-jade"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "67604": {
+   "q": [
+    "liyue/temporary-acclimatization"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "67605": {
+   "q": [
+    "liyue/chenyus-blessings-of-sunken-jade"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "67606": {
+   "q": [
+    "liyue/scrolls-and-sword-manuals-of-guhua"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "67607": {
+   "q": [
+    "liyue/shrouded-vale-hidden-hero"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "67882": {
+   "q": [
+    "liyue/temporary-acclimatization"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "67883": {
+   "q": [
+    "liyue/qiaoying-the-village-of-many-tales"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "68687": {
+   "q": [
+    "sumeru/garcia-s-paean-a-gift-of-compatibility"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "69703": {
+   "q": [
+    "fontaine/the-last-day-of-remuria"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "69704": {
+   "q": [
+    "fontaine/underwater-nocturne"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "69705": {
+   "q": [
+    "fontaine/canticles-of-harmony"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "69706": {
+   "q": [
+    "fontaine/canticles-of-harmony"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "69707": {
+   "q": [
+    "fontaine/latecoming-homecoming"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "69708": {
+   "q": [
+    "sumeru/gourmet-supremos-within-our-duties"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "69817": {
+   "q": [
+    "fontaine/where-his-life-lies"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "69818": {
+   "q": [
+    "fontaine/where-his-life-lies"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "71439": {
+   "q": [
+    "liyue/there-s-no-restoring-this-past-land-of-beauty"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "71440": {
+   "q": [
+    "liyue/an-adeptal-summons"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "73843": {
+   "q": [
+    "natlan/beneath-the-crystal-rock"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "73844": {
+   "q": [
+    "natlan/tale-of-dreams-plucked-from-fire"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "73845": {
+   "q": [
+    "natlan/stride-on-rainbows-split-the-waves"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "73846": {
+   "q": [
+    "natlan/lost-in-the-woods"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "74011": {
+   "q": [
+    "natlan/toward-red-hot-adventure"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "74101": {
+   "q": [
+    "mondstadt/the-call-of-mystical-material-arts"
+   ],
+   "c": "high",
+   "s": "map+kongying"
+  },
+  "74264": {
+   "q": [
+    "natlan/rite-of-the-bold"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "74265": {
+   "q": [
+    "natlan/ripe-for-trouble"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "74267": {
+   "q": [
+    "natlan/in-the-footsteps-of-the-chosen-of-dragons"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "74270": {
+   "q": [
+    "natlan/in-the-footsteps-of-the-chosen-of-dragons-lights-kamera-action"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "74271": {
+   "q": [
+    "natlan/tepetlisaurus-hide-and-seek"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "74494": {
+   "q": [
+    "natlan/in-the-footsteps-of-the-chosen-of-dragons"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "74530": {
+   "q": [
+    "natlan/the-case-of-the-crafting-bench"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "75094": {
+   "q": [
+    "natlan/a-saurian-lovers-ordinary-days"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "75110": {
+   "q": [
+    "natlan/gifts-and-gifts-in-return"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "75182": {
+   "q": [
+    "natlan/to-wish-upon-a-star"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "76614": {
+   "q": [
+    "natlan/to-the-night-what-is-the-nights"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "76632": {
+   "q": [
+    "natlan/feeling-like-fish-today"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "76639": {
+   "q": [
+    "natlan/waiting-for-seeds-to-sprout"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "77167": {
+   "q": [
+    "natlan/in-the-footsteps-of-the-chosen-of-dragons"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "78991": {
+   "q": [
+    "natlan/special-friends"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "81057": {
+   "q": [
+    "natlan/twisted-extension"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "81058": {
+   "q": [
+    "natlan/the-lone-isle-named-night"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "81469": {
+   "q": [
+    "natlan/in-the-footsteps-of-the-chosen-of-dragons"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "81470": {
+   "q": [
+    "natlan/friends-of-fire-and-water"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "81471": {
+   "q": [
+    "natlan/open-your-heart-to-me"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "81472": {
+   "q": [
+    "natlan/an-air-race-and-an-alibi"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "81473": {
+   "q": [
+    "natlan/dancin-in-the-moonlight"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "81474": {
+   "q": [
+    "natlan/the-mystery-of-tecoloapan-beach"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "81475": {
+   "q": [
+    "natlan/a-saurian-returns-to-the-nest"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "81476": {
+   "q": [
+    "natlan/in-the-footsteps-of-the-chosen-of-dragons",
+    "natlan/sauro-vets-dilemma"
+   ],
+   "c": "medium",
+   "s": "map",
+   "hub": true
+  },
+  "81477": {
+   "q": [
+    "natlan/incidents-are-ever-sudden"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "81478": {
+   "q": [
+    "natlan/city-buried-by-ash"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "81479": {
+   "q": [
+    "natlan/molting-season"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "81590": {
+   "q": [
+    "natlan/charge-forward-go-go-go"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "81591": {
+   "q": [
+    "natlan/every-aspect-of-a-warrior"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "81907": {
+   "q": [
+    "sumeru/purbiruni-s-commandment"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "82680": {
+   "q": [
+    "mondstadt/after-the-storm"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "82712": {
+   "q": [
+    "fontaine/the-long-failed-graph-adversarial-technology"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "82713": {
+   "q": [
+    "liyue/perfect-shot"
+   ],
+   "c": "medium",
+   "s": "notes"
+  },
+  "82726": {
+   "q": [
+    "mondstadt/every-day-a-new-adventure"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "82727": {
+   "q": [
+    "mondstadt/every-day-a-new-adventure"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "82774": {
+   "q": [
+    "mondstadt/mine-craft"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "82788": {
+   "q": [
+    "mondstadt/knight-of-the-realm"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "83047": {
+   "q": [
+    "mondstadt/exploding-population"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "84911": {
+   "q": [
+    "natlan/path-to-the-flaming-peaks"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "84912": {
+   "q": [
+    "natlan/investigator-of-ancient-ruins"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "84913": {
+   "q": [
+    "natlan/a-brief-history-of-rocks"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "84914": {
+   "q": [
+    "natlan/the-attack-of-the-purple-tepetlisaurus"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "84915": {
+   "q": [
+    "natlan/sing-ho-for-the-greatness-of-fat"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "84916": {
+   "q": [
+    "natlan/is-intensity-really-the-key"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "84917": {
+   "q": [
+    "natlan/the-way-into-the-mountain"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "85217": {
+   "q": [
+    "natlan/someday-we-all-must-walk-alone"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "85291": {
+   "q": [
+    "mondstadt/battlefield-of-dice-cats-and-cards"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "85321": {
+   "q": [
+    "natlan/rite-of-the-bold"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "85323": {
+   "q": [
+    "natlan/stand-by-me"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "85324": {
+   "q": [
+    "natlan/come-fly-with-me"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "85325": {
+   "q": [
+    "natlan/between-pledge-and-forgettance"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "85868": {
+   "q": [
+    "mondstadt/unbegun-unending"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "85869": {
+   "q": [
+    "mondstadt/to-the-winds-of-freedom"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "86141": {
+   "q": [
+    "mondstadt/mondstadt-and-its-archon"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "86340": {
+   "q": [
+    "liyue/tumult-subduer"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "86352": {
+   "q": [
+    "inazuma/sinister-instruction"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "87139": {
+   "q": [
+    "natlan/the-last-survivor-of-tenchtzitoc"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "87140": {
+   "q": [
+    "natlan/the-world-is-your-canvas"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "87142": {
+   "q": [
+    "natlan/the-world-is-your-canvas"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "87143": {
+   "q": [
+    "natlan/the-world-is-your-canvas"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "87144": {
+   "q": [
+    "natlan/to-a-carefree-vacation"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "87145": {
+   "q": [
+    "natlan/dreamy-paititi"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "87146": {
+   "q": [
+    "natlan/strange-encounter-of-the-tete-isle-kind"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "87147": {
+   "q": [
+    "natlan/shine-on-pipilpan-idol"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "87148": {
+   "q": [
+    "natlan/traces-of-chroma"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "87662": {
+   "q": [
+    "natlan/encounters-always-happen-on-a-holiday"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "87907": {
+   "q": [
+    "natlan/the-world-is-your-canvas"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "87915": {
+   "q": [
+    "natlan/the-surprise-that-awaits-us-all"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "88118": {
+   "q": [
+    "natlan/sunspray-summer-resort"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "88124": {
+   "q": [
+    "natlan/all-good-reunions-follow-a-search"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "90345": {
+   "q": [
+    "nod-krai/priorities-first"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "90346": {
+   "q": [
+    "nod-krai/east-of-the-moon-west-of-the-sun"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "90347": {
+   "q": [
+    "nod-krai/drifting-toward-a-promised-sky"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "90348": {
+   "q": [
+    "nod-krai/the-power-of-research"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "90349": {
+   "q": [
+    "nod-krai/colors-of-emptiness"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "90350": {
+   "q": [
+    "nod-krai/colors-of-emptiness"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "90351": {
+   "q": [
+    "nod-krai/colors-of-emptiness"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "90352": {
+   "q": [
+    "nod-krai/east-of-the-moon-west-of-the-sun"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "90353": {
+   "q": [
+    "nod-krai/east-of-the-moon-west-of-the-sun"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "90354": {
+   "q": [
+    "nod-krai/team-rigor-or-team-intuition"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "90355": {
+   "q": [
+    "nod-krai/the-bell-of-mourning-echoes"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "90356": {
+   "q": [
+    "nod-krai/friends-of-moleyvalley"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "90357": {
+   "q": [
+    "nod-krai/the-stress-of-changing-careers"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "90358": {
+   "q": [
+    "nod-krai/polkka-beneath-the-moons-oracle"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "90359": {
+   "q": [
+    "nod-krai/polkka-beneath-the-moons-oracle"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "90360": {
+   "q": [
+    "nod-krai/the-tale-of-the-gate-stone"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "90361": {
+   "q": [
+    "nod-krai/polkka-beneath-the-moons-oracle"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "90362": {
+   "q": [
+    "nod-krai/polkka-beneath-the-moons-oracle"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "90363": {
+   "q": [
+    "inazuma/travelers-tales-destiny-drawn"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "90364": {
+   "q": [
+    "nod-krai/venture-towards-the-moonlight"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "91682": {
+   "q": [
+    "nod-krai/food-matters"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "91683": {
+   "q": [
+    "nod-krai/blessings-of-the-frost-moon"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "91684": {
+   "q": [
+    "nod-krai/problem-sorting-robot"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "91696": {
+   "q": [
+    "nod-krai/to-the-lighthouse"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "92081": {
+   "q": [
+    "nod-krai/the-special-support-squads-tale"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "92493": {
+   "q": [
+    "nod-krai/research-spillover"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "92507": {
+   "q": [
+    "nod-krai/the-spurious-cannot-be-made-genuine",
+    "nod-krai/a-small-venture"
+   ],
+   "c": "high",
+   "s": "map",
+   "hub": true
+  },
+  "92914": {
+   "q": [
+    "nod-krai/the-empty-courtyard"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "94143": {
+   "q": [
+    "nod-krai/echoes-of-a-forsaken-song"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "94144": {
+   "q": [
+    "nod-krai/east-of-the-moon-west-of-the-sun"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "94145": {
+   "q": [
+    "nod-krai/east-of-the-moon-west-of-the-sun"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "94146": {
+   "q": [
+    "nod-krai/reverberation-of-heroic-spirits"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "94147": {
+   "q": [
+    "nod-krai/to-turn-each-sin-against-the-sinner"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "94148": {
+   "q": [
+    "nod-krai/prelude-to-the-night-vigil"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "94149": {
+   "q": [
+    "nod-krai/prelude-to-the-night-vigil"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "94782": {
+   "q": [
+    "nod-krai/witchs-lodge"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "94955": {
+   "q": [
+    "nod-krai/on-this-intoxicating-night"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "94956": {
+   "q": [
+    "nod-krai/the-moonlit-watcher"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "95285": {
+   "q": [
+    "fontaine/a-gift-from-the-sea-spirits"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "95752": {
+   "q": [
+    "nod-krai/to-turn-each-sin-against-the-sinner"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "95966": {
+   "q": [
+    "liyue/adeptuss-gift"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "97296": {
+   "q": [
+    "mondstadt/winds-beneath-the-tower-of-silence"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "97297": {
+   "q": [
+    "mondstadt/forest-boar-pauses-for-the-bloom"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "97298": {
+   "q": [
+    "mondstadt/a-long-day-in-the-mountains"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "100753": {
+   "q": [
+    "nod-krai/moon-gazing"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "101207": {
+   "q": [
+    "snezhnaya/on-one-side-a-palace-on-the-other-a-tomb"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "101208": {
+   "q": [
+    "snezhnaya/for-an-ice-mirror-fragment"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "101209": {
+   "q": [
+    "snezhnaya/through-the-gates-of-ivory"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "101210": {
+   "q": [
+    "snezhnaya/the-soft-song-she-sang"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "101211": {
+   "q": [
+    "snezhnaya/like-a-labyrinth-imprisons-her-servants"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "101213": {
+   "q": [
+    "snezhnaya/mean-streets-of-the-despicable"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "101214": {
+   "q": [
+    "snezhnaya/forested-snowfield"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "101217": {
+   "q": [
+    "snezhnaya/in-the-dwelling-of-life"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "101218": {
+   "q": [
+    "snezhnaya/her-palace-collapses-into-the-blizzard"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "101219": {
+   "q": [
+    "snezhnaya/who-can-last-longest-in-the-cold"
+   ],
+   "c": "medium",
+   "s": "map"
+  },
+  "101220": {
+   "q": [
+    "snezhnaya/tranquility-of-cycles"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "101221": {
+   "q": [
+    "snezhnaya/the-sunken-ship-sailed-past-ringing-no-bells"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "101222": {
+   "q": [
+    "snezhnaya/ever-beneath-the-waves"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "105646": {
+   "q": [
+    "snezhnaya/a-special-selection"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "105648": {
+   "q": [
+    "snezhnaya/hunter-on-the-snowfields"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "105649": {
+   "q": [
+    "snezhnaya/like-a-land-where-the-tides-song-whispers"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "105650": {
+   "q": [
+    "snezhnaya/just-like-a-snowball"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "105651": {
+   "q": [
+    "snezhnaya/another-horizon-of-adventure"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "105652": {
+   "q": [
+    "snezhnaya/small-jack-frost-big-problems"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "105852": {
+   "q": [
+    "snezhnaya/remnants-of-the-shadow-realm"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "105877": {
+   "q": [
+    "snezhnaya/childhood-happiness"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "105878": {
+   "q": [
+    "snezhnaya/a-thread-of-dawn-light"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "105975": {
+   "q": [
+    "snezhnaya/simple-chores"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "106023": {
+   "q": [
+    "snezhnaya/the-tides-echo-themselves"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "106077": {
+   "q": [
+    "snezhnaya/variations-on-belyi-and-chernyi"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "106465": {
+   "q": [
+    "snezhnaya/upstream-variations"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "106504": {
+   "q": [
+    "snezhnaya/swords-and-secrets"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "106505": {
+   "q": [
+    "snezhnaya/special-recruitment-project-secret-tsarist-assignment"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "106744": {
+   "q": [
+    "snezhnaya/many-hands-make-light-work"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "106745": {
+   "q": [
+    "snezhnaya/variations-on-belyi-and-chernyi"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "106882": {
+   "q": [
+    "snezhnaya/curious-lights"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "106883": {
+   "q": [
+    "snezhnaya/first-let-the-earth-open-its-maw"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "106885": {
+   "q": [
+    "snezhnaya/the-kind-soul-who-brings-bread"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "106887": {
+   "q": [
+    "snezhnaya/the-crystal-city-in-the-gorges-depths"
+   ],
+   "c": "high",
+   "s": "map"
+  },
+  "107880": {
+   "q": [
+    "snezhnaya/beneath-dust-and-snow"
+   ],
+   "c": "high",
+   "s": "map"
+  }
+ },
+ "unmapped": [
+  31647,
+  31649,
+  31674,
+  31685,
+  43980,
+  45537,
+  47682,
+  50957,
+  50973,
+  50976,
+  50978,
+  50979,
+  54253,
+  54254,
+  54330,
+  57367,
+  57369,
+  85218,
+  85322,
+  86341,
+  86351,
+  91685,
+  91715,
+  92934,
+  92938,
+  92939,
+  95883,
+  95884,
+  95885,
+  95886,
+  95887,
+  100922,
+  100923,
+  101212,
+  101215,
+  101216,
+  101223,
+  101224,
+  105647,
+  105864,
+  105879,
+  105974,
+  106076,
+  106119,
+  106748,
+  106880,
+  106881,
+  106884,
+  106886,
+  106888,
+  107947,
+  107948,
+  108077,
+  108206,
+  108350,
+  108351,
+  108530
+ ]
+}

@@ -5,7 +5,7 @@ const path = require('path');
 const zlib = require('zlib');
 const { execFile, spawn, spawnSync } = require('child_process');
 const {
-  app, BrowserWindow, desktopCapturer, globalShortcut, ipcMain, Menu, Tray, nativeImage, screen, session, shell, systemPreferences,
+  app, BrowserWindow, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, Tray, nativeImage, screen, session, shell, systemPreferences,
 } = require('electron');
 const config = require('./config');
 const I18n = require('./shared/i18n');
@@ -13,6 +13,8 @@ const { DataStore } = require('./data/store');
 const { FoundStore } = require('./data/found');
 const { ProfileStore } = require('./data/profiles');
 const backup = require('./data/backup');
+const QuestImport = require('./data/quest-import');
+const QUEST_LINKS = require('./data/quest-links.json');
 const TILESET = require('./data/tileset');
 const LAYERS = require('./data/layers.json');
 const Layers = require('./shared/layers');
@@ -754,8 +756,115 @@ function showProfiles() {
   profileWin.loadFile(path.join(__dirname, 'profiles', 'index.html'));
   profileWin.on('closed', () => {
     profileWin = null;
+    importSession.reset();
   });
 }
+
+// ---------- Questliste importieren ----------
+
+let knownIdsCache = null;
+
+// Ids der geladenen Markerdaten; nur diese werden beim Import markiert
+function knownMarkerIds() {
+  if (!markerData) return null;
+  if (!knownIdsCache || knownIdsCache.source !== markerData.markers) {
+    knownIdsCache = { source: markerData.markers, ids: new Set(markerData.markers.id) };
+  }
+  return knownIdsCache.ids;
+}
+
+// Gefundene Ids eines Profils: aktives aus dem Speicher, andere aus der Datei; null = Datei kaputt
+function profileFoundIds(id) {
+  if (id === profiles.active) return new Set(found.ids);
+  const ids = backup.readIds(profiles.foundFile(id));
+  return ids ? new Set(ids) : null;
+}
+
+// Marker in einem Profil setzen (add) oder wieder zurücknehmen (remove); vorher eine Sicherung der Liste
+function changeFound(id, ids, mode) {
+  const file = profiles.foundFile(id);
+  const active = id === profiles.active;
+  if (active) found.flush();
+  try {
+    backup.snapshot(file, backupDir());
+  } catch (err) {
+    log(`import: Sicherung fehlgeschlagen – ${err.message}`);
+  }
+  const target = active ? found : new FoundStore(file, {
+    backupDir: backupDir(),
+    onError: (err) => {
+      log(`found: Speichern fehlgeschlagen – ${err.message}`);
+      notify(tr('notice.foundSaveFailed'));
+    },
+  });
+  const changed = mode === 'add' ? target.addMany(ids) : target.removeMany(ids);
+  target.flush();
+  if (active) sendToOverlay('found:all', found.list());
+  return changed;
+}
+
+// Prüfen, Rückfrage, Markieren und Rückgängig (Ablauf und Zahlen: data/quest-import.js)
+const importSession = new QuestImport.ImportSession({
+  links: QUEST_LINKS,
+  knownIds: knownMarkerIds,
+  foundIds: profileFoundIds,
+  change: changeFound,
+});
+
+ipcMain.handle('profiles:import-pick', async (event, id) => {
+  if (!fromProfiles(event)) return null;
+  const key = String(id);
+  importSession.cancel();
+  if (!profiles.has(key)) return { error: 'profile' };
+  const picked = await dialog.showOpenDialog(profileWin, {
+    title: tr('import.dialogTitle'),
+    properties: ['openFile'],
+    filters: [{ name: tr('import.filter'), extensions: ['json'] }, { name: '*', extensions: ['*'] }],
+  });
+  if (!alive(profileWin)) return null;
+  if (picked.canceled || !picked.filePaths.length) return { cancelled: true };
+  const file = picked.filePaths[0];
+
+  let text;
+  try {
+    if (fs.statSync(file).size > QuestImport.MAX_BYTES) return { error: 'size' };
+    text = fs.readFileSync(file, 'utf8');
+  } catch (err) {
+    log(`import: Datei nicht lesbar – ${err.message}`);
+    return { error: 'read', detail: err.code || err.message };
+  }
+  const prepared = importSession.prepare(key, text);
+  if (prepared.error) {
+    log(`import: ${path.basename(file)} abgelehnt (${prepared.error})`);
+    return { error: prepared.error, detail: prepared.detail };
+  }
+  const { summary: s, result } = prepared;
+  log(`import: ${path.basename(file)} – ${s.done} Quests erledigt, ${s.questsMatched} auf der Karte, `
+    + `Marker: ${s.sure} sicher, ${s.probable} wahrscheinlich, ${s.alreadyFound} schon gefunden, ${s.heldBack} wegen weiterer Quests zurückgehalten`);
+  if (result.notOnMap.length) log(`import: nicht auf der Karte: ${result.notOnMap.join(' | ')}`);
+  if (result.ambiguous.length) log(`import: Gebiet fehlt, Name mehrdeutig: ${result.ambiguous.join(' | ')}`);
+  return { summary: s, name: profileName(key) };
+});
+
+ipcMain.handle('profiles:import-apply', (event, mode) => {
+  if (!fromProfiles(event)) return null;
+  const done = importSession.apply(mode);
+  if (!done || !profiles.has(done.profile)) return null;
+  log(`import: Profil ${done.profile} – ${done.added} Marker als gefunden markiert (${mode})`);
+  return { added: done.added, name: profileName(done.profile), state: profileState() };
+});
+
+ipcMain.handle('profiles:import-undo', (event) => {
+  if (!fromProfiles(event)) return null;
+  const done = importSession.undo();
+  if (!done) return null;
+  log(`import: Profil ${done.profile} – ${done.removed} Marker wieder zurückgenommen`);
+  return { removed: done.removed, state: profileState() };
+});
+
+ipcMain.on('profiles:import-cancel', (event) => {
+  if (fromProfiles(event)) importSession.cancel();
+});
 
 // Höhe misst die Seite selbst; erst danach zeigen, sonst springt das Fenster
 function fitProfiles(height) {

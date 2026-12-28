@@ -1,0 +1,145 @@
+{
+  "format": "genshin-quest-list",
+  "version": 1,
+  "tool": {
+    "name": "quest-scanner",
+    "version": "0.1.0"
+  },
+  "source": "reputation-list",
+  "scannedAt": "2026-12-27T21:55:02Z",
+  "regions": [
+    {
+      "region": "mondstadt",
+      "list": "Mondstadt Quests",
+      "done": 23,
+      "total": 25
+    }
+  ],
+  "quests": [
+    {
+      "region": "mondstadt",
+      "name": "A Land Entombed",
+      "status": "done"
+    },
+    {
+      "region": "mondstadt",
+      "name": "A Long Day in the Mountains",
+      "status": "done"
+    },
+    {
+      "region": "mondstadt",
+      "name": "After the Storm",
+      "status": "done"
+    },
+    {
+      "region": "mondstadt",
+      "name": "Ah, Fresh Meat!",
+      "status": "done"
+    },
+    {
+      "region": "mondstadt",
+      "name": "Break the Sword Cemetery Seal",
+      "status": "done"
+    },
+    {
+      "region": "mondstadt",
+      "name": "Cleanup At Dawn",
+      "status": "done"
+    },
+    {
+      "region": "mondstadt",
+      "name": "Equivalent Exchange",
+      "status": "open"
+    },
+    {
+      "region": "mondstadt",
+      "name": "Flighty Flora... and Flora",
+      "status": "done"
+    },
+    {
+      "region": "mondstadt",
+      "name": "For a Tomorrow Without Tears",
+      "status": "done"
+    },
+    {
+      "region": "mondstadt",
+      "name": "Forest Boar Pauses for the Bloom",
+      "status": "done"
+    },
+    {
+      "region": "mondstadt",
+      "name": "In the Aftermath",
+      "status": "done"
+    },
+    {
+      "region": "mondstadt",
+      "name": "In the Mountains",
+      "status": "done"
+    },
+    {
+      "region": "mondstadt",
+      "name": "Lingering Malady",
+      "status": "done"
+    },
+    {
+      "region": "mondstadt",
+      "name": "Lost in the Snow",
+      "status": "done"
+    },
+    {
+      "region": "mondstadt",
+      "name": "Mondstadt and Its Archon",
+      "status": "open"
+    },
+    {
+      "region": "mondstadt",
+      "name": "Question and Answer",
+      "status": "done"
+    },
+    {
+      "region": "mondstadt",
+      "name": "Song of the Dragon and Freedom",
+      "status": "done"
+    },
+    {
+      "region": "mondstadt",
+      "name": "The Festering Fang",
+      "status": "done"
+    },
+    {
+      "region": "mondstadt",
+      "name": "The Great Mountain Survey",
+      "status": "done"
+    },
+    {
+      "region": "mondstadt",
+      "name": "The Great Mountain Survey II",
+      "status": "done"
+    },
+    {
+      "region": "mondstadt",
+      "name": "The Outlander Who Caught the Wind",
+      "status": "done"
+    },
+    {
+      "region": "mondstadt",
+      "name": "Thief-Catcher",
+      "status": "done"
+    },
+    {
+      "region": "mondstadt",
+      "name": "Time and Wind",
+      "status": "done"
+    },
+    {
+      "region": "mondstadt",
+      "name": "Windrise, Windfall",
+      "status": "done"
+    },
+    {
+      "region": "mondstadt",
+      "name": "Winds Beneath the Tower of Silence",
+      "status": "done"
+    }
+  ]
+}
