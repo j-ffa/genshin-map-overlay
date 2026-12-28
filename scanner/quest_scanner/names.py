@@ -26,7 +26,7 @@ REGIONS = {
 }
 
 # Titles at least this similar (0..1, after normalising) count as the same quest.
-MATCH_THRESHOLD = 0.86
+MATCH_THRESHOLD = 0.88
 # If the runner-up is this close the match is ambiguous, unless it is practically exact.
 AMBIGUITY_MARGIN = 0.03
 EXACT = 0.97
@@ -37,6 +37,23 @@ _QUOTES = str.maketrans({"\u2018": "'", "\u2019": "'", "\u201b": "'", "\u201c": 
 def norm_key(text: str) -> str:
     """Lowercase, curly quotes to straight, everything but a-z0-9 dropped (spaces too: OCR often loses them)."""
     return re.sub(r"[^a-z0-9]+", "", text.translate(_QUOTES).lower())
+
+
+def compatible(a: str, b: str) -> bool:
+    """Could keys a and b be the same title read with OCR noise? False for what noise does not produce:
+    one title being the other plus a tail ("Survey" / "Survey II"), or different digits ("Part 1" / "Part 2").
+    Such pairs are different quests, even though they look 95 % alike."""
+    if a == b:
+        return True
+    da, db = re.findall(r"\d", a), re.findall(r"\d", b)
+    if da and db and da != db:
+        return False
+    short, long_ = (a, b) if len(a) <= len(b) else (b, a)
+    if short and (long_.startswith(short) or long_.endswith(short)):
+        tail = long_[len(short):] if long_.startswith(short) else long_[:len(long_) - len(short)]
+        if len(tail) >= 2 or tail in ("i", "v", "x") or tail.isdigit():
+            return False
+    return True
 
 
 def region_slug(text: str) -> str | None:
@@ -74,7 +91,8 @@ class NameBook:
         scored = []
         for region in regions:
             for k, name in self._keys.get(region, []):
-                scored.append((difflib.SequenceMatcher(None, key, k).ratio(), name, region))
+                if compatible(key, k):
+                    scored.append((difflib.SequenceMatcher(None, key, k).ratio(), name, region))
         if not scored:
             return Match(None, 0.0), 0.0
         scored.sort(key=lambda s: -s[0])

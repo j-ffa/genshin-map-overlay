@@ -91,3 +91,30 @@ def test_prefilter():
     assert not looks_like_list_screen(busy_bright)
     bright_plain = np.full((h, w, 3), 220, np.uint8)
     assert not looks_like_list_screen(bright_plain)
+
+
+def test_unreadable_card_between_two_rows_is_detected(recorded, book):
+    panel, crumb = recorded["pages"][0]
+    # wipe everything on the third card (title, reward, status)
+    cut = [b for b in panel if not (0.44 < b.yc < 0.56)]
+    fr = parse(cut, crumb, book)
+    assert len(fr.rows) == 4
+    assert [(g.above, g.below, g.hidden) for g in fr.gaps] == [(1, 2, 1)]
+    assert fr.rows[1].name == "Equivalent Exchange" and fr.rows[2].name == "For a Tomorrow Without Tears"
+
+
+def test_no_gap_on_an_ordinary_page(recorded, book):
+    for panel, crumb in recorded["pages"]:
+        assert parse(panel, crumb, book).gaps == []
+
+
+def test_a_title_returned_in_pieces_is_put_together(book):
+    panel = [
+        Box(0.53, 0.02, 0.60, 0.06, "2/3"), Box(0.61, 0.03, 0.77, 0.06, "Completion Progress"),
+        Box(0.614, 0.20, 0.70, 0.23, "Hereafter:", 0.9),
+        Box(0.71, 0.20, 0.85, 0.23, "All Is Well", 0.9),
+        Box(0.892, 0.26, 0.946, 0.29, "Not achieved", 0.9, (137, 132, 116)),
+    ]
+    fr = parse(panel, [Box(0.07, 0.03, 0.27, 0.06, "Liyue / Liyue Quests")], book)
+    (row,) = fr.rows
+    assert row.name == "Hereafter: All Is Well" and row.matched and row.state == NOT_ACHIEVED
