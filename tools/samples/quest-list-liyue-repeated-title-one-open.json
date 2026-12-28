@@ -1,0 +1,322 @@
+{
+  "format": "genshin-quest-list",
+  "version": 1,
+  "tool": {
+    "name": "quest-scanner",
+    "version": "0.3.0"
+  },
+  "source": "reputation-list",
+  "scannedAt": "2026-12-28T01:38:54Z",
+  "regions": [
+    {
+      "region": "liyue",
+      "list": "Liyue Quests",
+      "done": 42,
+      "total": 60
+    }
+  ],
+  "quests": [
+    {
+      "region": "liyue",
+      "name": "...What Do Adventurers Do Again?",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "A Cliff-Side Hero's Past",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "A Little Game",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "A Lone Ship in Guyun",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "A New Star Approaches",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "A Provisional Arrangement",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "A Quiet Day in Liyue Harbor",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "An Adeptal Summons",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "An Ode to Yonder City",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "And This Treasure Goes To...",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Big Business",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Blackcliff Woes",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Book in the Woods",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Changchang's Little Friend",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Chili Con Cloudy",
+      "status": "open"
+    },
+    {
+      "region": "liyue",
+      "name": "Endless Research",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Farewell, Archaic Lord",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Fishing For Jade",
+      "status": "open"
+    },
+    {
+      "region": "liyue",
+      "name": "Hereafter: All Is Well",
+      "status": "open"
+    },
+    {
+      "region": "liyue",
+      "name": "Hereafter: Return to the Mountains",
+      "status": "open"
+    },
+    {
+      "region": "liyue",
+      "name": "Hereafter: The Trail of Pervases",
+      "status": "open"
+    },
+    {
+      "region": "liyue",
+      "name": "Luhua Landscape",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Necessary Procedures",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Nine Pillars of Peace",
+      "status": "open"
+    },
+    {
+      "region": "liyue",
+      "name": "Of the Land Amidst Monoliths",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Old Tastes Die Hard",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "On the Stage, Behind the Stage",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Our Chenyu Vale Trek",
+      "status": "open"
+    },
+    {
+      "region": "liyue",
+      "name": "Overstretched",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Perfect Shot",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Pressing Deadlines",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Qiaoying, the Village of Many Tales",
+      "status": "open"
+    },
+    {
+      "region": "liyue",
+      "name": "Return of the Jade Chamber?",
+      "status": "open"
+    },
+    {
+      "region": "liyue",
+      "name": "Says He Who Seeks Stone",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Share Not Your Treasures",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Shrouded Vale, Hidden Hero",
+      "status": "open"
+    },
+    {
+      "region": "liyue",
+      "name": "Snapshots",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Stolen, by the Rightful Owner",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Surreptitious Seven-Star Seal Sundering",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Temporary Acclimatization",
+      "status": "open"
+    },
+    {
+      "region": "liyue",
+      "name": "The Adventurers' Guild's Affairs",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "The Chi of Yore",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "The Dealing Sands",
+      "status": "open"
+    },
+    {
+      "region": "liyue",
+      "name": "The Millennial Mountains",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "The Missing Miner",
+      "status": "open"
+    },
+    {
+      "region": "liyue",
+      "name": "The Ocean Pearl",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "The Roaming Abode",
+      "status": "open"
+    },
+    {
+      "region": "liyue",
+      "name": "The Secret of Nantianmen",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "The Tree who Stands Alone",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "The Yaksha's Wish",
+      "status": "open"
+    },
+    {
+      "region": "liyue",
+      "name": "There's no restoring this past land of beauty",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Threefold Expectations",
+      "status": "open"
+    },
+    {
+      "region": "liyue",
+      "name": "Tianqiu Treasure Trail",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Trails in Tianqiu",
+      "status": "open"
+    },
+    {
+      "region": "liyue",
+      "name": "Treasure Lost, Treasure Found",
+      "status": "open",
+      "occurrence": 1
+    },
+    {
+      "region": "liyue",
+      "name": "Treasure Lost, Treasure Found",
+      "status": "done",
+      "occurrence": 2
+    },
+    {
+      "region": "liyue",
+      "name": "Undetected Infiltration",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Wherefore Did the Spiritstone Descend?",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Will of Stone",
+      "status": "done"
+    },
+    {
+      "region": "liyue",
+      "name": "Words Worth Their Weight in Mora",
+      "status": "done"
+    }
+  ]
+}
