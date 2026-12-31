@@ -56,6 +56,8 @@ the game.
   to mark it as found.
 - Click a marker for the community's top-voted photo of the spot, plus a video where there is one.
 - Right-click marks a marker as found. Hide found ones with one key and see your progress per type.
+- Marked one by mistake? **Settings → Recently marked** lists the markers you marked since the overlay started, newest
+  first, each with an **Undo** button.
 - Profiles: a separate list of found markers for each account, with automatic backups.
 - Other layers and maps: underwater and underground floors (for example Fontaine's depths, dungeons,
   mountains) and the special maps Enkanomiya, The Chasm: Underground Mines, the Sea of Bygone Eras,
@@ -124,9 +126,10 @@ original's Mac download.
 | **Alt+E** | Mark the nearby marker as found (only while the prompt next to the minimap shows) |
 
 - **Left-click a marker:** the spot card opens with the photo or video. Click the photo to enlarge it.
-- **Right-click a marker:** mark it as found (or not found again).
+- **Right-click a marker:** mark it as found (or not found again). **Alt+E** has no undo of its own: take it back from
+  **Settings → Recently marked** (move the mouse over an entry to see its marker ringed on the map) or right-click the marker.
 - **Panel:** pick a category tile to unfold its marker types, tick which ones to show, search by name.
-  **Settings** at the bottom: size, opacity, minimap markers, screenshots and keys.
+  **Settings** at the bottom: recently marked markers (with **Undo**), size, opacity, minimap markers, screenshots and keys.
   You can also open it with the **Markers** tab on the right edge of the map.
 - Clicks next to markers go to the game as usual (drag, zoom, set waypoints).
 - Outside the map the game locks the mouse. Hold **Alt** to click in the panel there.

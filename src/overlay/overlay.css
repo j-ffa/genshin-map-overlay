@@ -515,6 +515,13 @@ input[type="range"]::-webkit-slider-thumb {
 .hint { margin: calc(4 * var(--u)) calc(4 * var(--u)) 0; color: var(--muted); font-size: calc(12 * var(--u)); font-weight: 500; line-height: 1.45; }
 .hint.error { color: var(--danger); font-weight: 600; }
 
+/* Recently marked: icon, name with time, Undo */
+.recent-row { cursor: default; padding-top: calc(4 * var(--u)); padding-bottom: calc(4 * var(--u)); }
+.recent-row:hover { background: var(--cream-hover); box-shadow: 0 0 0 calc(2 * var(--u)) rgba(255, 255, 255, 0.5); }
+.recent-icon { flex: none; width: calc(22 * var(--u)); height: calc(22 * var(--u)); object-fit: contain; }
+.recent-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.recent-time { display: block; color: var(--slate-soft); font-size: calc(11 * var(--u)); font-weight: 500; }
+
 .info-row { cursor: default; font-size: calc(12 * var(--u)); }
 #game-close-row { font-size: inherit; }
 .pill-btn {

@@ -11,6 +11,7 @@ const config = require('./config');
 const I18n = require('./shared/i18n');
 const { DataStore } = require('./data/store');
 const { FoundStore } = require('./data/found');
+const { FoundHistory } = require('./data/found-history');
 const { ProfileStore } = require('./data/profiles');
 const backup = require('./data/backup');
 const QuestImport = require('./data/quest-import');
@@ -33,6 +34,8 @@ let lang = 'en';
 let store;
 let profiles;
 let found;
+// Markers marked one by one since the app started (overlay: Settings → Recently marked), memory only
+const foundHistory = new FoundHistory();
 let markerData = null;
 let overlayWin;
 let trackerWin;
@@ -279,6 +282,7 @@ function createOverlay() {
     overlayWin.setIgnoreMouseEvents(true, { forward: true });
     sendToOverlay('settings', publicSettings());
     sendToOverlay('found:all', found.list());
+    sendRecent();
     sendToOverlay('tracker:status', localizedStatus());
     sendToOverlay('tracker:extras', localizedExtras());
     if (markerData) sendToOverlay('data:markers', markerData);
@@ -439,6 +443,12 @@ function trackerSettings() {
 
 function sendToOverlay(channel, payload) {
   if (alive(overlayWin)) overlayWin.webContents.send(channel, payload);
+}
+
+// The overlay's Recently marked list: ids still found, newest first, with the time they were marked
+function sendRecent() {
+  if (!found || !profiles) return;
+  sendToOverlay('found:recent', foundHistory.list(profiles.active, (id) => found.ids.has(id)));
 }
 
 function sendToTracker(channel, payload) {
@@ -658,6 +668,7 @@ function openFound() {
     notify(recovered.stamp ? tr('notice.foundRecovered', { date }) : tr('notice.foundLost'));
   }
   sendToOverlay('found:all', found.list());
+  sendRecent();
   logMissingFound();
 }
 
@@ -694,6 +705,7 @@ function removeProfile(id) {
   if (wasActive) found.flush();
   const removed = editProfiles(() => profiles.remove(id, backupDir()));
   if (removed) {
+    foundHistory.clearProfile(id);
     log(`profile: ${id} gelöscht`);
     if (wasActive) openFound();
   }
@@ -799,7 +811,10 @@ function changeFound(id, ids, mode) {
   });
   const changed = mode === 'add' ? target.addMany(ids) : target.removeMany(ids);
   target.flush();
-  if (active) sendToOverlay('found:all', found.list());
+  if (active) {
+    sendToOverlay('found:all', found.list());
+    sendRecent();
+  }
   return changed;
 }
 
@@ -993,7 +1008,9 @@ function markNearby() {
   const id = state.nearby;
   if (id === null || found.ids.has(id)) return;
   found.toggle(id);
+  foundHistory.record(profiles.active, id);
   sendToOverlay('found:changed', { id, found: true });
+  sendRecent();
   sendToOverlay('nearby:done', id);
 }
 
@@ -1253,7 +1270,23 @@ ipcMain.on('overlay:settings', (event, patch) => {
 ipcMain.on('overlay:found-toggle', (event, id) => {
   if (!fromOverlay(event)) return;
   const isFound = found.toggle(id);
+  if (isFound) foundHistory.record(profiles.active, id);
+  else foundHistory.forget(profiles.active, id);
   sendToOverlay('found:changed', { id: Number(id), found: isFound });
+  sendRecent();
+});
+
+// Undo from the Recently marked list: only ever takes a mark away, never sets one (a stale click cannot mark anything)
+ipcMain.on('overlay:found-undo', (event, id) => {
+  if (!fromOverlay(event)) return;
+  const n = Number(id);
+  if (found.ids.has(n)) {
+    found.toggle(n);
+    log(`found: Marker ${n} über „Zuletzt markiert“ zurückgenommen`);
+  }
+  foundHistory.forget(profiles.active, n);
+  sendToOverlay('found:changed', { id: n, found: false });
+  sendRecent();
 });
 
 ipcMain.on('overlay:profiles', (event) => {
