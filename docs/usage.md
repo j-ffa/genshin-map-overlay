@@ -1,0 +1,66 @@
+# Using the overlay
+
+## Keys
+
+| Key | What it does |
+|---|---|
+| **M** (in game) | Open the map, markers appear automatically |
+| **F7** | Overlay on/off (off = no screen capture, no CPU use) |
+| **F8** | Open/close the marker panel |
+| **F9** | Show/hide found markers |
+| **F10** | Change marker opacity |
+| **Alt+E** | Mark the nearby marker as found (only while the prompt next to the minimap shows) |
+
+You can change the keys under **Settings** in the panel.
+
+- **Left-click a marker:** the spot card opens with the photo or video. Click the photo to enlarge it.
+- **Right-click a marker:** mark it as found (or not found again).
+- **Panel:** pick a category tile to unfold its marker types, tick which ones to show, search by name.
+  **Settings** at the bottom: size, opacity, minimap markers, screenshots and keys.
+  You can also open it with the **Markers** tab on the right edge of the map.
+- Clicks next to markers go to the game as usual (drag, zoom, set waypoints).
+- Outside the map the game locks the mouse. Hold **Alt** to click in the panel there.
+
+Found markers are saved only on your PC (`%APPDATA%\Genshin Map Overlay\found.json`).
+
+## When you close the game
+
+A few seconds after Genshin closes, a small window asks whether the overlay should **keep running in the tray** or
+**quit**. Tick **Remember my choice** to stop being asked; change it later under **When Genshin closes** in the
+tray menu or the panel settings. Windows only.
+
+## Profiles and backups
+
+- On start the overlay asks which profile you play with. Each profile has its own list of found
+  markers, e.g. for a second account. Your existing list is **Profile 1**.
+- In that window you can add, rename and delete profiles. Switch later in the panel (**Switch**) or
+  in the tray menu (**Profile**). Untick **Ask on start** if you only need one.
+- Before the first change after each start the overlay backs up the list (the last 20 per profile).
+  If the file gets damaged, it loads the newest backup by itself. Deleted profiles also end up there.
+  Tray menu → **Advanced** → **Open backups folder**.
+
+## Importing finished world quests
+
+**Import quest list…** (in the profile window) marks the world quests that a file lists as done as found, for the
+selected profile. The file comes from a separate scanner tool that reads the game's reputation lists
+([scanner/README.md](../scanner/README.md)), not from the overlay; its format is in
+[quest-list-format.md](quest-list-format.md). The overlay shows how many quests the file marks as done and how
+many markers they match, asks before it marks anything, backs up the list first and offers **Undo**. It only adds
+found markers. Which quest each world quest marker belongs to is in `src/data/quest-links.json`; markers without a
+known quest are left alone.
+
+## Settings file
+
+Tray menu → **Advanced** → **Open settings file**, then **Reload settings**.
+
+| Key | Meaning |
+|---|---|
+| `hotkeys` | Keys, e.g. `"F7"`, `"Alt+M"`, `"Ctrl+Shift+F1"` (easier: panel → **Settings**) |
+| `markerSize` | Marker size in pixels at 1080p (also in the panel settings) |
+| `language` | `"en"` or `"de"`; empty = from the setup or Windows |
+| `showInCaptures` | `true` = overlay shows up in screenshots, recordings and streams (also in the panel settings) |
+| `minimap` | `true` = markers on the minimap, off by default (also in the panel settings and tray menu) |
+| `nearbyRadius` | How close a marker must be for the Alt+E prompt, in map pixels (default 7) |
+| `askProfile` | `false` = don't ask for the profile on start (also in the profile window) |
+| `onGameClose` | What to do when Genshin closes (Windows): `"ask"` (default), `"tray"` = stay in the tray, `"quit"` = quit after a minute (also in the panel settings and tray menu) |
+| `genshinPath` | Path to `GenshinImpact.exe` if it isn't found automatically |
