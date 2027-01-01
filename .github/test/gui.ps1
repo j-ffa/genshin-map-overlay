@@ -19,6 +19,8 @@ public class W {
   public static string Text(IntPtr h) { var s = new StringBuilder(2048); IntPtr r; SendMessageTimeout(h, 0x000D, (IntPtr)2048, s, 2, 1000, out r); return s.ToString(); }
   public static string Cls(IntPtr h) { var s = new StringBuilder(256); GetClassName(h, s, 256); return s.ToString(); }
   public static List<IntPtr> Children(IntPtr p) { var l = new List<IntPtr>(); EnumChildWindows(p, (h, x) => { l.Add(h); return true; }, IntPtr.Zero); return l; }
+  public static List<IntPtr> AllTops() { var l = new List<IntPtr>(); EnumWindows((h, x) => { if (IsWindowVisible(h)) l.Add(h); return true; }, IntPtr.Zero); return l; }
+  public static uint Pid(IntPtr h) { uint p; GetWindowThreadProcessId(h, out p); return p; }
   public static List<IntPtr> Tops(uint pid) { var l = new List<IntPtr>(); EnumWindows((h, x) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h)) l.Add(h); return true; }, IntPtr.Zero); return l; }
 }
 '@
@@ -79,7 +81,19 @@ function Drive($proc, $tag, $buttonPattern, $maxSteps) {
     }
     Uncheck-Run $h
     $clicked = Click-Button $h $buttonPattern
-    if ($clicked) { Write-Host "  clicked: $clicked" }
+    if ($clicked) {
+      Write-Host "  clicked: $clicked (iteration $i)"
+      if ($i -ge 4 -and $i % 4 -eq 0) {
+        Start-Sleep -Seconds 2
+        Write-Host "  all visible top-level windows:"
+        foreach ($t in [W]::AllTops()) {
+          $tt = [W]::Text($t)
+          if ($tt -or [W]::Cls($t) -match '32770') { Write-Host ("    pid={0} [{1}] '{2}'" -f [W]::Pid($t), [W]::Cls($t), $tt) }
+        }
+        Write-Host ("  installer windows: " + ([W]::Tops($proc.Id).Count) + ", exited=" + $proc.HasExited)
+        Get-Process | Where-Object { $_.ProcessName -match 'Genshin|GenshinMapOverlay|Setup' } | ForEach-Object { Write-Host "    proc $($_.Id) $($_.ProcessName)" }
+      }
+    }
   }
 }
 
@@ -97,7 +111,7 @@ if ($loc) {
 }
 Check 'GUI1 no machine-wide key' (-not (Install-Loc 'HKLM:')) ''
 Get-Process 'Genshin Map Overlay' -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
-$guidKey = (Guid-Keys 'HKCU:' | Select-Object -First 1).PSChildName
+$guidKey = 'c6c26de0-1452-5782-96df-c9b85870f4a1'
 Write-Host "guid: $guidKey"
 Uninstall-User
 
