@@ -7,8 +7,9 @@
 //               `quiet`: the first moment after the map was closed or a loading screen ended, before the words come (the overlay
 //               draws only a faint ring around the minimap, so there is never a moment with nothing at all to show)
 // - 'lost'      it has been searching for a while without finding the player: open the map and close it again
-// - 'needs-map' it has no starting point at all (after a loading screen without a known waypoint, or a teleport arrival
-//               that did not check out): the markers cannot show until the big map was opened once
+// - 'needs-map' it has no starting point at all (after a loading screen without a known waypoint, a teleport arrival
+//               that did not check out, or the first start of the game: the world is on screen and nothing has been found):
+//               the markers cannot show until the big map was opened once
 // - 'map-unrecognised' the big map is open but the app cannot read it, so it cannot give the minimap a starting point:
 //               change the zoom or move the map (`long`: it has been that way for a while)
 // null          nothing to say (markers are showing, the big map is open and read, loading screen, minimap switched off)
@@ -29,6 +30,9 @@
   const UNRECOGNISED_AFTER_MS = 3000;
   // After this long the hint adds that the spot may simply not be supported
   const UNRECOGNISED_LONG_MS = 20000;
+  // The interface of the game world has been on screen this long with nothing found (first start of the game, no loading
+  // screen to start from): "open the map". Short enough not to wait, long enough not to flash while the world is still loading in
+  const WORLD_UI_AFTER_MS = 2000;
 
   class MinimapStatus {
     constructor() {
@@ -42,12 +46,14 @@
       this.settling = false;
       this.notOkSince = null;
       this.mapUiSince = null;
+      this.worldUiSince = null;
       this.needsMap = false;
     }
 
     // o = {
     //   now (ms), enabled (minimap switched on), mapOpen (big map read, or it was a moment ago), mapUi (the big map is on
-    //   screen, read or not), loading (loading screen), tracking (markers are showing),
+    //   screen, read or not), worldUi (the interface of the game world is on screen, see world-ui.js), loading (loading
+    //   screen), tracking (markers are showing),
     //   searching (the minimap tracker runs or has a starting point waiting), area (name of the non-Teyvat map, or null)
     // } → { kind, area, long?, quiet? } or null
     update(o) {
@@ -63,6 +69,9 @@
         this.reset();
         return null;
       }
+      // How long the interface of the game world has been on screen without a break
+      if (o.worldUi) this.worldUiSince ??= now;
+      else this.worldUiSince = null;
       // A loading screen ended without a starting point, or the minimap tracker was stopped by the arrival check: nothing will
       // show until the big map is opened
       if ((loadingEnded || searchEnded) && !o.searching && !o.loading) this.needsMap = true;
@@ -103,9 +112,12 @@
       }
       this.settling = false;
       this.notOkSince = null;
-      return this.needsMap ? { kind: 'needs-map', area: null } : null;
+      if (this.needsMap) return { kind: 'needs-map', area: null };
+      // No loading screen was seen (the game was started, or the app was), but the world is on screen and nothing is being
+      // worked on: the same advice. It goes with the interface (menus, dialogues, the map), and comes back with it
+      return this.worldUiSince !== null && now - this.worldUiSince >= WORLD_UI_AFTER_MS ? { kind: 'needs-map', area: null } : null;
     }
   }
 
-  return { MinimapStatus, SHOW_DELAY_MS, LOST_AFTER_MS, UNRECOGNISED_AFTER_MS, UNRECOGNISED_LONG_MS };
+  return { MinimapStatus, SHOW_DELAY_MS, LOST_AFTER_MS, UNRECOGNISED_AFTER_MS, UNRECOGNISED_LONG_MS, WORLD_UI_AFTER_MS };
 });

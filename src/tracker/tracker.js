@@ -1,7 +1,7 @@
 // Unsichtbares Tracker-Fenster: Aufnahme + Bildvergleich, Ergebnis an den Hauptprozess.
 // Ablauf (Fluss, Verankern, Drift) in tracker-core.js, Drift-Prüfung im Worker (check-worker.js),
 // Spielfigur auf der Minimap (Weltansicht) in minimap-core.js.
-/* global MatcherCore, ReferenceBuilder, TrackerCore, MinimapCore, MinimapStatus, MapUi, TeleportCore, PlayerArrow, SiblingFloor, Hud, Layers */
+/* global MatcherCore, ReferenceBuilder, TrackerCore, MinimapCore, MinimapStatus, MapUi, TeleportCore, PlayerArrow, SiblingFloor, Hud, Layers, WorldUi */
 const api = window.trackerApi;
 const CAPTURE_WIDTH = 1280;
 const FLOW_FPS = 30;
@@ -19,6 +19,8 @@ const ANCHOR_AFTER_MS = 1500;
 const STATUS_MAP_GRACE_MS = 1000;
 // The map screen counts as on screen this long after the last frame that showed its zoom slider (frames come every 0.5 s)
 const MAP_UI_HOLD_MS = 1500;
+// The interface of the game world (Paimon and the icons beside the minimap) is taken as on screen this long after the last frame that showed it
+const WORLD_UI_HOLD_MS = 1500;
 // After the map was surely closed, frames of the fading map screen must not bring the map-screen memory back
 const MAP_UI_BLOCK_MS = 1000;
 const TELEPORT_TARGET_MAX_AGE_MS = 1200;
@@ -89,6 +91,8 @@ let minimapShown = false;
 const minimapStatus = new MinimapStatus.MinimapStatus();
 let minimapStatusKey = '';
 // Zoom slider of the big map seen on the last frames (map-ui.js): consecutive frames that showed it, time of the last sure sighting
+let worldUiStreak = 0;
+let worldUiSeenAt = -Infinity;
 let mapUiStreak = 0;
 let mapUiSeenAt = -Infinity;
 let mapUiBlockedUntil = 0;
@@ -757,6 +761,7 @@ function publishMinimapStatus(now) {
     enabled,
     mapOpen: !!core && (core.locked || Date.now() - lastLockAt < STATUS_MAP_GRACE_MS),
     mapUi: now - mapUiSeenAt < MAP_UI_HOLD_MS,
+    worldUi: now - worldUiSeenAt < WORLD_UI_HOLD_MS,
     loading: teleportLoading,
     tracking: minimapShown,
     searching,
@@ -785,9 +790,26 @@ function resetMapUi() {
   mapUiSeenAt = -Infinity;
 }
 
+// Is the interface of the game world on screen (not a menu, the map, the login screen, a dialogue)? Two frames in a row count,
+// and it counts for WORLD_UI_HOLD_MS after the last one, so a frame that misses it does not flicker the hint. A loading screen
+// forgets it at once
+function watchWorldUi(img, now) {
+  if (WorldUi.detect(img.data, img.width, img.height)) {
+    if (++worldUiStreak >= 2) worldUiSeenAt = now;
+  } else {
+    worldUiStreak = 0;
+  }
+}
+
+function resetWorldUi() {
+  worldUiStreak = 0;
+  worldUiSeenAt = -Infinity;
+}
+
 function resetMinimapStatus() {
   minimapStatus.reset();
   resetMapUi();
+  resetWorldUi();
   if (!minimapStatusKey) return;
   minimapStatusKey = '';
   api.log('minimap: status none');
@@ -939,6 +961,7 @@ async function loop() {
         if (teleportLoading) continue;
         teleportLoading = true;
         resetMapUi();
+        resetWorldUi();
         api.log(`minimap: waypoint selection ${JSON.stringify(teleportSelectionStats)}`);
         teleportSelectionStats = newTeleportSelectionStats();
         minimap.stop();
@@ -979,6 +1002,7 @@ async function loop() {
         const img = frame.full;
         lastSearch = now;
         if (minimapEnabled) watchMapUi(img, now);
+        if (minimapEnabled) watchWorldUi(img, now);
         const wasLocked = core.locked;
         if (!wasLocked) {
           layerFix = null;
