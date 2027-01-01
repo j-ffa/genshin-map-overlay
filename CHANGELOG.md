@@ -17,7 +17,8 @@ What changed in this fork compared with the original's version 1.1.5 (Snezhnaya 
   new markers (Kresnik's Torches, cooking ingredients, …) show up. Your found markers are kept. If the download
   fails, a good cached copy stays in use.
 - **Hints next to the minimap** while it has no markers: *Determining position …*, *Position unknown*,
-  *Position not found* and *Map not recognised*, with what to do.
+  *Position not found* and *Map not recognised*, with what to do. *Position unknown* also comes up when you
+  start the game, once the game world is on screen (not on the login screen, in menus or in dialogues).
 - **Floors and special maps.** The overlay recognises underwater and underground floors (Fontaine's depths,
   caves, dungeons, mountains) and the special maps Enkanomiya, The Chasm: Underground Mines, the Sea of Bygone
   Eras, Ancient Sacred Mountain, Temple of Space and Frost Moon, and shows the markers of that floor on the big
@@ -30,7 +31,15 @@ What changed in this fork compared with the original's version 1.1.5 (Snezhnaya 
 - **Recently marked list with Undo** under **Settings**, for markers marked by mistake (including with **Alt+E**).
   It starts empty after a restart.
 - **Version and build** under the panel's title and in the tray menu, so you can see which installer you run.
-- **A faint ring around the minimap** while the overlay works out your position.
+- **A rose ring with waves around the minimap** while the overlay works out your position. It starts the moment
+  you close the map, before the words of the hint come up. It sits on the game's own minimap rim, pulses, and
+  sends two rings outward like waves. It and the hints hide while the minimap isn't on screen (menus, the big
+  map, loading screens, dialogues). It costs next to nothing: only two layers fade and grow, and nothing runs
+  while it is off.
+- **A new look: rosé waves.** The gold, cream and navy are gone: a plum panel, a rose accent, dark glass rows
+  and soft corners, in the side panel, Settings, the spot card, the hints, the quit question and the profile
+  window. The **Alt+E** prompt is a pill with the key in its own box. The installer's app icon and the tray
+  icon are unchanged.
 - **A question when you close the game**: keep the overlay in the tray or quit, with **Remember my choice**.
   Windows only.
 - **A Windows build workflow** and draft releases, see [docs/building.md](docs/building.md).

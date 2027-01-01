@@ -11,14 +11,14 @@
 .secondary {
   height: 38px;
   padding: 0 20px;
-  border: 1px solid rgba(236, 229, 216, 0.4);
+  border: 1px solid rgba(240, 234, 255, 0.4);
   border-radius: 19px;
   background: none;
-  color: var(--cream);
+  color: var(--ink);
   font-size: 14px;
   font-weight: 700;
 }
-.secondary:hover { border-color: var(--cream); background: rgba(236, 229, 216, 0.1); }
+.secondary:hover { border-color: var(--ink); background: rgba(255, 255, 255, 0.1); }
 
 button:focus-visible, input[type="checkbox"]:focus-visible {
   outline: 2px solid var(--glow);

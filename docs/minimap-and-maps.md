@@ -8,10 +8,16 @@
   The map opens centered on you, so the overlay knows where you are and shows the ticked marker
   types on the minimap. Sometimes it locks on by itself right after a teleport, sometimes it needs this.
 - While the minimap has no markers, a hint next to it says why. **Determining position …** means the overlay
-  is working it out, and a faint gold ring breathes around the minimap while it does. The hint comes up right
-  after you close the map and it takes a few seconds, so there is no need to open the map again. **Position unknown** (after a loading screen) and **Position not found** mean it needs the big
-  map: open it with **M**, wait until its markers show up (that is when the overlay knows where you
-  are), then close it. These hints stay until the markers show, so they don't disappear while you still
+  is working it out, and a rose ring pulses around the minimap while it does, with waves travelling outward (the ring starts the
+  moment you close the map, the words follow a moment later). It takes a few seconds, so there is no need to
+  open the map again. **Position unknown** (after a loading screen, or when you start the game and nothing has
+  been found yet) and **Position not found** mean it needs the big map: open it with **M**, wait until its
+  markers show up (that is when the overlay knows where you are), then close it. The start-of-game hint only
+  shows while the game world is on screen, not on the login screen, in menus or in dialogues. The ring and the
+  hints stay away on their own whenever the minimap isn't on screen: in the Paimon menu, the quest and
+  reputation lists, the big map that is opening, loading screens and dialogues. The overlay looks for the
+  game's own icons next to the minimap (Paimon and two round icons) to know that; if it never finds them
+  (another game layout), it behaves as before and keeps showing the hints. These hints stay until the markers show, so they don't disappear while you still
   need them, and they stay away while the big map is open and read.
 - If the big map is open and the overlay can't read it, the hint says **Map not recognised**: zoom in or
   out a step, or drag the map a little. It stays as long as the map is open and unread, and after 20
