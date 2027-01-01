@@ -3,6 +3,9 @@
 /* global I18n, Media, Hud, Layers */
 const api = window.overlayApi;
 const $ = (id) => document.getElementById(id);
+// Colours of the rings and dots drawn on the canvas come from overlay.css (--accent, --mark), so the look lives in one file
+const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const COLOR = { accent: cssVar('--accent'), mark: cssVar('--mark'), markFill: `rgba(${cssVar('--mark-rgb')}, 0.22)` };
 
 const canvas = $('markers');
 const ctx = canvas.getContext('2d');
@@ -368,7 +371,7 @@ function paint() {
         ctx.drawImage(icon, Math.round(x - half), Math.round(y - size), Math.round(size), Math.round(size));
         mapIcons++;
       } else {
-        ctx.fillStyle = '#d3bc8e';
+        ctx.fillStyle = COLOR.accent;
         ctx.beginPath();
         ctx.arc(x, y, Math.max(3, half * 0.3), 0, Math.PI * 2);
         ctx.fill();
@@ -387,7 +390,7 @@ function paint() {
   if (hover >= 0) {
     const x = ax * mx[hover] + bx;
     const cy = ay * my[hover] + by - half;
-    ctx.strokeStyle = '#ffe6b2';
+    ctx.strokeStyle = COLOR.mark;
     ctx.lineWidth = 2 * u;
     ctx.beginPath();
     ctx.arc(x, cy, half + 3 * u, 0, Math.PI * 2);
@@ -398,7 +401,7 @@ function paint() {
     const x = ax * mx[spot.index] + bx;
     const cy = ay * my[spot.index] + by - half;
     ctx.globalAlpha = visibility;
-    ctx.strokeStyle = '#d3bc8e';
+    ctx.strokeStyle = COLOR.accent;
     ctx.lineWidth = 3 * u;
     ctx.beginPath();
     ctx.arc(x, cy, half + 6 * u, 0, Math.PI * 2);
@@ -426,8 +429,8 @@ function drawRecentRing(id, g) {
       ctx.globalAlpha = visibility;
     }
   }
-  ctx.fillStyle = 'rgba(255, 230, 178, 0.22)';
-  ctx.strokeStyle = '#ffe6b2';
+  ctx.fillStyle = COLOR.markFill;
+  ctx.strokeStyle = COLOR.mark;
   ctx.lineWidth = 3 * g.u;
   ctx.beginPath();
   ctx.arc(x, cy, g.half + 7 * g.u, 0, Math.PI * 2);
@@ -485,7 +488,7 @@ function drawMinimap() {
       }
       if (icon) ctx.drawImage(icon, Math.round(x - half), Math.round(y - size), Math.round(size), Math.round(size));
       else {
-        ctx.fillStyle = '#d3bc8e';
+        ctx.fillStyle = COLOR.accent;
         ctx.beginPath();
         ctx.arc(x, y, Math.max(2, half * 0.3), 0, Math.PI * 2);
         ctx.fill();
@@ -497,7 +500,7 @@ function drawMinimap() {
     const x = cx + (mx[closest] - minimap.x) * s;
     const y = cy + (my[closest] - minimap.y) * s - half;
     const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 180);
-    ctx.strokeStyle = '#ffe6b2';
+    ctx.strokeStyle = COLOR.mark;
     ctx.globalAlpha = 0.55 + 0.45 * pulse;
     ctx.lineWidth = 2 * u;
     ctx.beginPath();
@@ -557,7 +560,17 @@ function renderNearby() {
   $('nearby-name').textContent = tt('ui.nearby', { name: type.name });
   shownNearbyType = shown;
   iconUrl(type.key).then((url) => { if (url && shownNearbyType === shown) $('nearby-icon').src = url; });
-  $('nearby-action').textContent = nearbyDone ? `✓ ${tt('ui.nearbyDone')}` : tt('ui.nearbyAction', { key: (settings.hotkeys || {}).markNearby || 'Alt+E' });
+  // The key in its own box, then the words: "Alt+E" and "mark as found"
+  const action = $('nearby-action');
+  action.textContent = '';
+  if (nearbyDone) {
+    action.textContent = `✓ ${tt('ui.nearbyDone')}`;
+  } else {
+    const key = document.createElement('kbd');
+    key.className = 'keycap';
+    key.textContent = (settings.hotkeys || {}).markNearby || 'Alt+E';
+    action.append(key, tt('ui.nearbyAction'));
+  }
   el.hidden = false;
 }
 
@@ -1051,7 +1064,7 @@ function typeRow(t) {
 // Kategorien als Kacheln, 3 je Reihe; Klick klappt die Liste unter der Reihe auf (immer nur eine)
 const GRID_COLUMNS = 3;
 // „Weitere“: drei Rauten statt eines zufälligen Markers
-const MORE_ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#3b4255" stroke="#d3bc8e" stroke-width="2"/><path d="M11 20l3-3 3 3-3 3zM17 20l3-3 3 3-3 3zM23 20l3-3 3 3-3 3z" fill="#ece5d8"/></svg>')}`;
+const MORE_ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#2e1a34" stroke="#ff9fc6" stroke-width="2"/><path d="M11 20l3-3 3 3-3 3zM17 20l3-3 3 3-3 3zM23 20l3-3 3 3-3 3z" fill="#f0eaff"/></svg>')}`;
 const catLists = [];
 let openCat = 0;
 

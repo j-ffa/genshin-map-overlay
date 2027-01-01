@@ -759,7 +759,7 @@ function showProfiles() {
     maximizable: false,
     fullscreenable: false,
     alwaysOnTop: true,
-    backgroundColor: '#2a303f',
+    backgroundColor: '#2e1a34',
     title: 'Genshin Map Overlay',
     icon: ICON_PATH,
     webPreferences: {
@@ -971,7 +971,7 @@ function showGameClosed() {
     maximizable: false,
     fullscreenable: false,
     alwaysOnTop: true,
-    backgroundColor: '#2a303f',
+    backgroundColor: '#2e1a34',
     title: 'Genshin Map Overlay',
     icon: ICON_PATH,
     webPreferences: {
