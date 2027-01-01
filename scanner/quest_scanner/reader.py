@@ -15,11 +15,12 @@ from __future__ import annotations
 
 import difflib
 import re
+from collections import Counter
 from dataclasses import dataclass, field
 
 import numpy as np
 
-from .names import REGIONS, NameBook, norm_key, region_slug
+from .names import REGIONS, REGION_NAMES, NameBook, meeting_point_region, norm_key, region_in, region_slug, tidy_list_name
 from .ocr import Box, sample_glyph_rgb
 
 # Crops handed to the OCR (x0, y0, x1, y1 as fractions of the frame).
@@ -34,6 +35,8 @@ STATUS_X0 = 0.80  # status text sits at the right end of the card
 STATUS_X1 = 0.99
 STATUS_DY = (0.03, 0.10)  # status line centre is this far below the title line centre
 CARD_PITCH = 0.1533  # distance from one card to the next, fraction of the frame height
+MEETING_PITCH = 0.138  # the same on a meeting point's list (Nod-Krai, Snezhnaya): the header sits lower
+MEETING_HEADER = (HEADER_BOTTOM, 0.20)  # ... at y 0.126 to 0.163 instead of 0.02 to 0.06
 SAME_LINE = 0.012  # text boxes whose centres are this close vertically are one line
 
 CLAIMED = "claimed"
@@ -45,9 +48,16 @@ OTHER = "other"  # anything the scanner does not recognise (e.g. a finished-but-
 class Header:
     region: str | None  # slug, e.g. "mondstadt"
     region_text: str  # as read
-    category: str  # e.g. "Mondstadt Quests"
+    category: str  # the list's own name: "Mondstadt Quests"; a tribe ("Tlalocan: Flower-Feather Clan") or a meeting point
     done: int | None
     total: int | None
+    multi: bool = False  # the region has several lists (Natlan's tribes, Nod-Krai's and Snezhnaya's meeting points)
+    layout: str = "classic"  # "classic", or "meeting": header lower on the screen, cards closer together
+    crumb: str = ""  # the title text top left exactly as read (for the log; a misreading shows up there first)
+
+    @property
+    def pitch(self) -> float:
+        return MEETING_PITCH if self.layout == "meeting" else CARD_PITCH
 
     @property
     def list_key(self) -> tuple[str, str]:
@@ -64,6 +74,7 @@ class RowRead:
     status_text: str
     title_score: float
     y: float = 0.0  # vertical centre of the title line, fraction of the frame height
+    region: str | None = None  # region whose list the title was matched on (None if it was not matched)
 
 
 @dataclass
@@ -107,6 +118,10 @@ def text_state(text: str) -> str:
         return CLAIMED
     s_not, s_ach = _ratio(key, "notachieved"), _ratio(key, "achieved")
     if s_not >= 0.75 and s_not > s_ach + 0.02:
+        return NOT_ACHIEVED
+    # meeting point lists say "Not completed" where the reputation lists say "Not achieved"
+    s_nc, s_comp = _ratio(key, "notcompleted"), _ratio(key, "completed")
+    if s_nc >= 0.75 and s_nc > s_comp + 0.02:
         return NOT_ACHIEVED
     return OTHER
 
@@ -152,22 +167,87 @@ def split_breadcrumb(text: str) -> tuple[str, str]:
     return text.strip(), ""
 
 
-def parse_header(panel: list[Box], crumb: list[Box], book: NameBook) -> tuple[bool, Header | None]:
+_REGION_QUESTS_TAIL = re.compile(
+    r"(?i)^(.*?)[\s/|\\Il1!]*(" + "|".join(re.escape(n).replace(r"\ ", r"\s*") for n in sorted(REGIONS, key=len, reverse=True))
+    + r")\s*quests?\s*$")
+
+
+# "Meeting Point:" as the OCR gives it, also with a stray letter in it ("Meeting g Point") or no space.
+_MEETING_POINT = re.compile(r"(?i)^\s*meet\w{0,4}\s*[a-z]?\s*point\s*[:;.,]?")
+
+
+def _clean(text: str) -> str:
+    return re.sub(r"\s+", " ", text).strip(" :;/|\\")
+
+
+def parse_breadcrumb(text: str) -> tuple[str | None, str, str, bool]:
+    """(region slug, region as read, the list's own name, region has several lists) from the text top left.
+
+    "Mondstadt / Mondstadt Quests"                   -> one list per region: the list is "Mondstadt Quests"
+    "Tlalocan: Flower-Feather Clan / Natlan Quests"  -> Natlan's tribes: the list is the tribe
+    "Meeting Point: Frostmoon Enclave"               -> Nod-Krai / Snezhnaya: the list is the meeting point"""
+    text = text.strip()
+    meeting = _MEETING_POINT.match(text)
+    if meeting:
+        name = _clean(text[meeting.end():])
+        region = meeting_point_region(name)
+        return region, REGION_NAMES.get(region, ""), name, True
+    left, right = split_breadcrumb(text)
+    if right and region_slug(left) is None:  # "<tribe> / Natlan Quests" (the region may be unreadable: see parse())
+        region = region_in(right)
+        return region, REGION_NAMES.get(region, ""), tidy_list_name(_clean(left)), True
+    if not right:  # the slash was lost: "<tribe>Natlan Quests"
+        m = _REGION_QUESTS_TAIL.match(text)
+        if m and _clean(m.group(1)):
+            region = region_slug(m.group(2))
+            return region, REGION_NAMES.get(region, m.group(2)), tidy_list_name(_clean(m.group(1))), True
+    return region_slug(left), left, right, False
+
+
+def header_boxes(panel: list[Box]) -> tuple[list[Box], str]:
+    """The boxes of the "N/M Completion Progress" line and which layout it belongs to. Usually it is top right; on
+    a meeting point's list it sits lower, above the first card."""
     top = sorted((b for b in panel if b.y1 < HEADER_BOTTOM and b.x0 > 0.5), key=lambda b: b.x0)
+    if any(_is_completion(b) for b in top):
+        return top, "classic"
+    for b in panel:
+        if b.x0 > 0.5 and MEETING_HEADER[0] <= b.y0 and b.y1 <= MEETING_HEADER[1] and _is_completion(b):
+            line = [c for c in panel if c.x0 > 0.5 and abs(c.yc - b.yc) < SAME_LINE]
+            return sorted(line, key=lambda c: c.x0), "meeting"
+    return top, "classic"
+
+
+def reading_order(boxes: list[Box]) -> list[Box]:
+    """Top line first, left to right within a line (a long title can wrap onto a second line)."""
+    lines: list[list[Box]] = []
+    for b in sorted(boxes, key=lambda b: b.yc):
+        if lines and b.yc - lines[-1][0].yc <= 1.5 * SAME_LINE:
+            lines[-1].append(b)
+        else:
+            lines.append([b])
+    return [b for line in lines for b in sorted(line, key=lambda b: b.x0)]
+
+
+def _is_completion(b: Box) -> bool:
+    key = norm_key(b.text)
+    return "completion" in key or _ratio(key, "completionprogress") >= 0.7
+
+
+def parse_header(panel: list[Box], crumb: list[Box], book: NameBook) -> tuple[bool, Header | None]:
+    top, layout = header_boxes(panel)
     joined = " ".join(b.text for b in top)
     counts = _COUNTS.search(joined)
-    completion = any(_ratio(norm_key(b.text), "completionprogress") >= 0.7 or "completion" in norm_key(b.text)
-                     for b in top)
+    completion = any(_is_completion(b) for b in top)
     if not (completion or counts):
         return False, None
-    crumb_text = " ".join(b.text for b in sorted(crumb, key=lambda b: b.x0))
-    region_text, category = split_breadcrumb(crumb_text)
+    crumb_text = " ".join(b.text for b in reading_order(crumb))
+    region, region_text, category, multi = parse_breadcrumb(crumb_text)
     done = total = None
     if counts:
         done, total = int(counts.group(1)), int(counts.group(2))
         if done > total:  # a misread digit: keep nothing rather than something wrong
             done = total = None
-    return True, Header(region_slug(region_text), region_text, category, done, total)
+    return True, Header(region, region_text, category, done, total, multi, layout, crumb_text)
 
 
 def _title_line(anchor: Box, panel: list[Box]) -> tuple[str, float]:
@@ -180,7 +260,8 @@ def _title_line(anchor: Box, panel: list[Box]) -> tuple[str, float]:
     return " ".join(b.text for b in parts), min(b.score for b in parts)
 
 
-def parse_rows(panel: list[Box], region: str | None, book: NameBook) -> tuple[list[RowRead], int, list[Gap]]:
+def parse_rows(panel: list[Box], region: str | None, book: NameBook,
+               pitch: float = CARD_PITCH) -> tuple[list[RowRead], int, list[Gap]]:
     titles, statuses = [], []
     for b in panel:
         if b.y0 < HEADER_BOTTOM:
@@ -202,14 +283,15 @@ def parse_rows(panel: list[Box], region: str | None, book: NameBook) -> tuple[li
         text, score = _title_line(t, panel)
         m = book.snap(text, region)
         name = m.name or re.sub(r"\s+", " ", text).strip()
-        rows.append(RowRead(name, text, m.name is not None, m.ratio, decide_state(s.text, s.rgb), s.text, score, t.yc))
-    return rows, skipped, find_gaps(rows)
+        rows.append(RowRead(name, text, m.name is not None, m.ratio, decide_state(s.text, s.rgb), s.text, score, t.yc,
+                            m.region if m.name is not None else None))
+    return rows, skipped, find_gaps(rows, pitch)
 
 
-def find_gaps(rows: list[RowRead]) -> list[Gap]:
+def find_gaps(rows: list[RowRead], pitch: float = CARD_PITCH) -> list[Gap]:
     gaps = []
     for i in range(len(rows) - 1):
-        steps = (rows[i + 1].y - rows[i].y) / CARD_PITCH
+        steps = (rows[i + 1].y - rows[i].y) / pitch
         hidden = round(steps) - 1
         if hidden >= 1 and abs(steps - round(steps)) < 0.25:
             gaps.append(Gap(i, i + 1, hidden))
@@ -220,7 +302,13 @@ def parse(panel: list[Box], crumb: list[Box], book: NameBook) -> FrameRead:
     is_list, header = parse_header(panel, crumb, book)
     if not is_list:
         return FrameRead()
-    rows, skipped, gaps = parse_rows(panel, header.region if header else None, book)
+    rows, skipped, gaps = parse_rows(panel, header.region if header else None, book, header.pitch if header else CARD_PITCH)
+    if header is not None and header.region is None:  # breadcrumb unreadable: the quests on the list say where we are
+        votes = Counter(r.region for r in rows if r.region)
+        if votes:
+            top = votes.most_common(1)[0]
+            if top[1] >= max(2, len(rows) // 2) or len(votes) == 1:
+                header.region, header.region_text = top[0], REGION_NAMES.get(top[0], header.region_text)
     return FrameRead(True, header, rows, skipped, gaps, panel)
 
 
@@ -242,7 +330,7 @@ def read_frame(frame: np.ndarray, engine, book: NameBook) -> FrameRead:
         if b.rgb is None and b.x0 >= STATUS_X0 and b.y0 >= HEADER_BOTTOM:
             b.rgb = sample_glyph_rgb(frame, b)
     # only look for the breadcrumb once the header says this is the list
-    top = [b for b in panel if b.y1 < HEADER_BOTTOM and b.x0 > 0.5]
+    top, _ = header_boxes(panel)
     if not any("completion" in norm_key(b.text) or _COUNTS.search(b.text) for b in top):
         return parse(panel, [], book)
     crumb = engine.read(frame, CRUMB_CROP)

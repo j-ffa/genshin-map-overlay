@@ -57,7 +57,8 @@ class ScanLog:
             return
         h = fr.header
         self.note(f"#{self.n} {source} list {h.region_text!r} / {h.category!r} {h.done}/{h.total}: "
-                  f"{len(fr.rows)} rows, {fr.skipped} cut-off, {len(fr.gaps)} unreadable")
+                  f"{len(fr.rows)} rows, {fr.skipped} cut-off, {len(fr.gaps)} unreadable [{h.region} {h.layout}] "
+                  f"title read as {h.crumb!r}")
         for r in fr.rows:
             tag = "" if r.matched else "  (unknown title)"
             self.line(f"    y={r.y:.3f} {r.state:12s} {r.name!r} <- {r.raw!r} ratio {r.ratio:.2f} "

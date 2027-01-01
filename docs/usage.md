@@ -56,6 +56,14 @@ tray menu or the panel settings. Windows only.
 
 ## Importing finished world quests
 
+*Getting the file:* run the separate **quest scanner** ([scanner/README.md](../scanner/README.md)). Keep the game in
+English, in borderless or window mode (16:9), start `quest-scanner.exe`, open a region's reputation list in game (the
+screen headed "N/M Completion Progress") and scroll through it slowly. A small status window on top of the game says
+what to do next and beeps when the list is complete; it never takes the keyboard from the game. Natlan has one list
+per tribe, Nod-Krai and Snezhnaya one per meeting point: open each in turn. Then press **Finish and save** in the
+window: the file is `genshin-quests.json` next to the program. The scanner isn't part of the installer; its build is on
+GitHub under **Actions → Quest scanner** (artifact `quest-scanner-windows`), or build it yourself as described in its README.
+
 **Import quest list…** (in the profile window) marks the world quests that a file lists as done as found, for the
 selected profile. The file comes from a separate scanner tool that reads the game's reputation lists
 ([scanner/README.md](../scanner/README.md)), not from the overlay; its format is in

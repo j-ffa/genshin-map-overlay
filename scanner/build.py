@@ -26,8 +26,8 @@ PyInstaller.__main__.run([
     "--collect-all", "rapidocr_onnxruntime",
     "--collect-binaries", "onnxruntime",
     "--hidden-import", "mss",
+    "--hidden-import", "tkinter",  # the status window
     # not needed, and large
-    "--exclude-module", "tkinter",
     "--exclude-module", "matplotlib",
     "--exclude-module", "pytest",
 ])

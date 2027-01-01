@@ -55,6 +55,10 @@ jobs:
           dist\quest-scanner.exe --images smoke --out smoke\out.json --fresh
           python -c "import json; d=json.load(open('smoke/out.json', encoding='utf-8')); s={q['name']:q['status'] for q in d['quests']}; print(s); assert s=={'Will of Stone':'done','A Quiet Day in Liyue Harbor':'done','...What Do Adventurers Do Again?':'open','Another Horizon of Adventure':'done'}, s"
 
+      # The status window must have made it into the single file (Tk is bundled): opens it for a second and closes it
+      - name: Smoke test the status window
+        run: dist\quest-scanner.exe --window-self-test
+
       - uses: actions/upload-artifact@v4
         with:
           name: quest-scanner-windows

@@ -21,7 +21,7 @@ import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
-from .names import NameBook, compatible, norm_key
+from .names import REGION_NAMES, NameBook, compatible, norm_key
 from .reader import CLAIMED, NOT_ACHIEVED, FrameRead
 
 # A title that is not on the closed list is believed after this many readings, or after one reading whose
@@ -33,6 +33,18 @@ CLUSTER_RATIO = 0.88
 # Two rows of one frame that both read as the same listed title are really two rows when both match this well;
 # a weaker one is a look-alike that is not on the list.
 EXACT = 0.97
+
+
+def _typical(reads: Counter) -> str:
+    """Of the ways a list's name was read, the one the others are closest to (the odd garbled reading loses)."""
+    variants = [t for t, _ in reads.most_common(12)]
+    if len(variants) == 1:
+        return variants[0]
+
+    def support(t: str) -> float:
+        return sum(n * difflib.SequenceMatcher(None, norm_key(t), norm_key(u)).ratio() for u, n in reads.items())
+
+    return max(variants, key=lambda t: (support(t), reads[t]))
 
 
 def _clean(text: str) -> str:
@@ -156,6 +168,7 @@ class ListState:
     region: str
     region_text: str
     category: str
+    multi: bool = False  # the region has several lists (Natlan's tribes, meeting points): names are not tied to one
     counts: Counter = field(default_factory=Counter)  # (done, total) as read from the header
     rows: dict[str, RowState] = field(default_factory=dict)
     records: dict[str, list] = field(default_factory=dict)  # listed title -> its readings (Rec)
@@ -171,6 +184,13 @@ class ListState:
     next_cluster: int = 1
     last_ids: list = field(default_factory=list)  # titles of the previous frame, in screen order
     jumps: list = field(default_factory=list)  # (previous view, this view) that shared no row
+
+    @property
+    def label(self) -> str:
+        """'Mondstadt / Mondstadt Quests', 'Natlan / Tlalocan: Flower-Feather Clan', or the list's own name alone
+        when its region is not known."""
+        region = REGION_NAMES.get(self.region) or (self.region_text if self.region == "unknown" else "")
+        return f"{region} / {self.category}".strip(" /") if region else (self.category or self.region_text or "List")
 
     def header_counts(self) -> tuple[int, int] | None:
         for (done, total), _ in self.counts.most_common():
@@ -254,15 +274,21 @@ class Session:
         if not fr.is_list or fr.header is None:
             return []
         h = fr.header
-        key = self._find_list(h)
+        if not fr.rows:
+            # "57/200 Completion Progress" also heads other screens (the big map shows "Natlan: Tablet of Tona"):
+            # a list always has a row on screen, so a header alone is not a list
+            return []
+        key = self._find_list(h, fr.rows)
         events: list[Event] = []
         lst = self.lists.get(key)
         if lst is None:
-            lst = self.lists[key] = ListState(h.region or key[0], h.region_text, h.category)
-            events.append(Event("list-started", key, f"{h.region_text} / {h.category}".strip(" /")))
+            lst = self.lists[key] = ListState(h.region or key[0], h.region_text, h.category, h.multi)
+            events.append(Event("list-started", key, lst.label))
+        if h.region and lst.region not in REGION_NAMES:  # a later reading could tell the region (from the quests on it)
+            lst.region = h.region
         lst.category_reads[h.category] += 1
         lst.region_reads[h.region_text] += 1
-        lst.category = lst.category_reads.most_common(1)[0][0]
+        lst.category = _typical(lst.category_reads)
         lst.region_text = lst.region_reads.most_common(1)[0][0]
         before_ids = {r.id for r in lst.believed_rows()}
         before = (len(before_ids), lst.done_rows, lst.complete)
@@ -406,15 +432,53 @@ class Session:
         rs = lst.rows[rid] = RowState(rid, False)
         return rs
 
-    def _find_list(self, h) -> tuple[str, str]:
+    def _find_list(self, h, rows=()) -> tuple[str, str]:
         """The breadcrumb text wobbles between frames ("Mondstadt Quests" / "MondstadtQuests"), so a header joins
-        an existing list of the same region when its category is close enough."""
+        an existing list of the same region when its category is close enough.
+
+        Where a region has several lists (Natlan's tribes, meeting points) the list's own name is read off a
+        busy picture and is misread more often; a quest stands on one list only, so the quests on screen decide
+        first, and the name only when none of them has been seen."""
         region, cat = h.list_key
         cat_key = norm_key(h.category)
-        for (r, c) in self.lists:
-            if r == region and (c == cat_key or difflib.SequenceMatcher(None, c, cat_key).ratio() >= 0.8):
-                return (r, c)
+        if not h.multi:
+            for (r, c) in self.lists:
+                if r == region and (c == cat_key or difflib.SequenceMatcher(None, c, cat_key).ratio() >= 0.8):
+                    return (r, c)
+            return (region, cat_key)
+        known = region in REGION_NAMES
+        mine = [(k, l) for k, l in self.lists.items() if l.multi and (not known or k[0] == region or k[0] not in REGION_NAMES)]
+        scored = [(self._overlap(l, rows), k) for k, l in mine]
+        scored = [(n, k) for n, k in scored if n > 0]
+        if scored:
+            scored.sort(reverse=True)
+            if len(scored) == 1 or scored[0][0] > scored[1][0]:
+                return scored[0][1]
+        best, best_ratio = None, 0.0
+        for k, l in mine:
+            if known and k[0] != region and k[0] in REGION_NAMES:
+                continue
+            ratio = 1.0 if k[1] == cat_key else difflib.SequenceMatcher(None, k[1], cat_key).ratio()
+            if ratio > best_ratio:
+                best, best_ratio = k, ratio
+        if best is not None and best_ratio >= 0.75:
+            return best
         return (region, cat_key)
+
+    @staticmethod
+    def _overlap(lst: ListState, rows) -> int:
+        """How many of these rows are quests already read on this list."""
+        have = {rs.base for rs in lst.rows.values() if rs.matched}
+        unmatched = [k for rs in lst.rows.values() if not rs.matched for k, _ in rs.keys.most_common(2)]
+        n = 0
+        for r in rows:
+            if r.matched:
+                n += r.name in have
+            else:
+                key = norm_key(r.raw)
+                n += any(compatible(key, k) and difflib.SequenceMatcher(None, key, k).ratio() >= CLUSTER_RATIO
+                         for k in unmatched)
+        return n
 
     def anything(self) -> bool:
         return any(l.believed_rows() for l in self.lists.values())
@@ -440,7 +504,7 @@ def jump_text(lst: ListState, before: list, now: list) -> str:
 def describe(lst: ListState) -> str:
     counts = lst.header_counts()
     rows = len(lst.believed_rows())
-    title = f"{lst.region_text or lst.region} / {lst.category}".strip(" /")
+    title = lst.label
     if counts is None:
         return f"{title}: {rows} rows read ({lst.done_rows} claimed); the game's own count was not readable yet"
     done, total = counts
@@ -474,7 +538,7 @@ def missing_report(lst: ListState, book: NameBook | None = None, limit: int = 12
                          f"shared no quest, so rows between them may have been skipped. Scroll over that stretch slowly.")
         if len(jumps) > 6:
             lines.append(f"  ... and {len(jumps) - 6} more places like that.")
-        if book is not None and lst.region in book.lists:
+        if book is not None and lst.region in book.lists and not lst.multi:
             seen = {r.base for r in rows if r.matched}
             unseen = [n for n in book.lists[lst.region] if n not in seen]
             if unseen:

@@ -84,6 +84,7 @@ class ScreenSource:
         if sys.platform == "win32":
             _dpi_aware()
         self.last_size: tuple[int, int] | None = None
+        self.last_area: tuple[int, int, int, int] | None = None  # (left, top, width, height) on screen, last grab
 
     def grab(self) -> np.ndarray | None:
         """BGR frame, or None while the game window cannot be found (closed or minimised)."""
@@ -95,6 +96,7 @@ class ScreenSource:
             if rect is None:
                 return None
             area = {"left": rect[0], "top": rect[1], "width": rect[2], "height": rect[3]}
+        self.last_area = (area["left"], area["top"], area["width"], area["height"])
         shot = np.asarray(self._sct.grab(area))
         frame = np.ascontiguousarray(shot[:, :, :3])  # BGRA -> BGR
         self.last_size = (frame.shape[1], frame.shape[0])

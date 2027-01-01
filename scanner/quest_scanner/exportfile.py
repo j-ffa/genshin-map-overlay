@@ -18,6 +18,7 @@ import tempfile
 from pathlib import Path
 
 from . import __version__
+from .names import REGION_NAMES
 from .session import Session
 
 FORMAT = "genshin-quest-list"
@@ -45,7 +46,9 @@ def build_document(session: Session, previous: dict | None = None, now: _dt.date
     for lst in session.lists.values():
         fresh: dict[tuple[str, str], list[dict]] = {}
         for row in sorted(lst.believed_rows(), key=lambda r: (r.base.lower(), r.occurrence)):
-            entry = {"region": lst.region, "name": row.name, "status": row.state()}
+            entry = {"name": row.name, "status": row.state()}
+            if lst.region in REGION_NAMES:  # a list whose region could not be told is written without one
+                entry = {"region": lst.region, **entry}
             if not row.matched:
                 entry["matched"] = False  # not on the scanner's list of known names: kept as read, ignored by the overlay
             fresh.setdefault(_qkey(entry), []).append(entry)
@@ -54,7 +57,7 @@ def build_document(session: Session, previous: dict | None = None, now: _dt.date
                 for n, e in enumerate(entries, 1):
                     e["occurrence"] = n
             quests[k] = entries  # the newest reading replaces what an earlier run wrote for this title
-        if lst.complete:
+        if lst.complete and lst.region in REGION_NAMES:
             counts = lst.header_counts()
             regions[(lst.region, lst.category)] = {
                 "region": lst.region, "list": lst.category, "done": counts[0], "total": counts[1]}

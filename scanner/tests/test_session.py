@@ -329,3 +329,113 @@ def test_log_is_on_disk_after_every_frame(tmp_path):
     log.frame(view(("A", CLAIMED), total=4), "")
     assert "list" in path.read_text(encoding="utf-8")  # readable while the scanner is still running
     log.close()
+
+
+def test_another_screen_with_a_progress_header_is_not_a_list():
+    s = Session()
+    fr = frame([], done=57, total=200)
+    fr.header.region, fr.header.region_text, fr.header.category = None, "Cha", ""
+    assert s.add(fr) == []
+    assert s.lists == {} and not s.anything()
+
+
+# ---- regions with several lists: Natlan's tribes, meeting points ---------------------------------------------
+
+def tribe(rows, crumb, done, total, region="natlan", rtext="Natlan"):
+    return FrameRead(True, Header(region, rtext, crumb, done, total, multi=True), rows)
+
+
+def test_a_tribe_whose_name_is_misread_stays_one_list():
+    s = Session()
+    a = [row("Guns and Wings"), row("Every Aspect of a Warrior"), row("The Night Before the Trial")]
+    for crumb in ("Tlalocan: Flower-Feather Clan", "Tlalocan F Flower Feather Clan", "Tlalocan Flower Feather Rclan",
+                  "Tlalocan: Flower-Feather Clan", "Tlalocan Flower Feather Clan A"):
+        s.add(tribe(a, crumb, 3, 5))
+    assert len(s.lists) == 1
+    (lst,) = s.lists.values()
+    assert lst.category == "Tlalocan: Flower-Feather Clan"  # the reading the others are closest to
+
+
+def test_the_quests_decide_which_tribe_when_the_name_is_garbled():
+    s = Session()
+    flower = [row("Guns and Wings"), row("Every Aspect of a Warrior")]
+    night = [row("Calling from the Masters of the Night-Wind"), row("Legendary \"Color\""), row("Ardent Land of Plenty")]
+    s.add(tribe(flower, "Tlalocan: Flower-Feather Clan", 2, 5))
+    s.add(tribe(night, "Mictlan: Masters of the Night-Wind", 3, 4))
+    # names read as nonsense, from a frame that the region cannot be read from either
+    s.add(tribe(night + [row("Orchard Repose")], "Night Wind Mictlan Masters Of The", 3, 4, region=None, rtext=""))
+    s.add(tribe(flower, "Tlalocan Flower Feather Rclan", 2, 5, region=None, rtext=""))
+    assert len(s.lists) == 2
+    by_name = {l.category: len(l.believed_rows()) for l in s.lists.values()}
+    assert by_name == {"Tlalocan: Flower-Feather Clan": 2, "Mictlan: Masters of the Night-Wind": 4}
+
+
+def test_two_tribes_with_similar_names_are_two_lists():
+    s = Session()
+    s.add(tribe([row("A")], "Huitztlan: Children of Echoes", 1, 3))
+    s.add(tribe([row("B")], "Huitztlan: Scions of the Canyon", 1, 3))
+    assert len(s.lists) == 2
+
+
+def test_a_meeting_point_is_its_own_list_and_needs_no_known_names():
+    s = Session()
+    s.add(tribe([row("Whisper", matched=False), row("Tale", matched=False)], "Clink-Clank Krumkake Craftshop", 1, 2,
+                region="nod-krai", rtext="Nod-Krai"))
+    s.add(tribe([row("Gate Stone", matched=False)], "Frostmoon Enclave", 1, 1, region="nod-krai", rtext="Nod-Krai"))
+    assert sorted(l.label for l in s.lists.values()) == ["Nod-Krai / Clink-Clank Krumkake Craftshop", "Nod-Krai / Frostmoon Enclave"]
+
+
+def test_known_quests_not_seen_yet_is_not_offered_for_lists_that_split_a_region(book):
+    from quest_scanner.session import missing_report
+
+    s = Session()
+    s.add(tribe([row("Guns and Wings")], "Tlalocan: Flower-Feather Clan", 1, 5))
+    (lst,) = s.lists.values()
+    assert not [l for l in missing_report(lst, book) if "not seen yet" in l]
+    s2 = Session()
+    s2.add(frame([row("Windrise, Windfall")], done=1, total=5, region="mondstadt", rtext="Mondstadt", cat="Mondstadt Quests"))
+    (m,) = s2.lists.values()
+    assert [l for l in missing_report(m, book) if "not seen yet" in l]  # ordinary regions still get it
+
+
+def test_export_of_tribes_and_meeting_points(tmp_path):
+    from quest_scanner.exportfile import build_document
+
+    s = Session()
+    s.add(tribe([row("A1"), row("A2", NOT_ACHIEVED)], "Tlalocan: Flower-Feather Clan", 1, 2))
+    s.add(tribe([row("B1", matched=False)], "Frostmoon Enclave", 1, 1, region="nod-krai", rtext="Nod-Krai"))
+    s.add(tribe([row("C1", matched=False)], "Somewhere New", 1, 1, region=None, rtext=""))  # region not known
+    doc = build_document(s)
+    assert {(r["region"], r["list"], r["done"], r["total"]) for r in doc["regions"]} == {
+        ("natlan", "Tlalocan: Flower-Feather Clan", 1, 2), ("nod-krai", "Frostmoon Enclave", 1, 1)}
+    by = {q["name"]: q for q in doc["quests"]}
+    assert by["A1"]["region"] == "natlan" and by["B1"]["region"] == "nod-krai"
+    assert "region" not in by["C1"]  # never a made-up region
+
+
+# ---- shay's second run (0.4.1): stray screens and Snezhnaya --------------------------------------------------
+
+def test_a_header_with_no_rows_is_never_a_list():
+    """The big map in Natlan says "Natlan: Tablet of Tona" and carries a "34/200" counter."""
+    s = Session()
+    fr = frame([], done=34, total=200, region="natlan", rtext="Natlan", cat=":Tablet of Tona")
+    assert s.add(fr) == [] and s.lists == {} and not s.anything()
+    s.add(tribe([row("Guns and Wings")], "Tlalocan: Flower-Feather Clan", 1, 5))
+    s.add(frame([], done=34, total=200, region="natlan", rtext="Natlan", cat=":Tablet of Tona O"))
+    assert len(s.lists) == 1  # the real list is not joined by it, nor is a second one made
+    (lst,) = s.lists.values()
+    assert lst.header_counts() == (1, 5)
+
+
+def test_snezhnaya_meeting_points_are_exported_with_their_region():
+    from quest_scanner.exportfile import build_document
+
+    s = Session()
+    s.add(tribe([row("On One Side a Palace, On the Other a Tomb"), row("The Soft Song She Sang")], "The Korolevskiy Theater", 2, 2,
+                region="snezhnaya", rtext="Snezhnaya"))
+    s.add(tribe([row("Forested Snowfield", NOT_ACHIEVED), row("In the Dwelling of Life")], "Huntsman's Cabin", 1, 2,
+                region="snezhnaya", rtext="Snezhnaya"))
+    doc = build_document(s)
+    assert {(r["region"], r["list"], r["done"], r["total"]) for r in doc["regions"]} == {
+        ("snezhnaya", "The Korolevskiy Theater", 2, 2), ("snezhnaya", "Huntsman's Cabin", 1, 2)}
+    assert all(q["region"] == "snezhnaya" for q in doc["quests"])

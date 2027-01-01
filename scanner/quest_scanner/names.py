@@ -25,6 +25,29 @@ REGIONS = {
     "snezhnaya": "snezhnaya",
 }
 
+REGION_NAMES = {  # as the game writes them
+    "mondstadt": "Mondstadt", "liyue": "Liyue", "inazuma": "Inazuma", "sumeru": "Sumeru", "fontaine": "Fontaine",
+    "natlan": "Natlan", "nod-krai": "Nod-Krai", "snezhnaya": "Snezhnaya",
+}
+
+# Nod-Krai and Snezhnaya have no reputation vendor: their lists hang off "meeting points" ("Meeting Point: Frostmoon
+# Enclave"). Only meeting points that were seen in the game are known here; the region of any other one is worked
+# out from the quests on its list, and is left out of the file when it cannot be.
+MEETING_POINTS = {
+    "frostmoon enclave": "nod-krai",
+    "clink-clank krumkake craftshop": "nod-krai",
+    "the korolevskiy theater": "snezhnaya",
+    "huntsman's cabin": "snezhnaya",
+}
+
+# Natlan's six tribes, as the game writes them after "<Location>:" in a list's title. Only used to put a misread or
+# cut-off tribe name right ("Masters of the" -> "Masters of the Night-Wind"); which list a screen is comes from the
+# quests on it, not from this.
+TRIBES = (
+    "Flower-Feather Clan", "Masters of the Night-Wind", "Scions of the Canopy", "Children of Echoes",
+    "Collective of Plenty", "People of the Springs",
+)
+
 # Titles at least this similar (0..1, after normalising) count as the same quest.
 MATCH_THRESHOLD = 0.88
 # If the runner-up is this close the match is ambiguous, unless it is practically exact.
@@ -65,6 +88,21 @@ def region_slug(text: str) -> str | None:
         return REGIONS[key]
     best = max(REGIONS, key=lambda k: difflib.SequenceMatcher(None, key, k).ratio())
     return REGIONS[best] if difflib.SequenceMatcher(None, key, best).ratio() >= 0.8 else None
+
+
+def region_in(text: str) -> str | None:
+    """The region named at the end of a list title: 'Natlan Quests' -> 'natlan'."""
+    t = re.sub(r"(?i)\s*quests?\b.*$", "", text.strip())  # words after "Quests" are a wrapped title, not the region
+    return region_slug(t) if t else None
+
+
+def meeting_point_region(name: str) -> str | None:
+    """Region of a meeting point seen before (the name may carry OCR slips)."""
+    key = norm_key(name)
+    if not key:
+        return None
+    best = max(MEETING_POINTS, key=lambda k: difflib.SequenceMatcher(None, key, norm_key(k)).ratio())
+    return MEETING_POINTS[best] if difflib.SequenceMatcher(None, key, norm_key(best)).ratio() >= 0.85 else None
 
 
 @dataclass(frozen=True)
@@ -128,3 +166,33 @@ def default_data_path() -> Path:
     if getattr(sys, "frozen", False):  # PyInstaller bundle
         return Path(getattr(sys, "_MEIPASS", ".")) / "data" / "reputation-quests.json"
     return Path(__file__).resolve().parent.parent / "data" / "reputation-quests.json"
+
+
+def tribe_name(text: str) -> str | None:
+    """The tribe a (possibly garbled or cut-off) name stands for, or None."""
+    key = norm_key(text)
+    if len(key) < 6:
+        return None
+    best, best_ratio = None, 0.0
+    for t in TRIBES:
+        tk = norm_key(t)
+        ratio = difflib.SequenceMatcher(None, key, tk).ratio()
+        if len(key) >= 8 and tk.startswith(key):  # cut off at the end ("Masters of the")
+            ratio = max(ratio, 0.9)
+        if ratio > best_ratio:
+            best, best_ratio = t, ratio
+    return best if best_ratio >= 0.8 else None
+
+
+def tidy_list_name(name: str) -> str:
+    """A list's own name as the game writes it: "Tlalocan:F Flower-Feather Clan" -> "Tlalocan: Flower-Feather
+    Clan", "Mictlan:Masters of the" -> "Mictlan: Masters of the Night-Wind". Names that are not a Natlan tribe
+    only get their spacing put right."""
+    name = re.sub(r"\s+", " ", name).strip(" :;/|\\")
+    if ":" not in name:
+        return name
+    place, _, tail = name.partition(":")
+    place, tail = place.strip(), tail.strip()
+    tail = re.sub(r"^([A-Za-z])\s+(?=\1)", "", tail, flags=re.IGNORECASE)  # a stray letter before the word it doubles
+    tribe = tribe_name(tail)
+    return f"{place}: {tribe or tail}" if tail else place

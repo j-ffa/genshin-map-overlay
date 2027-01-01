@@ -129,7 +129,10 @@
   "The Phaethons' Syrtos",
   "The Still Water's Flow",
   "Collection of Dragons and Snakes",
-  "The Three Great Martial Trials"
+  "The Three Great Martial Trials",
+  "Omnipresence Over Mortals",
+  "Stillness, the Sublimation of Shadow",
+  "The Immovable God and the Eternal Euthymia"
  ],
  "sumeru": [
   "Gourmet Supremos: Within Our Duties",
@@ -164,7 +167,12 @@
   "Dune-Entombed Fecundity",
   "The Eternal Dream, Ever Lush",
   "The Hymn of Tir Yazad",
-  "Purbiruni's Commandment"
+  "Purbiruni's Commandment",
+  "Through Mists of Smoke and Forests Dark",
+  "The Morn a Thousand Roses Brings",
+  "King Deshret and the Three Magi",
+  "Dreams, Emptiness, Deception",
+  "Akasha Pulses, the Kalpa Flame Rises"
  ],
  "fontaine": [
   "Another Horizon of Adventure",
@@ -238,5 +246,25 @@
   "Field Fungal Traces",
   "Is \"Intensity\" Really the Key?",
   "Sing-Ho, For the Greatness of Fat!"
+ ],
+ "nod-krai": [
+  "The Tale of the Gate Stone",
+  "Gift of the Mirage",
+  "The Mirrors, the Maze, and the Tsar",
+  "For a Green Island...",
+  "Echoes of an Unfinished Past",
+  "Whisper Beneath the Waves",
+  "The Tale-Telling Heart",
+  "Team Rigor, or Team Intuition?",
+  "The Power of Research",
+  "Friends of Moleyvalley"
+ ],
+ "snezhnaya": [
+  "On One Side a Palace, On the Other a Tomb",
+  "Her Palace Collapses Into the Blizzard",
+  "The Soft Song She Sang",
+  "Forested Snowfield",
+  "In the Dwelling of Life",
+  "Disputes Without Honor and Humanity"
  ]
 }

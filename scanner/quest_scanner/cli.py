@@ -8,16 +8,14 @@ import threading
 import time
 from pathlib import Path
 
-import cv2
-
 from . import __version__
-from .capture import ScreenSource, aspect_warning, folder_frames
-from .exportfile import save
+from .capture import ScreenSource, folder_frames
+from .console import _missing, _report, _save_crops, _verbose, finish, log  # noqa: F401  (re-exported)
+from .live import LiveScan, Options
 from .names import NameBook
-from .reader import CRUMB_CROP, PANEL_CROP
 from .scanlog import ScanLog
-from .session import Session, missing_report
-from .watch import Gate, process
+from .session import Session
+from .watch import process
 
 DEFAULT_NAME = "genshin-quests.json"
 
@@ -49,6 +47,10 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     p.add_argument("--fresh", action="store_true", help="ignore an existing output file instead of adding to it")
     p.add_argument("--images", type=Path, help="read screenshots from this folder instead of watching the game")
     p.add_argument("--screen", action="store_true", help="capture the whole primary monitor instead of the game window")
+    p.add_argument("--no-window", action="store_true",
+                   help="show progress in the console only, without the small status window over the game")
+    p.add_argument("--no-sound", action="store_true", help="no beep when a list is complete")
+    p.add_argument("--window-self-test", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--interval", type=float, default=0.4, help="seconds between captures (default 0.4)")
     p.add_argument("--verbose", "-v", action="store_true", help="print every row read from every frame")
     p.add_argument("--no-log", action="store_true", help="do not write the .log file next to the output file")
@@ -56,51 +58,6 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
                    help="also save the list crops that were read (no UID in them), for bug reports")
     p.add_argument("--version", action="version", version=f"quest-scanner {__version__}")
     return p.parse_args(argv)
-
-
-def log(msg: str) -> None:
-    print(msg, flush=True)
-
-
-def _save_crops(frame, folder: Path, n: int) -> None:
-    folder.mkdir(parents=True, exist_ok=True)
-    h, w = frame.shape[:2]
-    for name, (x0, y0, x1, y1) in (("panel", PANEL_CROP), ("crumb", CRUMB_CROP)):
-        crop = frame[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w)]
-        ok, buf = cv2.imencode(".png", crop)
-        if ok:
-            (folder / f"{n:04d}-{name}.png").write_bytes(buf.tobytes())
-
-
-def _report(events) -> None:
-    for ev in events:
-        if ev.kind == "list-started":
-            log(f"\nFound the list: {ev.text}")
-        elif ev.kind == "row":
-            log("    " + ev.text)
-        elif ev.kind == "jump":
-            log("  ! " + ev.text)
-        else:
-            log("  " + ev.text)
-
-
-def _missing(session: Session, book, key=None) -> bool:
-    """Print what is still missing from the list (default: the one last read). True if anything was printed."""
-    lst = session.lists.get(key or session.last_key)
-    if lst is None:
-        return False
-    lines = missing_report(lst, book)
-    for line in lines:
-        log("  " + line)
-    return bool(lines)
-
-
-def _verbose(fr) -> None:
-    for r in fr.rows:
-        tag = "" if r.matched else "  (not on the list of known names)"
-        log(f"    {r.state:13s} {r.name!r}  [{r.raw!r} {r.ratio:.2f}; status {r.status_text!r}]{tag}")
-    if fr.skipped:
-        log(f"    ({fr.skipped} cut-off row(s) left for the next scroll)")
 
 
 def log_path(args, out: Path) -> Path | None:
@@ -134,124 +91,140 @@ def run_folder(args, out: Path, engine, book, session: Session) -> int:
     return finish(session, out, args.fresh, book)
 
 
-def finish(session: Session, out: Path, fresh: bool, book=None) -> int:
-    if not session.anything():
-        log("\nNo quests were read, nothing saved.")
-        return 1
-    doc = save(session, out, merge=not fresh)
-    done = sum(1 for q in doc["quests"] if q["status"] == "done")
-    log(f"\nSaved {len(doc['quests'])} quests ({done} done) to {out.resolve()}")
-    incomplete = [(k, l) for k, l in session.lists.items() if not l.complete]
-    for k, l in incomplete:
-        log(f"  Not finished: {l.region_text or l.region} / {l.category} ({len(l.believed_rows())} rows read). "
-            f"The rows that were read are saved; run again and scroll through the rest to finish it.")
-        _missing(session, book, k)
-    return 0
+def _options(args, out: Path) -> Options:
+    return Options(out=out, fresh=args.fresh, verbose=args.verbose, save_crops=args.save_crops, log_path=log_path(args, out))
+
+
+def _console_loop(args, scan: LiveScan, stop: threading.Event) -> int:
+    log("Waiting for the game ... (press Enter to save and quit, ? + Enter to see what is missing)")
+    watch_console(stop, scan)
+    try:
+        while not stop.is_set():
+            scan.step()
+            time.sleep(args.interval)
+    except KeyboardInterrupt:
+        pass
+    return scan.close()
 
 
 def run_live(args, out: Path, engine, book, session: Session) -> int:
+    """The live scan with console output only."""
     log(INTRO.format(version=__version__, out=out.name, log=out.with_suffix(".log").name))
     try:
         source = ScreenSource(whole_screen=args.screen)
     except Exception as exc:  # screen capture library missing or no display
         log(f"Cannot capture the screen: {exc}")
         return 2
-    stop = threading.Event()
-    report_now = threading.Event()
+    scan = LiveScan(_options(args, out), engine, book, session, source)
+    return _console_loop(args, scan, threading.Event())
 
-    def watch_console():
+
+WINDOW_INTRO = """Quest scanner {version}
+A small status window opened next to the game: it shows what to do, how far the list is, and what is missing.
+Open a region's reputation list in the game, scroll through it slowly with the mouse wheel, repeat for the other
+regions, then press "Finish and save" in that window. The result is {out}.
+This console only repeats what the window says; you can leave it minimised. What was read is also written to {log}.
+"""
+
+
+def run_live_window(args, out: Path, engine, book, session: Session) -> int:
+    """The live scan with the small status window; falls back to the console when there is no window system."""
+    if sys.platform == "win32":
+        from .capture import _dpi_aware
+
+        _dpi_aware()  # before the first window exists: the picture is read in physical pixels, so is the window
+    try:
+        source = ScreenSource(whole_screen=args.screen)
+    except Exception as exc:
+        log(f"Cannot capture the screen: {exc}")
+        return 2
+    stop = threading.Event()
+    scan = LiveScan(_options(args, out), engine, book, session, source)
+    try:
+        from .window import StatusWindow, hide_own_console, restore_own_console
+
+        win = StatusWindow(scan, stop, sound=not args.no_sound)
+    except Exception as exc:  # tkinter missing, or no window system
+        log(f"Cannot open the status window ({exc}); showing progress in the console instead.")
+        log(INTRO.format(version=__version__, out=out.name, log=out.with_suffix(".log").name))
+        return _console_loop(args, scan, stop)
+    args.window_used = True
+    log(WINDOW_INTRO.format(version=__version__, out=out.name, log=out.with_suffix(".log").name))
+    watch_console(stop, scan)
+    codes: list[int] = []
+    errors: list[BaseException] = []
+
+    def work():
+        try:
+            while not stop.is_set():
+                scan.step()
+                time.sleep(args.interval)
+        except BaseException as exc:  # shown in the console, the file is still written
+            errors.append(exc)
+        finally:
+            codes.append(scan.close())
+
+    worker = threading.Thread(target=work, daemon=True)
+    worker.start()
+    hide_own_console()
+    try:
+        win.run()
+    finally:
+        stop.set()
+        worker.join(timeout=30)
+    if errors:
+        restore_own_console()
+        import traceback
+
+        traceback.print_exception(errors[0])
+        return 1
+    return codes[0] if codes else 1
+
+
+def window_self_test() -> int:
+    """Open the status window for a moment with nothing behind it (used to check the packaged program)."""
+    from .window import StatusWindow
+
+    class Idle:
+        last_area = None
+
+        def grab(self):
+            return None
+
+        def close(self):
+            pass
+
+    scan = LiveScan(Options(out=Path("self-test.json")), None, NameBook.load(), Session(), Idle(), say=lambda s: None)
+    win = StatusWindow(scan, threading.Event(), sound=False)
+    win.root.after(1200, win.root.destroy)
+    win.run()
+    print("status window ok")
+    return 0
+
+
+def watch_console(stop: threading.Event, scan: LiveScan) -> None:
+    """A plain Enter in the console ends the run; any typed text (e.g. "?") asks what is missing."""
+
+    def watch():
         while not stop.is_set():
             try:
                 line = input()
             except (EOFError, OSError):  # no console attached: only Ctrl+C ends the run
                 return
             if line.strip():
-                report_now.set()  # "?" or anything typed: show what is missing
+                scan.request_report()
             else:
-                stop.set()  # a plain Enter ends the run
+                stop.set()
 
-    threading.Thread(target=watch_console, daemon=True).start()
-    scanlog = ScanLog(log_path(args, out))
-    scanlog.note(f"quest-scanner {__version__} started")
-    gate = Gate()
-    t_start = time.monotonic()
-    last_new_row = last_report = t_start
-    frames_at_report = 0
-    warned_aspect = warned_black = False
-    waiting_noted = False
-    last_save = time.monotonic()
-    n = 0
-    log("Waiting for the game ... (press Enter to save and quit, ? + Enter to see what is missing)")
-    try:
-        while not stop.is_set():
-            frame = source.grab()
-            if frame is None:
-                if not waiting_noted:
-                    log("Genshin Impact window not found (closed or minimised?). Waiting ...")
-                    waiting_noted = True
-                time.sleep(1.0)
-                continue
-            if waiting_noted:
-                log(f"Game window found ({frame.shape[1]}x{frame.shape[0]}).")
-                waiting_noted = False
-            if not warned_aspect:
-                msg = aspect_warning(frame.shape[1], frame.shape[0])
-                if msg:
-                    log("Warning: " + msg)
-                warned_aspect = True
-            if not warned_black and frame.mean() < 2.0:
-                log("Warning: the captured picture is black. Set the game to windowed or borderless "
-                    "(exclusive fullscreen cannot be captured).")
-                warned_black = True
-            if gate.should_read(frame):
-                t0 = time.monotonic()
-                fr = process(frame, engine, book, gate)
-                if args.verbose:
-                    log(f"  read in {time.monotonic() - t0:.1f}s, list={fr.is_list}, rows={len(fr.rows)}")
-                events = session.add(fr) if fr.is_list else []
-                scanlog.frame(fr, "", events)
-                if fr.is_list:
-                    n += 1
-                    if args.verbose:
-                        _verbose(fr)
-                    if args.save_crops and n <= 200:
-                        _save_crops(frame, args.save_crops, n)
-                    _report(events)
-                    if any(e.kind == "row" for e in events):
-                        last_new_row = time.monotonic()
-            # stuck for a while on an unfinished list: say what is missing, once in a while
-            now = time.monotonic()
-            cur = session.lists.get(session.last_key) if session.last_key else None
-            asked = report_now.is_set()
-            if cur is not None and not cur.complete and (
-                    asked or (now - last_new_row > 20 and now - last_report > 45 and cur.frames > frames_at_report)):
-                report_now.clear()
-                last_report, frames_at_report = now, cur.frames
-                if not asked:
-                    log("\n  Progress has stalled. What is missing:")
-                if not _missing(session, book) and asked:
-                    log("  Nothing to report yet for this list.")
-                scanlog.note("missing report: " + " | ".join(missing_report(cur, book)))
-            elif asked:
-                report_now.clear()
-                log("  This list is complete." if cur is not None else "  No list has been read yet.")
-            if session.dirty and time.monotonic() - last_save > 5.0:
-                save(session, out, merge=not args.fresh)
-                session.dirty = False
-                last_save = time.monotonic()
-            time.sleep(args.interval)
-    except KeyboardInterrupt:
-        pass
-    finally:
-        source.close()
-        scanlog.close()
-    return finish(session, out, args.fresh, book)
+    threading.Thread(target=watch, daemon=True).start()
 
 
 def main(argv: list[str] | None = None) -> int:
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     args = parse_args(argv)
+    if args.window_self_test:
+        return window_self_test()
     out = args.out or default_out()
     from .ocr import RapidEngine
 
@@ -259,7 +232,13 @@ def main(argv: list[str] | None = None) -> int:
     engine = RapidEngine()
     book = NameBook.load()
     session = Session()
-    code = run_folder(args, out, engine, book, session) if args.images else run_live(args, out, engine, book, session)
-    if not args.images and getattr(sys, "frozen", False) and sys.platform == "win32":
+    args.window_used = False
+    if args.images:
+        code = run_folder(args, out, engine, book, session)
+    elif args.no_window:
+        code = run_live(args, out, engine, book, session)
+    else:
+        code = run_live_window(args, out, engine, book, session)
+    if not args.images and not args.window_used and getattr(sys, "frozen", False) and sys.platform == "win32":
         input("\nPress Enter to close.")
     return code

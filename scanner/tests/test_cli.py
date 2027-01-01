@@ -4,7 +4,7 @@ import cv2
 import numpy as np
 import pytest
 
-from quest_scanner import cli
+from quest_scanner import cli, live
 from quest_scanner.session import Session
 
 from .test_watch import list_frame
@@ -118,6 +118,7 @@ def test_stalled_list_says_what_is_missing(tmp_path, monkeypatch, recorded, book
         seq += [list_frame(i % 2)] * 3
     monkeypatch.setattr(cli, "ScreenSource", lambda whole_screen=False: FakeSource(seq))
     monkeypatch.setattr(cli, "time", FakeTime)
+    monkeypatch.setattr(live, "time", FakeTime)
     out = tmp_path / "genshin-quests.json"
     args = cli.parse_args(["--out", str(out), "--interval", "0"])
     engine = FakeEngine(recorded["pages"][:2])
