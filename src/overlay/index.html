@@ -59,9 +59,13 @@
 
   <aside id="panel" class="panel" data-i18n-aria="ui.title">
     <header class="panel-head">
-      <div class="title">
-        <img src="../../assets/icon.png" alt="" width="22" height="22">
-        <span data-i18n="ui.title"></span>
+      <div class="title-block">
+        <div class="title">
+          <img src="../../assets/icon.png" alt="" width="22" height="22">
+          <span data-i18n="ui.title"></span>
+        </div>
+        <!-- Version and build (commit) of the running app -->
+        <div id="build-info" class="build-info"></div>
       </div>
       <button id="close-panel" class="close-btn" type="button" data-i18n-title="ui.closePanel" data-i18n-aria="ui.closePanel">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.1 6.3 13.4 12l5.7 5.7-1.4 1.4-5.7-5.7-5.7 5.7-1.4-1.4 5.7-5.7-5.7-5.7 1.4-1.4 5.7 5.7 5.7-5.7z"/></svg>

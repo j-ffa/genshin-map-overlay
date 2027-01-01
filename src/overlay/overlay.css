@@ -236,6 +236,18 @@ button { font: inherit; color: inherit; cursor: pointer; }
   background: var(--gold);
   transform: translateX(-50%) rotate(45deg);
 }
+.title-block { min-width: 0; }
+.build-info {
+  /* under the title's text, not under its icon */
+  padding-left: calc(34 * var(--u));
+  color: var(--muted);
+  font-size: calc(11 * var(--u));
+  font-weight: 600;
+  line-height: 1.35;
+  /* A run from source adds words: wrap rather than cut off the commit */
+  overflow-wrap: anywhere;
+  user-select: text;
+}
 .title {
   display: flex;
   align-items: center;

@@ -1304,6 +1304,7 @@ function renderSettings() {
   updateRangeFill($('opacity'));
   updateRangeFill($('size'));
   $('profile-info').textContent = settings.profile || '';
+  $('build-info').textContent = settings.build || '';
   $('kbd-found').textContent = (settings.hotkeys || {}).toggleFound || '';
   $('settings-label').textContent = tt(settingsOpen ? 'ui.back' : 'ui.settings');
   if (settingsOpen) renderKeys();

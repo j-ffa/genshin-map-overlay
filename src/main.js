@@ -21,6 +21,7 @@ const LAYERS = require('./data/layers.json');
 const Layers = require('./shared/layers');
 const hotkeyHelper = require('./hotkey-helper');
 const { GameWatch, MODES: GAME_CLOSE_MODES } = require('./game-watch');
+const BuildInfo = require('./build-info');
 
 const ICON_PATH = path.join(__dirname, '..', 'assets', 'icon.png');
 // Windows: Admin-/UIPI-Themen, Tasten-Helfer, Genshin-Start. macOS: Panel über Vollbild, Aufnahme-Freigabe
@@ -42,6 +43,7 @@ let trackerWin;
 let profileWin = null;
 let gameClosedWin = null;
 let tray;
+let build;
 let quitting = false;
 let saveTimer;
 let gameWatchTimer = null;
@@ -63,6 +65,9 @@ const state = {
 };
 
 const tr = (key, params) => I18n.t(lang, key, params);
+
+// Version and commit of this build for the panel and the tray menu (in the current language)
+const buildLabel = () => BuildInfo.label(build, tr);
 
 // Beim Beenden laufen Timer evtl. noch, obwohl die Fenster schon zerstört sind
 const alive = (win) => !!win && !win.isDestroyed();
@@ -139,6 +144,7 @@ function resolveLanguage() {
 async function start() {
   Menu.setApplicationMenu(null);
   if (IS_MAC) app.dock.hide();
+  build = BuildInfo.load({ version: app.getVersion(), packaged: app.isPackaged });
   cfg = config.load();
   lang = resolveLanguage();
   if (cfg.tileset) Object.assign(TILESET, cfg.tileset);
@@ -146,7 +152,7 @@ async function start() {
   profiles = new ProfileStore(app.getPath('userData'));
   openFound();
   state.isAdmin = isAdmin();
-  log(`start: Version ${app.getVersion()}, Electron ${process.versions.electron}, Sprache ${lang}, Admin ${state.isAdmin}, Bildschirme ${screen.getAllDisplays().map((d) => `${d.id}:${d.size.width}x${d.size.height}@${d.scaleFactor}`).join(' ')}`);
+  log(`start: Version ${app.getVersion()}, Build ${build.commit ? build.commit + (build.dirty ? '-dirty' : '') : 'unbekannt'}${build.source ? ' (Quellcode)' : ''}, Electron ${process.versions.electron}, Sprache ${lang}, Admin ${state.isAdmin}, Bildschirme ${screen.getAllDisplays().map((d) => `${d.id}:${d.size.width}x${d.size.height}@${d.scaleFactor}`).join(' ')}`);
 
   setupCapture();
   createOverlay();
@@ -422,6 +428,7 @@ function publicSettings() {
     markerSize: cfg.markerSize,
     active: cfg.active,
     profile: profileName(profiles.active),
+    build: buildLabel(),
     // Genshin beobachten gibt es nur unter Windows, dort auch die Einstellung zeigen
     onGameClose: IS_WIN ? cfg.onGameClose : null,
   };
@@ -1190,6 +1197,8 @@ function updateTrayMenu() {
       ],
     },
     { type: 'separator' },
+    // Which build runs, without opening the installer's file name; greyed out, it is only information
+    { label: buildLabel().replace(/&/g, '&&'), enabled: false },
     { label: tr('tray.quit'), click: () => app.quit() },
   ]));
 }
