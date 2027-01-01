@@ -32,6 +32,13 @@ What changed in this fork compared with the original's version 1.1.5 (Snezhnaya 
   Windows only.
 - **A Windows build workflow** and draft releases, see [docs/building.md](docs/building.md).
 
+### Changed
+
+- **The installer installs for your Windows account only.** The original also offered "anyone using this
+  computer", which needs administrator rights and was a second way to install that nobody tested. That page is
+  gone. An existing installation of your account is updated in place and keeps your profiles. If the installer finds
+  a copy for all users, it says so and asks first. See [docs/install.md](docs/install.md).
+
 ### Fixed
 
 - After marking a marker with **Alt+E**, the "marked as found" card shows that marker, not the next one in range.

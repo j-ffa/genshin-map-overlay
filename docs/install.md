@@ -17,7 +17,9 @@
 
 1. Run `GenshinMapOverlay-Setup-<version>.exe`. Windows may say **"Windows protected your PC"** because the app
    isn't code-signed yet: click **More info**, then **Run anyway**.
-2. Pick the overlay language (English or German) and install. No admin rights needed.
+2. Pick the install folder (the default is fine) and the overlay language (English or German), then install.
+   The installer installs for your own Windows account only: no admin rights, no UAC prompt, and no "all users"
+   option.
 3. The overlay starts and sits in the system tray (compass icon next to the clock). On first start it downloads
    the marker data and map recognition, which takes a few seconds.
 4. Start the game from the tray menu with **Start Genshin borderless**.
@@ -29,6 +31,14 @@ Tip: tray menu → **Start with Windows**, so the overlay is always ready.
 
 This fork uses the same app name and data folder as the original (`%APPDATA%\Genshin Map Overlay`), so installing
 it over the original keeps your found markers and profiles. If you want to be safe, copy that folder first.
+
+## If a copy for all users is already installed
+
+The original's installer could also install "for anyone using this computer". This fork's installer doesn't
+replace such a copy, because that needs administrator rights. If it finds one, it says so and asks before
+installing a second copy for your account. The better way is to answer **No**, remove the all-users copy under
+Windows Settings → Apps → **Genshin Map Overlay**, and run the installer again. Your profiles and found markers
+are in `%APPDATA%\Genshin Map Overlay`, not in the program folder, and both copies would share them.
 
 ## macOS (Apple Silicon, beta)
 
