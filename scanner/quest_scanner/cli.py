@@ -95,6 +95,18 @@ def _options(args, out: Path) -> Options:
     return Options(out=out, fresh=args.fresh, verbose=args.verbose, save_crops=args.save_crops, log_path=log_path(args, out))
 
 
+def _console_loop(args, scan: LiveScan, stop: threading.Event) -> int:
+    log("Waiting for the game ... (press Enter to save and quit, ? + Enter to see what is missing)")
+    watch_console(stop, scan)
+    try:
+        while not stop.is_set():
+            scan.step()
+            time.sleep(args.interval)
+    except KeyboardInterrupt:
+        pass
+    return scan.close()
+
+
 def run_live(args, out: Path, engine, book, session: Session) -> int:
     """The live scan with console output only."""
     log(INTRO.format(version=__version__, out=out.name, log=out.with_suffix(".log").name))
@@ -103,17 +115,8 @@ def run_live(args, out: Path, engine, book, session: Session) -> int:
     except Exception as exc:  # screen capture library missing or no display
         log(f"Cannot capture the screen: {exc}")
         return 2
-    stop = threading.Event()
     scan = LiveScan(_options(args, out), engine, book, session, source)
-    watch_console(stop, scan)
-    log("Waiting for the game ... (press Enter to save and quit, ? + Enter to see what is missing)")
-    try:
-        while not stop.is_set():
-            scan.step()
-            time.sleep(args.interval)
-    except KeyboardInterrupt:
-        pass
-    return scan.close()
+    return _console_loop(args, scan, threading.Event())
 
 
 WINDOW_INTRO = """Quest scanner {version}
@@ -131,23 +134,22 @@ def run_live_window(args, out: Path, engine, book, session: Session) -> int:
 
         _dpi_aware()  # before the first window exists: the picture is read in physical pixels, so is the window
     try:
-        import tkinter
-
-        tkinter.Tk().destroy()
-    except Exception as exc:
-        log(f"Cannot open the status window ({exc}); showing progress in the console instead.")
-        return run_live(args, out, engine, book, session)
-    from .window import StatusWindow, hide_own_console, restore_own_console
-
-    try:
         source = ScreenSource(whole_screen=args.screen)
     except Exception as exc:
         log(f"Cannot capture the screen: {exc}")
         return 2
-    args.window_used = True
-    log(WINDOW_INTRO.format(version=__version__, out=out.name, log=out.with_suffix(".log").name))
     stop = threading.Event()
     scan = LiveScan(_options(args, out), engine, book, session, source)
+    try:
+        from .window import StatusWindow, hide_own_console, restore_own_console
+
+        win = StatusWindow(scan, stop, sound=not args.no_sound)
+    except Exception as exc:  # tkinter missing, or no window system
+        log(f"Cannot open the status window ({exc}); showing progress in the console instead.")
+        log(INTRO.format(version=__version__, out=out.name, log=out.with_suffix(".log").name))
+        return _console_loop(args, scan, stop)
+    args.window_used = True
+    log(WINDOW_INTRO.format(version=__version__, out=out.name, log=out.with_suffix(".log").name))
     watch_console(stop, scan)
     codes: list[int] = []
     errors: list[BaseException] = []
@@ -164,7 +166,6 @@ def run_live_window(args, out: Path, engine, book, session: Session) -> int:
 
     worker = threading.Thread(target=work, daemon=True)
     worker.start()
-    win = StatusWindow(scan, stop, sound=not args.no_sound)
     hide_own_console()
     try:
         win.run()

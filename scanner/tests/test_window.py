@@ -127,12 +127,21 @@ def test_finished_says_what_was_saved_and_whether_a_list_is_open():
 
 # ---- the window itself ----------------------------------------------------------------------------------------
 
+_TK_OK: list = []
+
+
 def _tk_or_skip():
+    """Skip where there is no tkinter or no display. Checked once: creating many Tk roots in one process is what
+    Tcl is least happy about."""
     tk = pytest.importorskip("tkinter")
-    try:
-        tk.Tk().destroy()
-    except Exception as exc:  # no display
-        pytest.skip(f"no display: {exc}")
+    if not _TK_OK:
+        try:
+            tk.Tk().destroy()
+            _TK_OK.append(True)
+        except Exception as exc:  # no display
+            _TK_OK.append(str(exc))
+    if _TK_OK[0] is not True:
+        pytest.skip(f"no display: {_TK_OK[0]}")
 
 
 def test_window_draws_every_state_and_closes(tmp_path):
@@ -236,19 +245,32 @@ def test_window_mode_scans_and_saves_when_finish_is_pressed(tmp_path, monkeypatc
 
 
 def test_without_a_display_the_console_is_used(tmp_path, monkeypatch, capsys, book):
-    tkinter = pytest.importorskip("tkinter")
+    from quest_scanner import cli, window
 
-    from quest_scanner import cli
+    class Source:
+        last_area = None
 
-    def no_display(*a, **k):
-        raise tkinter.TclError("no display")
+        def __init__(self, whole_screen=False):
+            pass
 
-    monkeypatch.setattr(tkinter, "Tk", no_display)
-    called = []
-    monkeypatch.setattr(cli, "run_live", lambda *a: called.append(a) or 0)
-    args = cli.parse_args(["--out", str(tmp_path / "o.json")])
-    assert cli.run_live_window(args, tmp_path / "o.json", None, book, Session()) == 0
-    assert called and "showing progress in the console instead" in capsys.readouterr().out
+        def grab(self):
+            raise KeyboardInterrupt  # the console loop ends as if Ctrl+C was pressed
+
+        def close(self):
+            pass
+
+    def no_window(*a, **k):
+        raise RuntimeError("no display")
+
+    monkeypatch.setattr(cli, "ScreenSource", Source)
+    monkeypatch.setattr(window, "StatusWindow", no_window)
+    monkeypatch.setattr(cli, "watch_console", lambda stop, scan: None)
+    out = tmp_path / "o.json"
+    args = cli.parse_args(["--out", str(out)])
+    assert cli.run_live_window(args, out, None, book, Session()) == 1  # nothing was read: nothing saved
+    text = capsys.readouterr().out
+    assert "showing progress in the console instead" in text and "Waiting for the game" in text
+    assert not getattr(args, "window_used", False)
 
 
 def test_window_self_test_option_is_known():
