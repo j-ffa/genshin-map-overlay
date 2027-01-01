@@ -762,10 +762,10 @@ function publishMinimapStatus(now) {
     searching,
     area: registry ? registry.areaName(layer) : null,
   });
-  const key = next ? `${next.kind}|${next.area || ''}|${next.long ? 'long' : ''}` : '';
+  const key = next ? `${next.kind}|${next.area || ''}|${next.long ? 'long' : ''}|${next.quiet ? 'quiet' : ''}` : '';
   if (key === minimapStatusKey) return;
   minimapStatusKey = key;
-  api.log(`minimap: status ${next ? next.kind : 'none'}${next && next.area ? ` (${next.area})` : ''}${next && next.long ? ' (long)' : ''}`);
+  api.log(`minimap: status ${next ? next.kind : 'none'}${next && next.area ? ` (${next.area})` : ''}${next && next.long ? ' (long)' : ''}${next && next.quiet ? ' (ring only)' : ''}`);
   api.minimapStatus(next);
 }
 

@@ -3,7 +3,9 @@
 // checks it with made-up timelines.
 //
 // kind:
-// - 'locating'  the minimap tracker is working on a position (after the map was closed, after a teleport): "determining position"
+// - 'locating'  the minimap tracker is working on a position (after the map was closed, after a teleport): "determining position".
+//               `quiet`: the first moment after the map was closed or a loading screen ended, before the words come (the overlay
+//               draws only a faint ring around the minimap, so there is never a moment with nothing at all to show)
 // - 'lost'      it has been searching for a while without finding the player: open the map and close it again
 // - 'needs-map' it has no starting point at all (after a loading screen without a known waypoint, or a teleport arrival
 //               that did not check out): the markers cannot show until the big map was opened once
@@ -36,6 +38,8 @@
     reset() {
       this.prevLoading = false;
       this.prevSearching = false;
+      this.prevMapOpen = false;
+      this.settling = false;
       this.notOkSince = null;
       this.mapUiSince = null;
       this.needsMap = false;
@@ -45,13 +49,15 @@
     //   now (ms), enabled (minimap switched on), mapOpen (big map read, or it was a moment ago), mapUi (the big map is on
     //   screen, read or not), loading (loading screen), tracking (markers are showing),
     //   searching (the minimap tracker runs or has a starting point waiting), area (name of the non-Teyvat map, or null)
-    // } → { kind, area, long? } or null
+    // } → { kind, area, long?, quiet? } or null
     update(o) {
       const { now } = o;
       const loadingEnded = this.prevLoading && !o.loading;
       const searchEnded = this.prevSearching && !o.searching;
+      const mapClosed = this.prevMapOpen && !o.mapOpen;
       this.prevLoading = o.loading;
       this.prevSearching = o.searching;
+      this.prevMapOpen = o.mapOpen;
 
       if (!o.enabled) {
         this.reset();
@@ -65,18 +71,21 @@
         this.notOkSince = null;
         this.mapUiSince = null;
         this.needsMap = false;
+        this.settling = false;
         return null;
       }
       if (o.loading || o.mapOpen) {
         // Nothing to see through a loading screen or a big map that is being read; the waiting time starts when they are gone
         this.notOkSince = null;
         this.mapUiSince = null;
+        this.settling = false;
         return null;
       }
       if (o.mapUi) {
         // The map is on screen but the app cannot read it
         this.notOkSince = null;
         this.mapUiSince ??= now;
+        this.settling = false;
         const waited = now - this.mapUiSince;
         return waited < UNRECOGNISED_AFTER_MS ? null : { kind: 'map-unrecognised', area: null, long: waited >= UNRECOGNISED_LONG_MS };
       }
@@ -85,10 +94,14 @@
       if (o.searching) {
         this.needsMap = false;
         this.notOkSince ??= now;
+        // The map has just been closed (or the loading screen has just ended) with a starting point waiting: the ring starts
+        // now. A weak frame while walking is no such moment and stays silent
+        if (mapClosed || loadingEnded) this.settling = true;
         const waited = now - this.notOkSince;
-        if (waited < SHOW_DELAY_MS) return null;
+        if (waited < SHOW_DELAY_MS) return this.settling ? { kind: 'locating', area: o.area || null, quiet: true } : null;
         return waited >= LOST_AFTER_MS ? { kind: 'lost', area: null } : { kind: 'locating', area: o.area || null };
       }
+      this.settling = false;
       this.notOkSince = null;
       return this.needsMap ? { kind: 'needs-map', area: null } : null;
     }
