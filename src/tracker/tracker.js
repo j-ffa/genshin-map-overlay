@@ -1,7 +1,7 @@
 // Unsichtbares Tracker-Fenster: Aufnahme + Bildvergleich, Ergebnis an den Hauptprozess.
 // Ablauf (Fluss, Verankern, Drift) in tracker-core.js, Drift-Prüfung im Worker (check-worker.js),
 // Spielfigur auf der Minimap (Weltansicht) in minimap-core.js.
-/* global MatcherCore, ReferenceBuilder, TrackerCore, MinimapCore, MinimapStatus, MapUi, TeleportCore, PlayerArrow, SiblingFloor, Hud, Layers */
+/* global MatcherCore, ReferenceBuilder, TrackerCore, MinimapCore, MinimapStatus, MapUi, TeleportCore, PlayerArrow, SiblingFloor, Hud, Layers, HudSample */
 const api = window.trackerApi;
 const CAPTURE_WIDTH = 1280;
 const FLOW_FPS = 30;
@@ -86,6 +86,33 @@ let lastTeleportScan = -Infinity;
 let teleportSelectionStats = newTeleportSelectionStats();
 let minimapShown = false;
 // What the player is told next to the minimap while it shows no markers (minimap-status.js); key = last one sent to the overlay
+// TEST BUILD ONLY (branch test/hud-sampler): a small picture of the game's top-left corner now and then, for a detector of "the game
+// world is on screen". The main process keeps it only while the game is the window in front. See src/tracker/hud-sample.js
+const hudSchedule = new HudSample.Schedule();
+
+function offerHudSample(img, now) {
+  const act = hudSchedule.step(now);
+  if (act === 'ask') {
+    api.hudFront().then((ok) => hudSchedule.answered(!!ok, performance.now()), () => hudSchedule.answered(false, performance.now()));
+  } else if (act === 'take') {
+    hudSchedule.taken(now);
+    saveHudSample(img).catch((err) => api.log(`hud-sample: not saved – ${err.message}`));
+  }
+}
+
+async function saveHudSample(img) {
+  const corner = HudSample.cropCorner(img);
+  if (!corner) return;
+  const canvas = new OffscreenCanvas(corner.width, corner.height);
+  canvas.getContext('2d').putImageData(new ImageData(corner.data, corner.width, corner.height), 0, 0);
+  const blob = await canvas.convertToBlob({ type: 'image/png' });
+  // what the minimap was doing, for sorting the pictures later
+  const tag = core.locked ? 'map' : minimapShown ? 'tracking' : 'idle';
+  const name = `hud-${tag}-${Date.now()}.png`;
+  const ok = await api.hudSave(name, new Uint8Array(await blob.arrayBuffer()));
+  if (ok) api.log(`hud-sample: saved ${name}`);
+}
+
 const minimapStatus = new MinimapStatus.MinimapStatus();
 let minimapStatusKey = '';
 // Zoom slider of the big map seen on the last frames (map-ui.js): consecutive frames that showed it, time of the last sure sighting
@@ -979,6 +1006,7 @@ async function loop() {
         const img = frame.full;
         lastSearch = now;
         if (minimapEnabled) watchMapUi(img, now);
+        if (minimapEnabled) offerHudSample(img, now);
         const wasLocked = core.locked;
         if (!wasLocked) {
           layerFix = null;

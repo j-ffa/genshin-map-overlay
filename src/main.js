@@ -20,6 +20,7 @@ const TILESET = require('./data/tileset');
 const LAYERS = require('./data/layers.json');
 const Layers = require('./shared/layers');
 const hotkeyHelper = require('./hotkey-helper');
+const hudSample = require('./hud-sample-main'); // TEST BUILD ONLY (corner pictures), see src/hud-sample-main.js
 const { GameWatch, MODES: GAME_CLOSE_MODES } = require('./game-watch');
 const BuildInfo = require('./build-info');
 
@@ -1466,6 +1467,33 @@ ipcMain.handle('tracker:debug-image', (event, name, bytes) => {
   const files = fs.readdirSync(dir).filter((f) => f.endsWith('.png')).sort((a, b) => stamp(a) - stamp(b));
   for (const old of files.slice(0, Math.max(0, files.length - 40))) fs.unlinkSync(path.join(dir, old));
   return true;
+});
+
+// TEST BUILD ONLY: corner pictures of the game (hud-samples folder). Asked twice, before the picture is cut out and again before it is
+// written: only while the game is the window in front and fills the captured screen; on any doubt nothing is kept
+let hudFrontLast = null;
+async function hudGameInFront() {
+  if (!app.isPackaged && process.env.GMO_TEST_GAME_IN_FRONT === '1') return true;
+  const { info, error } = await hudSample.foreground();
+  const d = targetDisplay();
+  const ok = hudSample.isGameInFront(info, d.bounds, d.scaleFactor);
+  const key = error ? `error: ${error}` : ok ? 'game in front' : 'game not in front';
+  if (key !== hudFrontLast) {
+    hudFrontLast = key;
+    log(`hud-sample: ${key}`);
+  }
+  return ok;
+}
+
+ipcMain.handle('tracker:hud-front', async (event) => {
+  if (!fromTracker(event)) return false;
+  return hudGameInFront();
+});
+
+ipcMain.handle('tracker:hud-save', async (event, name, bytes) => {
+  if (!fromTracker(event)) return false;
+  if (!(await hudGameInFront())) return false;
+  return hudSample.save(path.join(app.getPath('userData'), 'hud-samples'), name, bytes);
 });
 
 ipcMain.handle('tracker:reference-save', (event, key, bytes) => {
