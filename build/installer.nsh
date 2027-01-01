@@ -55,6 +55,29 @@
   FunctionEnd
 !macroend
 
+; Nur pro Benutzer installieren. electron-builder zeigt sonst die Seite "Für alle Benutzer / nur für mich" und
+; fragt bei "Für alle" per UAC nach Administratorrechten. Diese Seite entfällt: customInstallMode wird in der Seite
+; (Installer und Uninstaller) ausgewertet und erzwingt die Installation für den aktuellen Benutzer.
+!macro customInstallMode
+  StrCpy $isForceCurrentInstall "1"
+!macroend
+
+; Läuft am Ende von .onInit, direkt nach initMultiUser. Gibt es nur eine Installation "für alle Benutzer" (z. B. vom
+; Original, gleiche appId), würde electron-builder sie sonst per UAC erneuern, auch bei stillem Lauf. Wir ersetzen sie
+; nicht, sondern fragen vorher; eine vorhandene Installation des aktuellen Benutzers wird wie bisher an Ort und Stelle
+; aktualisiert (ohne Frage).
+!macro customInit
+  ${If} $hasPerMachineInstallation == "1"
+  ${AndIf} $hasPerUserInstallation == "0"
+    MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "Genshin Map Overlay is already installed for all users of this PC:$\r$\n$\r$\n$perMachineInstallationFolder$\r$\n$\r$\nThis installer only installs for your own Windows account and does not replace that copy, so you would have two. Your profiles and found markers are not in the program folder (they are in %APPDATA%\Genshin Map Overlay) and are shared by both.$\r$\n$\r$\nBetter: click No, remove the all-users copy under Windows Settings > Apps, then run this installer again.$\r$\n$\r$\nInstall for your account anyway?" /SD IDNO IDYES +3
+      SetErrorLevel 3
+      Quit
+  ${EndIf}
+  ; Pro Benutzer, nie per UAC: Modus und Zielordner des aktuellen Benutzers (vorhandener Ordner oder Standard)
+  StrCpy $hasPerMachineInstallation "0"
+  !insertmacro setInstallModePerUser
+!macroend
+
 !macro customInstall
   ; Stille Installation/Update überspringt die Seite → Windows-Sprache
   ${If} $OverlayLanguage != ""

@@ -12,6 +12,9 @@ server/tools/import-*.js
 # Fertige Referenz der Zusatzebenen: tools/build-layer-ref.js (Windows-Workflow), nicht einchecken
 src/data/layers.ref.gz
 
+# Commit the installer is built from: tools/write-build-info.js ("predist"), shown in the app
+src/build-info.json
+
 # Cache a test tool writes into the working folder when run without --cache
 Genshin Map Overlay/
 

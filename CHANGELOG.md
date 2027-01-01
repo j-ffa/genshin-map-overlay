@@ -1,0 +1,61 @@
+# Changelog
+
+What changed in this fork compared with the original's version 1.1.5 (Snezhnaya update). Newest first.
+
+## 1.1.5-fork.1 (not published yet)
+
+### Added
+
+- **Quest import and scanner.** A separate [quest scanner](scanner/README.md) reads the finished quests off the
+  game's reputation lists and writes a file. **Import quest list…** in the profile window marks the matching
+  world quest markers as found, asks first, backs up the list and offers **Undo**. 536 of 593 world quest markers
+  are linked to their quest ([format](docs/quest-list-format.md)).
+- **Fresher marker data.** The overlay takes markers and names from the map's own servers at most once a day, so
+  new markers (Kresnik's Torches, cooking ingredients, …) show up. Your found markers are kept. If the download
+  fails, a good cached copy stays in use.
+- **Hints next to the minimap** while it has no markers: *Determining position …*, *Position unknown*,
+  *Position not found* and *Map not recognised*, with what to do.
+- **Floors and special maps.** The overlay recognises underwater and underground floors (Fontaine's depths,
+  caves, dungeons, mountains) and the special maps Enkanomiya, The Chasm: Underground Mines, the Sea of Bygone
+  Eras, Ancient Sacred Mountain, Temple of Space and Frost Moon, and shows the markers of that floor on the big
+  map and on the minimap. The Fortress of Meropide works. The recognition data
+  ships inside the installer.
+- **Natlan** is recognised reliably, on the big map and on the minimap.
+- **Better minimap tracking**, from [w1ldy0uth](https://github.com/w1ldy0uth)'s pull request #5 on the original:
+  it keeps tracking after menus, recovers after losing the map, resets during loading screens and finds you
+  again after some teleports.
+- **Recently marked list with Undo** under **Settings**, for markers marked by mistake (including with **Alt+E**).
+  It starts empty after a restart.
+- **Version and build** under the panel's title and in the tray menu, so you can see which installer you run.
+- **A faint ring around the minimap** while the overlay works out your position.
+- **A question when you close the game**: keep the overlay in the tray or quit, with **Remember my choice**.
+  Windows only.
+- **A Windows build workflow** and draft releases, see [docs/building.md](docs/building.md).
+
+### Changed
+
+- **The installer installs for your Windows account only.** The original also offered "anyone using this
+  computer", which needs administrator rights and was a second way to install that nobody tested. That page is
+  gone. An existing installation of your account is updated in place and keeps your profiles. If the installer finds
+  a copy for all users, it says so and asks first. See [docs/install.md](docs/install.md).
+
+### Fixed
+
+- After marking a marker with **Alt+E**, the "marked as found" card shows that marker, not the next one in range.
+- The minimap starts on the Fortress of Meropide's floors, and on the surface in places with many of the game's
+  own minimap icons (those icons are left out of the match).
+- Floors that lie next to each other are told apart better on the minimap and on the big map.
+- A missing file on the data server no longer wipes a good cached copy and stops all markers from loading.
+- **Map recognition could not be built** on a first start without saved data (and when run from source): the
+  overlay said "ReferenceBuilder is not defined" (issue #23, reported by Arthra-X). It builds now.
+- The Shrines of Depths were listed as "Mondstadt" in the Chests category. They are named **Shrine of Depths**
+  (**Schrein der Tiefe**) now; found marks are untouched.
+- **Visible in screenshots** now carries a warning that it is for debugging (minimap markers drift with it on).
+
+### Known gaps
+
+- On **Abandoned Laboratory: Ruin Outskirts** (Fontaine) the big map isn't recognised. Its few markers still show
+  on the Teyvat layer.
+- The Sea of Bygone Eras and dungeons haven't been confirmed in the game yet.
+- Markers can drift from their true position, most noticeably underwater in Fontaine.
+- Only the game's fixed (north-up) minimap is supported.
