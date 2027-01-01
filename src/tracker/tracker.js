@@ -19,6 +19,8 @@ const ANCHOR_AFTER_MS = 1500;
 const STATUS_MAP_GRACE_MS = 1000;
 // The map screen counts as on screen this long after the last frame that showed its zoom slider (frames come every 0.5 s)
 const MAP_UI_HOLD_MS = 1500;
+// After the map was surely closed, frames of the fading map screen must not bring the map-screen memory back
+const MAP_UI_BLOCK_MS = 1000;
 const TELEPORT_TARGET_MAX_AGE_MS = 1200;
 // So lange bleibt ein Fund der Wegpunkt-Auswahl brauchbar (zwischen Schließen der Karte und Ladebildschirm vergeht bis zu eine
 // Sekunde; auf den Zusatzkarten gelingt die Zuordnung der Karte nur selten und dann oft nur einmal)
@@ -89,6 +91,7 @@ let minimapStatusKey = '';
 // Zoom slider of the big map seen on the last frames (map-ui.js): consecutive frames that showed it, time of the last sure sighting
 let mapUiStreak = 0;
 let mapUiSeenAt = -Infinity;
+let mapUiBlockedUntil = 0;
 // Stellen der Overlay-Symbole auf der Minimap (nur mit „In Screenshots sichtbar“ gesendet; leer = keine), die der Vergleich auslässt
 let minimapIcons = [];
 let unlockedSince = 0;
@@ -769,6 +772,7 @@ function publishMinimapStatus(now) {
 // Is the big map on screen, whether or not it was recognised? Looked at on the frames the map search reads anyway; one frame
 // alone does not count
 function watchMapUi(img, now) {
+  if (now < mapUiBlockedUntil) return;
   if (MapUi.detect(img.data, img.width, img.height)) {
     if (++mapUiStreak >= 2) mapUiSeenAt = now;
   } else {
@@ -1008,8 +1012,13 @@ async function loop() {
           if (wasLocked) {
             lostFrame = { data: new Uint8ClampedArray(img.data), width: img.width, height: img.height, lastS: prior.s };
             unlockedSince = now;
-            // Karte sicher zu (ganz anderes Bild): nicht noch 3 s im Nachführ-Takt suchen
-            if (res.scene) lastLockAt = 0;
+            // Karte sicher zu (ganz anderes Bild): nicht noch 3 s im Nachführ-Takt suchen. The map screen is gone too: without
+            // this the hint "Determining position" waited for MAP_UI_HOLD_MS (1.5 s) more than it should
+            if (res.scene) {
+              lastLockAt = 0;
+              resetMapUi();
+              mapUiBlockedUntil = now + MAP_UI_BLOCK_MS;
+            }
           }
           report(res);
         }
