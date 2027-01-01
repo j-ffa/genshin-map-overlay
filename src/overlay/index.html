@@ -90,6 +90,11 @@
 
     <!-- Einstellungen: ersetzt die Liste, Kopf und Fuß bleiben -->
     <div id="settings-view" class="panel-scroll" hidden>
+      <!-- Markers marked one by one since the overlay started, newest first, each with Undo -->
+      <div class="section-head"><h2 data-i18n="ui.sectionRecent"></h2></div>
+      <div id="recent-list"></div>
+      <p id="recent-hint" class="hint"></p>
+
       <div class="section-head"><h2 data-i18n="ui.sectionDisplay"></h2></div>
       <label class="pill setting">
         <span class="setting-name" data-i18n="ui.opacity"></span>
