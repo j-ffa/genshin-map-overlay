@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .names import REGIONS, REGION_NAMES, NameBook, meeting_point_region, norm_key, region_in, region_slug
+from .names import REGIONS, REGION_NAMES, NameBook, meeting_point_region, norm_key, region_in, region_slug, tidy_list_name
 from .ocr import Box, sample_glyph_rgb
 
 # Crops handed to the OCR (x0, y0, x1, y1 as fractions of the frame).
@@ -53,6 +53,7 @@ class Header:
     total: int | None
     multi: bool = False  # the region has several lists (Natlan's tribes, Nod-Krai's and Snezhnaya's meeting points)
     layout: str = "classic"  # "classic", or "meeting": header lower on the screen, cards closer together
+    crumb: str = ""  # the title text top left exactly as read (for the log; a misreading shows up there first)
 
     @property
     def pitch(self) -> float:
@@ -171,6 +172,10 @@ _REGION_QUESTS_TAIL = re.compile(
     + r")\s*quests?\s*$")
 
 
+# "Meeting Point:" as the OCR gives it, also with a stray letter in it ("Meeting g Point") or no space.
+_MEETING_POINT = re.compile(r"(?i)^\s*meet\w{0,4}\s*[a-z]?\s*point\s*[:;.,]?")
+
+
 def _clean(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip(" :;/|\\")
 
@@ -182,19 +187,20 @@ def parse_breadcrumb(text: str) -> tuple[str | None, str, str, bool]:
     "Tlalocan: Flower-Feather Clan / Natlan Quests"  -> Natlan's tribes: the list is the tribe
     "Meeting Point: Frostmoon Enclave"               -> Nod-Krai / Snezhnaya: the list is the meeting point"""
     text = text.strip()
-    if norm_key(text).startswith("meetingpoint"):
-        name = _clean(re.sub(r"(?i)^\s*meeting\s*point\s*[:;.]?", "", text))
+    meeting = _MEETING_POINT.match(text)
+    if meeting:
+        name = _clean(text[meeting.end():])
         region = meeting_point_region(name)
         return region, REGION_NAMES.get(region, ""), name, True
     left, right = split_breadcrumb(text)
     if right and region_slug(left) is None:  # "<tribe> / Natlan Quests" (the region may be unreadable: see parse())
         region = region_in(right)
-        return region, REGION_NAMES.get(region, ""), _clean(left), True
+        return region, REGION_NAMES.get(region, ""), tidy_list_name(_clean(left)), True
     if not right:  # the slash was lost: "<tribe>Natlan Quests"
         m = _REGION_QUESTS_TAIL.match(text)
         if m and _clean(m.group(1)):
             region = region_slug(m.group(2))
-            return region, REGION_NAMES.get(region, m.group(2)), _clean(m.group(1)), True
+            return region, REGION_NAMES.get(region, m.group(2)), tidy_list_name(_clean(m.group(1))), True
     return region_slug(left), left, right, False
 
 
@@ -241,7 +247,7 @@ def parse_header(panel: list[Box], crumb: list[Box], book: NameBook) -> tuple[bo
         done, total = int(counts.group(1)), int(counts.group(2))
         if done > total:  # a misread digit: keep nothing rather than something wrong
             done = total = None
-    return True, Header(region, region_text, category, done, total, multi, layout)
+    return True, Header(region, region_text, category, done, total, multi, layout, crumb_text)
 
 
 def _title_line(anchor: Box, panel: list[Box]) -> tuple[str, float]:

@@ -411,3 +411,31 @@ def test_export_of_tribes_and_meeting_points(tmp_path):
     by = {q["name"]: q for q in doc["quests"]}
     assert by["A1"]["region"] == "natlan" and by["B1"]["region"] == "nod-krai"
     assert "region" not in by["C1"]  # never a made-up region
+
+
+# ---- shay's second run (0.4.1): stray screens and Snezhnaya --------------------------------------------------
+
+def test_a_header_with_no_rows_is_never_a_list():
+    """The big map in Natlan says "Natlan: Tablet of Tona" and carries a "34/200" counter."""
+    s = Session()
+    fr = frame([], done=34, total=200, region="natlan", rtext="Natlan", cat=":Tablet of Tona")
+    assert s.add(fr) == [] and s.lists == {} and not s.anything()
+    s.add(tribe([row("Guns and Wings")], "Tlalocan: Flower-Feather Clan", 1, 5))
+    s.add(frame([], done=34, total=200, region="natlan", rtext="Natlan", cat=":Tablet of Tona O"))
+    assert len(s.lists) == 1  # the real list is not joined by it, nor is a second one made
+    (lst,) = s.lists.values()
+    assert lst.header_counts() == (1, 5)
+
+
+def test_snezhnaya_meeting_points_are_exported_with_their_region():
+    from quest_scanner.exportfile import build_document
+
+    s = Session()
+    s.add(tribe([row("On One Side a Palace, On the Other a Tomb"), row("The Soft Song She Sang")], "The Korolevskiy Theater", 2, 2,
+                region="snezhnaya", rtext="Snezhnaya"))
+    s.add(tribe([row("Forested Snowfield", NOT_ACHIEVED), row("In the Dwelling of Life")], "Huntsman's Cabin", 1, 2,
+                region="snezhnaya", rtext="Snezhnaya"))
+    doc = build_document(s)
+    assert {(r["region"], r["list"], r["done"], r["total"]) for r in doc["regions"]} == {
+        ("snezhnaya", "The Korolevskiy Theater", 2, 2), ("snezhnaya", "Huntsman's Cabin", 1, 2)}
+    assert all(q["region"] == "snezhnaya" for q in doc["quests"])

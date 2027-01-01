@@ -64,3 +64,21 @@ def test_archon_quest_chapters_read_in_the_real_game_are_on_the_list(book):
         m = book.snap(title, region)
         assert m is not None and m.ratio >= 0.9, title
     assert book.snap("Stillness,the Sublimation of Shadow", "inazuma").name == "Stillness, the Sublimation of Shadow"
+
+
+def test_tribe_names_are_recognised_from_fragments():
+    from quest_scanner.names import tidy_list_name, tribe_name
+
+    assert tribe_name("Masters of the") == "Masters of the Night-Wind"
+    assert tribe_name("Flower Feather Rclan") == "Flower-Feather Clan"
+    assert tribe_name("Mondstadt Quests") is None and tribe_name("Clan") is None
+    assert tidy_list_name("Tlalocan:F Flower-Feather Clan") == "Tlalocan: Flower-Feather Clan"
+    assert tidy_list_name("Frostmoon Enclave") == "Frostmoon Enclave"  # no colon: nothing to put right
+
+
+def test_the_seen_snezhnaya_meeting_points_are_known():
+    from quest_scanner.names import meeting_point_region
+
+    assert meeting_point_region("The Korolevskiy Theater") == "snezhnaya"
+    assert meeting_point_region("Huntsmans Cabin") == "snezhnaya"
+    assert meeting_point_region("Somewhere Else") is None

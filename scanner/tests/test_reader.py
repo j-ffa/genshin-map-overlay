@@ -191,3 +191,49 @@ def test_region_is_taken_from_the_quests_when_the_breadcrumb_is_garbled(meeting,
     garbled = [Box(0.07, 0.03, 0.30, 0.06, "Mee ing Pont: Frostm n Encl")]
     fr = parse(panel, garbled, book)
     assert fr.header.region == "nod-krai"  # all five titles are Nod-Krai quests
+
+
+# ---- what shay's second run (Natlan, Nod-Krai, Snezhnaya, 0.4.1) showed ---------------------------------------
+
+def _retitled(meeting, key, titles, crumb_text):
+    """A recorded meeting point screen with its quest titles and title line replaced (same layout)."""
+    panel, _ = meeting[key]
+    it = iter(titles)
+    swapped = [Box(b.x0, b.y0, b.x1, b.y1, next(it) if 0.55 < b.x0 < 0.7 and b.y0 > 0.19 else b.text, b.score, b.rgb)
+               for b in sorted(panel, key=lambda b: b.y0)]
+    crumb = [Box(0.074, 0.031, 0.30, 0.058, crumb_text, 0.97)]
+    return swapped, crumb
+
+
+def test_the_garbled_word_meeting_point_is_still_a_meeting_point():
+    for text in ("Meeting g Point: The Korolevskiy Theater", "MeetingPoint:The Korolevskiy Theater",
+                 "Meeting Point: The Korolevskiy Theater"):
+        assert parse_breadcrumb(text) == ("snezhnaya", "Snezhnaya", "The Korolevskiy Theater", True), text
+    assert parse_breadcrumb("Meeting Point: Huntsman's Cabin")[0] == "snezhnaya"
+
+
+def test_a_snezhnaya_meeting_point_gets_its_region_from_its_name_or_from_its_quests(meeting, book):
+    titles = ["On One Side a Palace, On the Other a Tomb", "Her Palace Collapses Into the Blizzard", "The Soft Song She Sang",
+              "Forested Snowfield", "In the Dwelling of Life"]
+    panel, crumb = _retitled(meeting, "frostmoon", titles, "Meeting g Point: The Korolevskiy Theater")
+    fr = parse(panel, crumb, book)
+    assert fr.header.region == "snezhnaya" and fr.header.category == "The Korolevskiy Theater"
+    assert [r.name for r in fr.rows] == titles and all(r.matched for r in fr.rows)
+    # a meeting point nobody has listed: the quests say where it is
+    panel, crumb = _retitled(meeting, "frostmoon", titles, "Meeting Point: Somewhere Unlisted")
+    fr = parse(panel, crumb, book)
+    assert fr.header.region == "snezhnaya"
+
+
+def test_a_tribe_name_cut_short_or_with_a_stray_letter_is_put_right():
+    assert parse_breadcrumb("Mictlan:Masters of the / Natlan Quests")[2] == "Mictlan: Masters of the Night-Wind"
+    assert parse_breadcrumb("Tlalocan:F Flower-Feather Clan / Natlan Quests")[2] == "Tlalocan: Flower-Feather Clan"
+    # the end of a wrapped title after "Quests" does not hide the region
+    assert parse_breadcrumb("Mictlan:Masters of the / Natlan Quests Night-Wind")[:2] == ("natlan", "Natlan")
+    # a name that is no tribe is only tidied, never replaced
+    assert parse_breadcrumb("Somewhere:  Unheard-Of Folk / Natlan Quests")[2] == "Somewhere: Unheard-Of Folk"
+
+
+def test_the_title_as_read_is_kept_for_the_log(meeting, book):
+    panel, crumb = meeting["frostmoon"]
+    assert parse(panel, crumb, book).header.crumb == "Meeting Point: Frostmoon Enclave"

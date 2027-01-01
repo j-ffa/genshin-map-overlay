@@ -274,8 +274,10 @@ class Session:
         if not fr.is_list or fr.header is None:
             return []
         h = fr.header
-        if not fr.rows and h.region is None and not h.category.strip():
-            return []  # "57/200 Completion Progress" also heads other screens: no breadcrumb, no rows, no list
+        if not fr.rows:
+            # "57/200 Completion Progress" also heads other screens (the big map shows "Natlan: Tablet of Tona"):
+            # a list always has a row on screen, so a header alone is not a list
+            return []
         key = self._find_list(h, fr.rows)
         events: list[Event] = []
         lst = self.lists.get(key)
