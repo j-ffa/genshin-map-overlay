@@ -43,6 +43,7 @@
 - Limits: very small floors and maps with little detail (Frost Moon, small caves) may not be
   recognised. If a layer is missed, `overlay.log` has lines starting with `layers:` that say what the
   overlay saw. Please open an issue on this repository with those lines and a screenshot.
+- Markers can drift from their true position, most noticeably underwater in Fontaine.
 - Known gap: on the layer **Abandoned Laboratory: Ruin Outskirts** (the small island south of the Central
   Laboratory Ruins in Fontaine) the big map isn't recognised in the game and the hint says **Map not
   recognised**. Its few markers still show on the Teyvat layer of the big map.
@@ -54,7 +55,7 @@ On Windows with a 1440p monitor, by the fork's author:
 - The minimap tracking is clearly better than in 1.1.5. After a teleport it sometimes locks on at once and
   sometimes only after opening and closing the map once (Enkanomiya and Natlan's Sulfurous Veins most often).
 - Markers show on both the big map and the minimap in Natlan, Enkanomiya, The Chasm, Temple of Space, Frost Moon,
-  Ancient Sacred Mountain, the Fortress of Meropide, the Central Laboratory Ruins and the F1 Fontaine cavern.
+  Ancient Sacred Mountain and the Fortress of Meropide.
   Diving and resurfacing in Fontaine works too (the overlay flashes briefly when the layer changes).
 - The hints next to the minimap, the daily marker data check, the quit window, the Alt+E fix and the quest import
   all work.

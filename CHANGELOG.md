@@ -18,7 +18,7 @@ What changed in this fork compared with the original's version 1.1.5 (Snezhnaya 
 - **Floors and special maps.** The overlay recognises underwater and underground floors (Fontaine's depths,
   caves, dungeons, mountains) and the special maps Enkanomiya, The Chasm: Underground Mines, the Sea of Bygone
   Eras, Ancient Sacred Mountain, Temple of Space and Frost Moon, and shows the markers of that floor on the big
-  map and on the minimap. The Fortress of Meropide and the Central Laboratory Ruins work. The recognition data
+  map and on the minimap. The Fortress of Meropide works. The recognition data
   ships inside the installer.
 - **Natlan** is recognised reliably, on the big map and on the minimap.
 - **Better minimap tracking**, from [w1ldy0uth](https://github.com/w1ldy0uth)'s pull request #5 on the original:
@@ -31,8 +31,8 @@ What changed in this fork compared with the original's version 1.1.5 (Snezhnaya 
 ### Fixed
 
 - After marking a marker with **Alt+E**, the "marked as found" card shows that marker, not the next one in range.
-- The minimap starts on the Fortress of Meropide's floors, and on the surface at the Central Laboratory Ruins
-  (the game's own minimap icons are left out of the match).
+- The minimap starts on the Fortress of Meropide's floors, and on the surface in places with many of the game's
+  own minimap icons (those icons are left out of the match).
 - Floors that lie next to each other are told apart better on the minimap and on the big map.
 - A missing file on the data server no longer wipes a good cached copy and stops all markers from loading.
 
@@ -41,4 +41,5 @@ What changed in this fork compared with the original's version 1.1.5 (Snezhnaya 
 - On **Abandoned Laboratory: Ruin Outskirts** (Fontaine) the big map isn't recognised. Its few markers still show
   on the Teyvat layer.
 - The Sea of Bygone Eras and dungeons haven't been confirmed in the game yet.
+- Markers can drift from their true position, most noticeably underwater in Fontaine.
 - Only the game's fixed (north-up) minimap is supported.

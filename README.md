@@ -4,7 +4,7 @@ Every map marker, right on your **in-game map**. Press **M** in Genshin Impact a
 oculi, puzzles and 690+ more marker types onto the map, with a photo of every spot. It never touches the game:
 it is a see-through window on top of it.
 
-<!-- screenshot 1 (hero): the open big map with markers and the panel -> docs/images/overlay-map.png -->
+![The overlay on the in-game map: markers on the map and the marker panel on the right](docs/images/overlay-map.jpg)
 
 > **A fork of [GenshinMapOverlay](https://github.com/FlavioForci/GenshinMapOverlay) by FlavioForci**, who made the
 > overlay and deserves the credit. If you find it useful, please go and support them there; their README has their
@@ -14,13 +14,15 @@ it is a see-through window on top of it.
 
 - Markers on the big map **and on the minimap** while you explore. Walk up to one and press **Alt+E** to mark it
   as found.
-- The community's photo of each spot, found markers per profile, automatic backups.
+- The community's photo of each spot, found markers per profile, automatic backups. The markers, photos and
+  comments come from the community of [genshin-impact-map.appsample.com](https://genshin-impact-map.appsample.com),
+  so a big thank-you to them.
 - Underwater and underground floors and special maps: Fontaine's depths, caves, Enkanomiya, The Chasm,
   Ancient Sacred Mountain, Natlan and more.
 - A hint next to the minimap that says what the overlay is doing while it has no markers.
 - Optional: tick off your finished world quests in one go, with the separate [quest scanner](scanner/README.md).
 
-<!-- screenshot 2: the minimap with markers and the Alt+E prompt -> docs/images/minimap.png -->
+![The minimap with markers and the prompt "Hydroculus nearby, Alt+E: mark as found"](docs/images/minimap.png)
 
 ## What's new in this fork
 
