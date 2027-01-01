@@ -65,6 +65,9 @@
       'tray.reloadSettings': 'Einstellungen neu laden',
       'tray.openBackups': 'Sicherungsordner öffnen',
       'tray.quit': 'Beenden',
+      'build.version': 'Version {version}',
+      'build.id': 'Build {id}',
+      'build.source': 'Quellcode',
       
       'profile.title': 'Profil wählen',
       'profile.hint': 'Jedes Profil hat eine eigene Liste gefundener Marker, z. B. für einen zweiten Account.',
@@ -268,6 +271,9 @@
       'tray.reloadSettings': 'Reload settings',
       'tray.openBackups': 'Open backups folder',
       'tray.quit': 'Quit',
+      'build.version': 'Version {version}',
+      'build.id': 'Build {id}',
+      'build.source': 'from source',
       
       'profile.title': 'Choose profile',
       'profile.hint': 'Each profile keeps its own list of found markers, e.g. for a second account.',

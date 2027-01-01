@@ -18,6 +18,8 @@
     "test:store": "node tools/store-fallback-test.js && node tools/store-live-test.js",
     "data:import-layers": "node tools/import-layers.js",
     "data:layer-ref": "node tools/build-layer-ref.js",
+    "test:buildinfo": "node tools/build-info-test.js",
+    "predist": "node tools/write-build-info.js",
     "dist": "electron-builder --win nsis",
     "data:build": "node server/tools/build-data.js",
     "data:import-comments": "node server/tools/import-comments.js",
@@ -25,6 +27,7 @@
     "server:deploy": "wrangler pages deploy public --cwd server",
     "data:import-icons": "node server/tools/import-icons.js",
     "data:import-photos": "node server/tools/import-photos.js",
+    "predist:mac": "node tools/write-build-info.js",
     "dist:mac": "electron-builder --mac --arm64 --publish never"
   },
   "build": {
