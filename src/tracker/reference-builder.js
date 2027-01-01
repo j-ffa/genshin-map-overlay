@@ -109,7 +109,9 @@
   const FLOOR_MIN_SIDE = 96;
   // Mindestzahl Merkmale je Stufe eines Stockwerks: kleine Stockwerke (Festung von Meropide: 125-350 Bildpunkte) bekamen nach der
   // Dichte nur 90-140 und wurden auf der großen Karte mit 12-15 Inliern gerade noch oder gar nicht erkannt
-  const FLOOR_MIN_FEATURES = Number(process.env.FLOOR_MIN_FEATURES) || 300;
+  // (FLOOR_MIN_FEATURES in the environment overrides it for tests in Node; the tracker window has no `process`, and touching it
+  // here would stop this file from loading there at all: ReferenceBuilder would be undefined)
+  const FLOOR_MIN_FEATURES = Number(typeof process !== 'undefined' && process.env ? process.env.FLOOR_MIN_FEATURES : 0) || 300;
 
   function buildFloor(cv, layer, img, levels, options) {
     const rect = layer.rect;
