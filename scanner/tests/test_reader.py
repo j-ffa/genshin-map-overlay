@@ -118,3 +118,76 @@ def test_a_title_returned_in_pieces_is_put_together(book):
     fr = parse(panel, [Box(0.07, 0.03, 0.27, 0.06, "Liyue / Liyue Quests")], book)
     (row,) = fr.rows
     assert row.name == "Hereafter: All Is Well" and row.matched and row.state == NOT_ACHIEVED
+
+
+# ---- Natlan's tribes and the meeting points of Nod-Krai / Snezhnaya ----------------------------------------------
+
+from quest_scanner.reader import parse_breadcrumb, reading_order, text_state  # noqa: E402
+
+
+def test_breadcrumb_of_every_kind_of_list():
+    assert parse_breadcrumb("Mondstadt / Mondstadt Quests") == ("mondstadt", "Mondstadt", "Mondstadt Quests", False)
+    assert parse_breadcrumb("MondstadtMondstadtQuests")[0] == "mondstadt"  # 720p: slash and spaces lost
+    # a tribe: the list is the tribe, the region is after the slash (which the OCR often loses or misreads)
+    for text in ("Tlalocan: Flower-Feather Clan / Natlan Quests", "Tlalocan: Flower-Feather Clan Natlan Quests",
+                 "Tlalocan: Flower-Feather Clan INatlan Quests"):
+        region, region_text, name, multi = parse_breadcrumb(text)
+        assert (region, region_text, multi) == ("natlan", "Natlan", True), text
+        assert name == "Tlalocan: Flower-Feather Clan", text
+    assert parse_breadcrumb("Tlalocan Flower Feather Rclan / Natlay S A") == (None, "", "Tlalocan Flower Feather Rclan", True)
+    # a meeting point
+    assert parse_breadcrumb("Meeting Point: Frostmoon Enclave") == ("nod-krai", "Nod-Krai", "Frostmoon Enclave", True)
+    assert parse_breadcrumb("Meeting Point: Somewhere New") == (None, "", "Somewhere New", True)  # region unknown
+
+
+def test_a_title_that_wraps_onto_two_lines_is_read_top_line_first():
+    boxes = [Box(0.074, 0.062, 0.24, 0.088, "Night-Wind / Natlan Quests"), Box(0.075, 0.025, 0.25, 0.05, "Mictlan: Masters of the")]
+    assert " ".join(b.text for b in reading_order(boxes)) == "Mictlan: Masters of the Night-Wind / Natlan Quests"
+
+
+def test_natlan_title_read_from_the_real_game(meeting):
+    text = " ".join(b.text for b in reading_order(meeting["natlan_title"]))
+    assert parse_breadcrumb(text) == ("natlan", "Natlan", "Tlalocan: Flower-Feather Clan", True)
+
+
+def test_not_completed_is_an_open_row():
+    assert text_state("Not completed") == NOT_ACHIEVED
+    assert text_state("Not Completed") == NOT_ACHIEVED
+    assert text_state("Completed") != NOT_ACHIEVED and text_state("Completed") != CLAIMED  # never seen: unknown
+    assert text_state("Claimed") == CLAIMED
+
+
+def test_a_meeting_point_list_is_read(meeting, book):
+    fr = parse(*meeting["frostmoon"], book)
+    assert fr.is_list
+    h = fr.header
+    assert (h.region, h.category, h.done, h.total, h.multi, h.layout) == ("nod-krai", "Frostmoon Enclave", 5, 5, True, "meeting")
+    assert [r.name for r in fr.rows] == ["The Tale of the Gate Stone", "Gift of the Mirage",
+                                         "The Mirrors, the Maze, and the Tsar", "For a Green Island...",
+                                         "Echoes of an Unfinished Past"]
+    assert all(r.state == CLAIMED and r.matched for r in fr.rows)
+    assert fr.gaps == [] and fr.skipped == 0
+
+
+def test_a_meeting_point_list_with_an_open_row(meeting, book):
+    fr = parse(*meeting["clink_clank"], book)
+    assert fr.header.category == "Clink-Clank Krumkake Craftshop" and (fr.header.done, fr.header.total) == (4, 5)
+    assert [r.state for r in fr.rows] == [NOT_ACHIEVED, CLAIMED, CLAIMED, CLAIMED, CLAIMED]
+    assert fr.rows[0].name == "Whisper Beneath the Waves"
+
+
+def test_a_missed_meeting_point_card_is_seen_with_its_own_card_distance(meeting, book):
+    panel, crumb = meeting["frostmoon"]
+    fewer = [b for b in panel if b.text not in ("Gift of the Mirage",) or b.y0 > 0.5]
+    # drop the second card's title and status: the neighbours are now two cards apart
+    second = next(b for b in panel if b.text == "Gift of the Mirage")
+    fewer = [b for b in panel if not (abs(b.yc - second.yc) < 0.03 or (b.text == "Claimed" and 0.30 < b.yc < 0.42))]
+    fr = parse(fewer, crumb, book)
+    assert [(g.above, g.below, g.hidden) for g in fr.gaps] == [(0, 1, 1)]
+
+
+def test_region_is_taken_from_the_quests_when_the_breadcrumb_is_garbled(meeting, book):
+    panel, _ = meeting["frostmoon"]
+    garbled = [Box(0.07, 0.03, 0.30, 0.06, "Mee ing Pont: Frostm n Encl")]
+    fr = parse(panel, garbled, book)
+    assert fr.header.region == "nod-krai"  # all five titles are Nod-Krai quests

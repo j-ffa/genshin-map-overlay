@@ -25,6 +25,19 @@ REGIONS = {
     "snezhnaya": "snezhnaya",
 }
 
+REGION_NAMES = {  # as the game writes them
+    "mondstadt": "Mondstadt", "liyue": "Liyue", "inazuma": "Inazuma", "sumeru": "Sumeru", "fontaine": "Fontaine",
+    "natlan": "Natlan", "nod-krai": "Nod-Krai", "snezhnaya": "Snezhnaya",
+}
+
+# Nod-Krai and Snezhnaya have no reputation vendor: their lists hang off "meeting points" ("Meeting Point: Frostmoon
+# Enclave"). Only meeting points that were seen in the game are known here; the region of any other one is worked
+# out from the quests on its list, and is left out of the file when it cannot be.
+MEETING_POINTS = {
+    "frostmoon enclave": "nod-krai",
+    "clink-clank krumkake craftshop": "nod-krai",
+}
+
 # Titles at least this similar (0..1, after normalising) count as the same quest.
 MATCH_THRESHOLD = 0.88
 # If the runner-up is this close the match is ambiguous, unless it is practically exact.
@@ -65,6 +78,21 @@ def region_slug(text: str) -> str | None:
         return REGIONS[key]
     best = max(REGIONS, key=lambda k: difflib.SequenceMatcher(None, key, k).ratio())
     return REGIONS[best] if difflib.SequenceMatcher(None, key, best).ratio() >= 0.8 else None
+
+
+def region_in(text: str) -> str | None:
+    """The region named at the end of a list title: 'Natlan Quests' -> 'natlan'."""
+    t = re.sub(r"(?i)\s*quests?\s*$", "", text.strip())
+    return region_slug(t) if t else None
+
+
+def meeting_point_region(name: str) -> str | None:
+    """Region of a meeting point seen before (the name may carry OCR slips)."""
+    key = norm_key(name)
+    if not key:
+        return None
+    best = max(MEETING_POINTS, key=lambda k: difflib.SequenceMatcher(None, key, norm_key(k)).ratio())
+    return MEETING_POINTS[best] if difflib.SequenceMatcher(None, key, norm_key(best)).ratio() >= 0.85 else None
 
 
 @dataclass(frozen=True)

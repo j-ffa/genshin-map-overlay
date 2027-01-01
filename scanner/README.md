@@ -23,9 +23,18 @@ list. Like any tool that reads the screen it is outside the game's own feature s
    (`genshin-quests.json` next to the program) and is also saved while you go. Pressing Enter in the console does the
    same; typing `?` and Enter there prints the long version of what is missing.
 
+**Regions with several lists.** Mondstadt, Liyue, Inazuma, Sumeru and Fontaine have one reputation list each. Natlan has
+one per tribe ("Tlalocan: Flower-Feather Clan / Natlan Quests", "Mictlan: Masters of the Night-Wind / ...") and Nod-Krai
+(and Snezhnaya) one per **meeting point** ("Meeting Point: Frostmoon Enclave", a "Sublunary Tales" tab with its own
+"Completion Progress 5/5"). Open and scroll each of them in turn: each is its own list with its own count, its own
+line in the status window and its own entry in the file's `regions` (`list` is the tribe or meeting point). A name read
+badly off the busy background does not split a tribe in two: the quests on the list say which list it is. A meeting
+point whose region cannot be told (only two are known by name so far) is written without a `region`, and the overlay
+then matches its quests by name alone.
+
 The status window never takes the keyboard focus from the game, and it stays off the part of the picture that is read
-(the scanner reads the screen, so a window over the quest list would be read as part of it): it sits at the left edge,
-and moves back there if you drag it onto the list. You can drag it elsewhere on the left, or to a second monitor.
+(the scanner reads the screen, so a window over the quest list would be read as part of it): it sits at the left edge
+below the game's minimap, and moves back there if you drag it onto the list. You can drag it elsewhere on the left, or to a second monitor.
 `--no-window` shows progress in the console only (as before), `--no-sound` turns the beep off.
 
 Running it again later adds to the same file: quests are replaced by their newest reading, other regions are kept.
@@ -47,7 +56,7 @@ Format `genshin-quest-list` version 1 (the overlay's importer defines it):
 ```json
 {
   "format": "genshin-quest-list", "version": 1,
-  "tool": { "name": "quest-scanner", "version": "0.4.0" },
+  "tool": { "name": "quest-scanner", "version": "0.4.1" },
   "source": "reputation-list", "scannedAt": "2026-12-27T21:00:00Z",
   "regions": [ { "region": "mondstadt", "list": "Mondstadt Quests", "done": 23, "total": 25 } ],
   "quests": [
@@ -94,6 +103,12 @@ claimed, Liyue 60 of 60 with 43 claimed (it has two rows with the same title), I
 Sumeru 38 of 38 with 24 claimed, each matching the game's own "N/M" header; no quest was missed. (Builds 0.1.0 and
 0.2.0 stopped at 59 of 60 in Liyue because two rows share a title and were merged.)
 
+Checked on two of the same player's Nod-Krai meeting point screens (Frostmoon Enclave 5/5 and Clink-Clank Krumkake
+Craftshop 4/5, with a "Not completed" row): both read completely and match their headers. Natlan's tribe title line
+was checked on one screenshot; the two tribes shay scanned (Flower-Feather Clan, Masters of the Night-Wind) came out as
+several lists under misread names in 0.4.0, which the quests-decide rule of 0.4.1 is meant to fix (not yet confirmed in
+the game).
+
 Checked on screenshots: the five Mondstadt list screenshots (2560x1440, English): 25 of 25 names, 23 claimed, matching
 the header's 23/25; the same at 1920x1080, 1440x810 and 1280x720, with JPEG compression, noise and a darker picture;
 simulated scrolling with cut-off cards; the single-file build, run on those screenshots, on Linux. On Windows (GitHub's
@@ -106,9 +121,9 @@ The status window was tried with a virtual display and with the automated tests;
 tried yet (stays on top of a borderless game, placement on a second monitor, high DPI scaling).
 
 **Not** checked yet, because nobody has run it there: exclusive fullscreen (it warns when the capture is black), any
-region other than Mondstadt, Liyue, Inazuma and Sumeru (the layout is assumed the same; Natlan's tribe lists and the
-Nod-Krai / Snezhnaya lists have not been seen, nor Fontaine's), other game languages, other aspect ratios, the
-finished-but-unclaimed row, and Archon quest chapter names of regions not seen yet (they are kept as read with
+region other than Mondstadt, Liyue, Inazuma, Sumeru, Natlan (two tribes) and Nod-Krai (two meeting points): Snezhnaya's
+meeting points have not been seen (assumed to look like Nod-Krai's), nor Fontaine's, nor Natlan's other tribes; other
+game languages, other aspect ratios, the finished-but-unclaimed row, and Archon quest chapter names of regions not seen yet (they are kept as read with
 `"matched": false`).
 
 ## Build and test

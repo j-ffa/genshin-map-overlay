@@ -39,12 +39,13 @@ def overlaps_read_area(rect, area, pad: float = PAD) -> bool:
 
 
 def default_position(area, size) -> tuple[int, int]:
-    """Top left corner for a window of `size` (w, h): the left edge of the picture, below the breadcrumb, where
-    nothing is read. It grows downwards; if it would not fit the picture it is moved up as far as the breadcrumb."""
+    """Top left corner for a window of `size` (w, h): the left edge of the picture, below the game's minimap
+    (which sits top left in the open world) and the tabs of the meeting point lists, and nowhere near what is
+    read. It grows downwards; if it would not fit the picture it moves up as far as the breadcrumb allows."""
     left, top, aw, ah = area
     w, h = size
     x = int(left + 0.015 * aw)
-    y = int(top + 0.13 * ah)
+    y = int(top + 0.34 * ah)
     y = min(y, int(top + ah - h - 0.03 * ah))
     return x, max(y, int(top + 0.11 * ah))
 
@@ -200,8 +201,8 @@ class StatusWindow:
         pos = (self.root.winfo_rootx(), self.root.winfo_rooty())
         if self.placed_at is not None and pos != self.placed_at and not self.user_moved:
             self.user_moved = True
-        if not self.user_moved and area != self.placed_for:
-            self.place()
+        if not self.user_moved and (area != self.placed_for or self.rect()[1] + self.rect()[3] > area[1] + 0.985 * area[3]):
+            self.place()  # the game window moved, or this one grew past the bottom edge
         elif overlaps_read_area(self.rect(), area):
             self.place()  # dragged over the quest list: put it back, the scanner would read it as part of the list
             self.user_moved = False

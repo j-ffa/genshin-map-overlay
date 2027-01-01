@@ -50,3 +50,15 @@ class FakeEngine:
 
 def blank(w=640, h=360, value=0):
     return np.full((h, w, 3), value, np.uint8)
+
+
+@pytest.fixture(scope="session")
+def meeting():
+    """Recorded OCR output of two Nod-Krai meeting point lists and of a Natlan tribe's title line (text only)."""
+    data = json.loads((FIXTURES / "meeting-point-boxes.json").read_text(encoding="utf-8"))
+
+    def conv(d):
+        return [Box.from_json(b) for b in d["panel"]], [Box.from_json(b) for b in d["crumb"]]
+
+    return {"frostmoon": conv(data["frostmoon"]), "clink_clank": conv(data["clink_clank"]),
+            "natlan_title": [Box.from_json(b) for b in data["natlan_title_crumb"]]}

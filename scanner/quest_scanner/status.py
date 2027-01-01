@@ -8,7 +8,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 
-from .names import norm_key, region_slug
+from .names import REGION_NAMES, norm_key
 from .session import ListState, describe
 
 # tones: "wait" (nothing to do yet), "work" (reading), "good" (done), "warn" (needs a look), "bad" (cannot go on)
@@ -49,15 +49,12 @@ class Status:
     completions: int = 0  # grows by one whenever a list completes (the window beeps)
 
 
-def region_name(lst: ListState) -> str:
-    text = lst.region_text.strip()
-    if text and region_slug(text) == lst.region:
-        return text
-    return lst.region.replace("-", " ").title() if lst.region else (text or "List")
-
-
 def list_title(lst: ListState) -> str:
-    base, cat = region_name(lst), lst.category.strip()
+    """Short name for the window: the region, plus the list's own name where a region has several lists."""
+    base = REGION_NAMES.get(lst.region)
+    cat = lst.category.strip()
+    if base is None:
+        return cat or lst.region_text or "List"
     if cat and norm_key(cat) not in (norm_key(base + " Quests"), norm_key(base + "Quests")):
         return f"{base} / {cat}"
     return base
@@ -90,7 +87,7 @@ def _hints(lst: ListState, book, stalled: bool) -> tuple:
     for before, now in lst.unresolved_jumps()[:2]:
         a, b = lst.token_name(before[-1]), lst.token_name(now[0])
         out.append(f"Rows may be skipped between \u201c{a}\u201d and \u201c{b}\u201d: scroll over that stretch slowly.")
-    if (stalled or rows >= SHOW_HINTS_FROM * total) and book is not None and lst.region in book.lists:
+    if (stalled or rows >= SHOW_HINTS_FROM * total) and book is not None and lst.region in book.lists and not lst.multi:
         seen = {r.base for r in lst.believed_rows() if r.matched}
         unseen = [n for n in book.lists[lst.region] if n not in seen]
         if unseen:

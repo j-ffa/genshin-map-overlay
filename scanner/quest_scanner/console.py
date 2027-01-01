@@ -66,7 +66,7 @@ def finish(session: Session, out: Path, fresh: bool, book=None, say=log) -> int:
     say(f"\nSaved {len(doc['quests'])} quests ({done} done) to {out.resolve()}")
     incomplete = [(k, l) for k, l in session.lists.items() if not l.complete]
     for k, l in incomplete:
-        say(f"  Not finished: {l.region_text or l.region} / {l.category} ({len(l.believed_rows())} rows read). "
+        say(f"  Not finished: {l.label} ({len(l.believed_rows())} rows read). "
             f"The rows that were read are saved; run again and scroll through the rest to finish it.")
         _missing(session, book, k, say)
     return 0
