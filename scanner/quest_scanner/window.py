@@ -103,12 +103,14 @@ def restore_own_console() -> None:
 
 
 class StatusWindow:
-    def __init__(self, scan, stop, sound: bool = True, title: str = "Quest scanner"):
+    def __init__(self, scan, stop, sound: bool = True, title: str = "Quest scanner", master=None):
+        """master: an existing Tk root to hang the window on (the tests share one root, because Tcl on the
+        Windows runner does not like many roots created and destroyed in one process)."""
         import tkinter as tk
 
         self.tk = tk
         self.scan, self.stop, self.sound = scan, stop, sound
-        self.root = root = tk.Tk()
+        self.root = root = tk.Toplevel(master) if master is not None else tk.Tk()
         root.title(title)
         root.configure(bg=BG)
         root.resizable(False, False)

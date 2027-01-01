@@ -127,31 +127,34 @@ def test_finished_says_what_was_saved_and_whether_a_list_is_open():
 
 # ---- the window itself ----------------------------------------------------------------------------------------
 
-_TK_OK: list = []
+_ROOT: list = []
 
 
-def _tk_or_skip():
-    """Skip where there is no tkinter or no display. Checked once: creating many Tk roots in one process is what
-    Tcl is least happy about."""
+def _tk_root():
+    """One hidden Tk root for the whole test run; every test window hangs on it. Skips where there is no tkinter
+    or no display. Creating and destroying many roots in one process made Tcl on the Windows runner lose its
+    init.tcl now and then."""
     tk = pytest.importorskip("tkinter")
-    if not _TK_OK:
+    if not _ROOT:
         try:
-            tk.Tk().destroy()
-            _TK_OK.append(True)
+            root = tk.Tk()
+            root.withdraw()
+            _ROOT.append(root)
         except Exception as exc:  # no display
-            _TK_OK.append(str(exc))
-    if _TK_OK[0] is not True:
-        pytest.skip(f"no display: {_TK_OK[0]}")
+            _ROOT.append(str(exc))
+    if isinstance(_ROOT[0], str):
+        pytest.skip(f"no display: {_ROOT[0]}")
+    return _ROOT[0]
 
 
 def test_window_draws_every_state_and_closes(tmp_path):
-    _tk_or_skip()
+    master = _tk_root()
     from quest_scanner.window import StatusWindow
 
     s = Session()
     scan = fake_scan(s, opts=SimpleNamespace(out=tmp_path / "genshin-quests.json"))
     stop = threading.Event()
-    win = StatusWindow(scan, stop, sound=False)
+    win = StatusWindow(scan, stop, sound=False, master=master)
     try:
         for phase in ("no-game", "no-list"):
             scan.phase = phase
@@ -175,11 +178,11 @@ def test_window_draws_every_state_and_closes(tmp_path):
 
 
 def test_window_moves_back_when_dragged_over_the_list(tmp_path):
-    _tk_or_skip()
+    master = _tk_root()
     from quest_scanner.window import StatusWindow
 
     scan = fake_scan(opts=SimpleNamespace(out=tmp_path / "q.json"), source=SimpleNamespace(last_area=(0, 0, 1280, 720)))
-    win = StatusWindow(scan, threading.Event(), sound=False)
+    win = StatusWindow(scan, threading.Event(), sound=False, master=master)
     try:
         win.root.update()
         assert not overlaps_read_area(win.rect(), (0, 0, 1280, 720))
@@ -193,7 +196,7 @@ def test_window_moves_back_when_dragged_over_the_list(tmp_path):
 
 
 def test_window_mode_scans_and_saves_when_finish_is_pressed(tmp_path, monkeypatch, recorded, book):
-    _tk_or_skip()
+    master = _tk_root()
     import json
     import time
     from quest_scanner import cli, live, window
@@ -236,6 +239,8 @@ def test_window_mode_scans_and_saves_when_finish_is_pressed(tmp_path, monkeypatc
         self.finish()  # "Close"
 
     monkeypatch.setattr(window.StatusWindow, "run", fake_run)
+    real = window.StatusWindow
+    monkeypatch.setattr(window, "StatusWindow", lambda scan, stop, sound=True: real(scan, stop, sound, master=master))
     out = tmp_path / "genshin-quests.json"
     args = cli.parse_args(["--out", str(out), "--interval", "0"])
     assert cli.run_live_window(args, out, FakeEngine(recorded["pages"]), book, Session()) == 0
