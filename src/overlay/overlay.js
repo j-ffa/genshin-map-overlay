@@ -1179,6 +1179,7 @@ function renderStatus() {
 function renderSettings() {
   $('hide-found').checked = settings.hideFound;
   $('show-captures').checked = !!settings.showInCaptures;
+  $('captures-warning').hidden = !settings.showInCaptures;
   $('minimap').checked = settings.minimap !== false;
   $('game-close-row').hidden = !settings.onGameClose;
   if (settings.onGameClose) $('game-close').textContent = tt(`gameClosed.mode.${settings.onGameClose}`);

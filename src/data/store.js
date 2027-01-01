@@ -28,6 +28,13 @@ const MANIFEST_TTL = 10 * 60 * 1000;
 const LIVE_RETRY = 6 * 60 * 60 * 1000;
 // Ein Abruf gilt nur, wenn er mindestens so viele Marker hat wie diese Quote der Serverdaten (kaputte oder leere Antwort)
 const LIVE_MIN_SHARE = 0.9;
+// Die Daten der Quellen nennen den Typ o8 „Mondstadt“ (Server-Paket, Stand 2026-11-06). Unter o8 liegen aber die Schreine der Tiefe
+// von ganz Teyvat (77 Marker, die Schreine der anderen Regionen haben keinen eigenen Typ mit Markern). Die Korrektur gilt nur,
+// solange die Quelle noch den falschen Namen liefert; nennt sie den Typ später richtig, gilt deren Name. Der Schlüssel o8 bleibt,
+// gefundene Marker hängen an der Marker-ID und sind davon nicht berührt.
+const NAME_FIXES = {
+  o8: { wrong: 'Mondstadt', en: 'Shrine of Depths', de: 'Schrein der Tiefe' },
+};
 
 class DataStore {
   constructor(cacheDir, tileset = DEFAULT_TILESET, serverUrl = '') {
@@ -566,6 +573,14 @@ function namesFromIndex(index) {
   return { en, de };
 }
 
+// Name eines Typs in der Anzeigesprache, mit den Korrekturen aus NAME_FIXES
+function typeName(key, lang, local, en) {
+  const name = local[key] || en[key] || key;
+  const fix = NAME_FIXES[key];
+  if (fix && name === fix.wrong) return fix[lang] || fix.en;
+  return name;
+}
+
 // Format: spaltenweise, nach Typ/ID sortiert, IDs als Differenzen
 // registry (Layers.create): auch Marker der Stockwerke und Zusatzkarten, mit Ebene je Marker (markers.layer).
 // Ohne registry nur Teyvat, wie bisher (server/tools/build-data.js).
@@ -599,7 +614,7 @@ function decodeMarkers(json, names, lang = 'de', registry = null) {
     const key = cols.type[i];
     if (!typeIndex.has(key)) {
       typeIndex.set(key, types.length);
-      types.push({ key, name: local[key] || en[key] || key, count: 0 });
+      types.push({ key, name: typeName(key, lang, local, en), count: 0 });
     }
     types[typeIndex.get(key)].count++;
   }
@@ -643,4 +658,4 @@ function decodeMarkers(json, names, lang = 'de', registry = null) {
   return { types, categories, markers, layers };
 }
 
-module.exports = { DataStore, decodeMarkers, namesFromIndex, COMMENT_IMAGE_BASE };
+module.exports = { DataStore, decodeMarkers, namesFromIndex, NAME_FIXES, COMMENT_IMAGE_BASE };

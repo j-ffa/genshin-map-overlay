@@ -514,6 +514,8 @@ input[type="range"]::-webkit-slider-thumb {
 
 .hint { margin: calc(4 * var(--u)) calc(4 * var(--u)) 0; color: var(--muted); font-size: calc(12 * var(--u)); font-weight: 500; line-height: 1.45; }
 .hint.error { color: var(--danger); font-weight: 600; }
+.hint.warn { margin-bottom: calc(6 * var(--u)); color: var(--warn); font-weight: 600; }
+.hint[hidden] { display: none; }
 
 .info-row { cursor: default; font-size: calc(12 * var(--u)); }
 #game-close-row { font-size: inherit; }
