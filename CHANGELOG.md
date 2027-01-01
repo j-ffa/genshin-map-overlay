@@ -9,7 +9,10 @@ What changed in this fork compared with the original's version 1.1.5 (Snezhnaya 
 - **Quest import and scanner.** A separate [quest scanner](scanner/README.md) reads the finished quests off the
   game's reputation lists and writes a file. **Import quest list…** in the profile window marks the matching
   world quest markers as found, asks first, backs up the list and offers **Undo**. 536 of 593 world quest markers
-  are linked to their quest ([format](docs/quest-list-format.md)).
+  are linked to their quest ([format](docs/quest-list-format.md)). The scanner shows a small status window on top
+  of the game that says what to scroll next and when a list is complete. It has read Mondstadt, Liyue, Inazuma and
+  Sumeru, two Natlan tribes and two Nod-Krai and two Snezhnaya meeting points in the game, every row and every
+  count matching the game's own; Fontaine and the other Natlan tribes and meeting points haven't been tried.
 - **Fresher marker data.** The overlay takes markers and names from the map's own servers at most once a day, so
   new markers (Kresnik's Torches, cooking ingredients, …) show up. Your found markers are kept. If the download
   fails, a good cached copy stays in use.
