@@ -12,7 +12,8 @@
 //               the markers cannot show until the big map was opened once
 // - 'map-unrecognised' the big map is open but the app cannot read it, so it cannot give the minimap a starting point:
 //               change the zoom or move the map (`long`: it has been that way for a while)
-// null          nothing to say (markers are showing, the big map is open and read, loading screen, minimap switched off)
+// null          nothing to say (markers are showing, the big map is open and read, loading screen, minimap switched off, or the
+//               interface of the game world is gone: a menu or a dialogue covers the place of the minimap)
 //
 // The hints stay until the situation changes: markers show, a loading screen starts, the map gets read. A timeout would take
 // the advice away while the player still needs it (Fortress of Meropide: markers never came, the hint went after 30 s).
@@ -52,8 +53,9 @@
 
     // o = {
     //   now (ms), enabled (minimap switched on), mapOpen (big map read, or it was a moment ago), mapUi (the big map is on
-    //   screen, read or not), worldUi (the interface of the game world is on screen, see world-ui.js), loading (loading
-    //   screen), tracking (markers are showing),
+    //   screen, read or not), worldUi (the interface of the game world is on screen, see world-ui.js), worldGone (it is
+    //   positively not on screen: a menu, a dialogue or the map covers the minimap), loading (loading screen), tracking (markers
+    //   are showing),
     //   searching (the minimap tracker runs or has a starting point waiting), area (name of the non-Teyvat map, or null)
     // } → { kind, area, long?, quiet? } or null
     update(o) {
@@ -99,6 +101,14 @@
         return waited < UNRECOGNISED_AFTER_MS ? null : { kind: 'map-unrecognised', area: null, long: waited >= UNRECOGNISED_LONG_MS };
       }
       this.mapUiSince = null;
+      if (o.worldGone) {
+        // No minimap to point at: a menu, a dialogue, the map that is opening. Neither the ring nor the words belong there (the
+        // Paimon menu, the quest lists and the map that is about to be read used to carry them). What is waiting stays, but the
+        // waiting time starts again when the interface is back
+        this.notOkSince = null;
+        this.settling = false;
+        return null;
+      }
 
       if (o.searching) {
         this.needsMap = false;

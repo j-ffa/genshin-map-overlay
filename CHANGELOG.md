@@ -29,7 +29,8 @@ What changed in this fork compared with the original's version 1.1.5 (Snezhnaya 
   It starts empty after a restart.
 - **Version and build** under the panel's title and in the tray menu, so you can see which installer you run.
 - **A purple-pink ring around the minimap** while the overlay works out your position. It starts the moment you
-  close the map, before the words of the hint come up.
+  close the map, before the words of the hint come up. It sits on the game's own minimap rim, and it and the
+  hints hide while the minimap isn't on screen (menus, the big map, loading screens, dialogues).
 - **A question when you close the game**: keep the overlay in the tray or quit, with **Remember my choice**.
   Windows only.
 - **A Windows build workflow** and draft releases, see [docs/building.md](docs/building.md).

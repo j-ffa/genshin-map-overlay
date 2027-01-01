@@ -19,8 +19,11 @@ const ANCHOR_AFTER_MS = 1500;
 const STATUS_MAP_GRACE_MS = 1000;
 // The map screen counts as on screen this long after the last frame that showed its zoom slider (frames come every 0.5 s)
 const MAP_UI_HOLD_MS = 1500;
-// The interface of the game world (Paimon and the icons beside the minimap) is taken as on screen this long after the last frame that showed it
-const WORLD_UI_HOLD_MS = 1500;
+// The interface of the game world (Paimon and the icons beside the minimap) is looked for at most this often (the minimap corner
+// comes up to 15 times a second; the detector takes about a millisecond)
+const WORLD_UI_SAMPLE_MS = 100;
+// ... and this often while the markers show (nothing to hide then; it only keeps "seen" fresh)
+const WORLD_UI_TRACKING_SAMPLE_MS = 500;
 // After the map was surely closed, frames of the fading map screen must not bring the map-screen memory back
 const MAP_UI_BLOCK_MS = 1000;
 const TELEPORT_TARGET_MAX_AGE_MS = 1200;
@@ -91,8 +94,10 @@ let minimapShown = false;
 const minimapStatus = new MinimapStatus.MinimapStatus();
 let minimapStatusKey = '';
 // Zoom slider of the big map seen on the last frames (map-ui.js): consecutive frames that showed it, time of the last sure sighting
-let worldUiStreak = 0;
-let worldUiSeenAt = -Infinity;
+// What the detector for the game world's interface (world-ui.js) has said lately: present, gone, or neither
+const worldWatch = new WorldUi.Watch();
+let lastWorldSampleAt = -Infinity;
+let prevMapOpenForWorld = false;
 let mapUiStreak = 0;
 let mapUiSeenAt = -Infinity;
 let mapUiBlockedUntil = 0;
@@ -756,12 +761,17 @@ function publishMinimapStatus(now) {
   const enabled = settings.minimap !== false && !!minimap;
   const searching = enabled && (minimap.active || !!minimapAnchor);
   const layer = enabled && minimap.active ? minimap.layer : minimapAnchor ? minimapAnchor.layer : 0;
+  const mapOpen = !!core && (core.locked || Date.now() - lastLockAt < STATUS_MAP_GRACE_MS);
+  // The map was closed: the world is coming back, and its interface needs a moment to fade in before its absence means anything
+  if (prevMapOpenForWorld && !mapOpen) worldWatch.grace(now);
+  prevMapOpenForWorld = mapOpen;
   const next = minimapStatus.update({
     now,
     enabled,
-    mapOpen: !!core && (core.locked || Date.now() - lastLockAt < STATUS_MAP_GRACE_MS),
+    mapOpen,
     mapUi: now - mapUiSeenAt < MAP_UI_HOLD_MS,
-    worldUi: now - worldUiSeenAt < WORLD_UI_HOLD_MS,
+    worldUi: worldWatch.present(now),
+    worldGone: worldWatch.gone(now),
     loading: teleportLoading,
     tracking: minimapShown,
     searching,
@@ -790,26 +800,28 @@ function resetMapUi() {
   mapUiSeenAt = -Infinity;
 }
 
-// Is the interface of the game world on screen (not a menu, the map, the login screen, a dialogue)? Two frames in a row count,
-// and it counts for WORLD_UI_HOLD_MS after the last one, so a frame that misses it does not flicker the hint. A loading screen
-// forgets it at once
-function watchWorldUi(img, now) {
-  if (WorldUi.detect(img.data, img.width, img.height)) {
-    if (++worldUiStreak >= 2) worldUiSeenAt = now;
-  } else {
-    worldUiStreak = 0;
-  }
+// Is the interface of the game world on screen (not a menu, the map, the login screen, a dialogue)? Asked of the whole frame when
+// the map search reads one, and of the minimap corner (which holds all three icons) whenever the minimap tracker grabs it, so
+// while the ring is up the answer is never more than a moment old. Two hits in a row count, and so do several misses (see
+// WorldUi.Watch), so a frame that is off does not flicker the hint
+function watchWorldUi(pixels, width, height, now, scaleHeight) {
+  if (now - lastWorldSampleAt < (minimapShown ? WORLD_UI_TRACKING_SAMPLE_MS : WORLD_UI_SAMPLE_MS)) return;
+  lastWorldSampleAt = now;
+  worldWatch.sample(WorldUi.detect(pixels, width, height, scaleHeight), now);
 }
 
-function resetWorldUi() {
-  worldUiStreak = 0;
-  worldUiSeenAt = -Infinity;
+// Forget what the last frames said (a loading screen starts: the interface is gone, and it is not known to be coming back yet)
+function forgetWorldUi() {
+  worldWatch.forget();
+  lastWorldSampleAt = -Infinity;
 }
 
 function resetMinimapStatus() {
   minimapStatus.reset();
   resetMapUi();
-  resetWorldUi();
+  worldWatch.reset();
+  lastWorldSampleAt = -Infinity;
+  prevMapOpenForWorld = false;
   if (!minimapStatusKey) return;
   minimapStatusKey = '';
   api.log('minimap: status none');
@@ -961,7 +973,7 @@ async function loop() {
         if (teleportLoading) continue;
         teleportLoading = true;
         resetMapUi();
-        resetWorldUi();
+        forgetWorldUi();
         api.log(`minimap: waypoint selection ${JSON.stringify(teleportSelectionStats)}`);
         teleportSelectionStats = newTeleportSelectionStats();
         minimap.stop();
@@ -993,6 +1005,8 @@ async function loop() {
         if (now - teleportNonLoadingSince < TELEPORT_EXIT_CONFIRM_MS) continue;
         teleportLoading = false;
         teleportNonLoadingSince = null;
+        // the world is back: its interface fades in over the next moment
+        worldWatch.grace(now);
         if (minimapAnchor) {
           teleportArrivalUntil = now + TELEPORT_ARRIVAL_MS;
           teleportArrivalStats = { samples: 0, bestCorr: null };
@@ -1002,7 +1016,7 @@ async function loop() {
         const img = frame.full;
         lastSearch = now;
         if (minimapEnabled) watchMapUi(img, now);
-        if (minimapEnabled) watchWorldUi(img, now);
+        if (minimapEnabled) watchWorldUi(img.data, img.width, img.height, now);
         const wasLocked = core.locked;
         if (!wasLocked) {
           layerFix = null;
@@ -1047,6 +1061,8 @@ async function loop() {
           report(res);
         }
       }
+      // The minimap corner is 420 x 330 units of a 1080-high screen (MinimapCore.GEOMETRY.corner), whatever the screen is
+      if (minimapEnabled && frame.corner) watchWorldUi(frame.corner.data, frame.corner.width, frame.corner.height, now, 1080);
       if (core.locked || !minimapOn) {
         minimapFallback = null;
         reportMinimap(null);

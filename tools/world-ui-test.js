@@ -158,4 +158,109 @@ test('nothing else in the pictures counts either: every 16 px shift of every oth
   assert(tried >= 30);
 });
 
+// What the tracker grabs for the minimap: the top-left 420 x 330 of the screen, drawn at 1080 units high whatever the screen
+// (MinimapCore.GEOMETRY.corner); the interface there is 1.5x a 1280x720 frame
+function corner(strip, dx = 0, dy = 0) {
+  return frame(strip ? resize(strip, 1.5) : null, 420, 330, dx, dy);
+}
+
+test('the minimap corner the tracker grabs anyway is enough: every world picture counts, nothing else does', () => {
+  for (const s of worlds) assert(WorldUi.detect(corner(s.png), 420, 330, 1080), `${s.name}: ${WorldUi.scores(corner(s.png), 420, 330, 1080).map((v) => v.toFixed(2))}`);
+  let tried = 0;
+  for (const s of others) {
+    assert(!WorldUi.detect(corner(s.png), 420, 330, 1080), `${s.name}: ${WorldUi.scores(corner(s.png), 420, 330, 1080).map((v) => v.toFixed(2))}`);
+    for (let shift = 16; shift < s.png.width - 120; shift += 16) {
+      const cut = { width: s.png.width - shift, height: s.png.height, data: new Uint8Array((s.png.width - shift) * s.png.height * 4) };
+      for (let y = 0; y < cut.height; y++) for (let x = 0; x < cut.width; x++) for (let c = 0; c < 4; c++) cut.data[(y * cut.width + x) * 4 + c] = s.png.data[(y * s.png.width + x + shift) * 4 + c];
+      assert(!WorldUi.detect(corner(cut), 420, 330, 1080), `${s.name} shifted ${shift}`);
+      tried++;
+    }
+  }
+  assert(tried >= 30);
+  assert(!WorldUi.detect(corner(null), 420, 330, 1080));
+  assert(!WorldUi.detect(new Uint8Array(420 * 330 * 4), 420, 330, 1080));
+});
+
+test('the corner gives the same verdict as the whole frame for every picture', () => {
+  for (const s of strips) assert.strictEqual(WorldUi.detect(corner(s.png), 420, 330, 1080), WorldUi.detect(frame(s.png, 1280, 720), 1280, 720), s.name);
+});
+
+test('detect stops early but gives the verdict of the full scores, for every picture, shifted and resized', () => {
+  const verdict = (d, w, h, sh) => WorldUi.scores(d, w, h, sh).filter((v) => v >= WorldUi.MIN_SCORE).length >= WorldUi.MIN_PIECES;
+  for (const s of strips) {
+    for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [3, 3], [7, 7], [12, 0]]) {
+      assert.strictEqual(WorldUi.detect(frame(s.png, 1280, 720, dx, dy), 1280, 720), verdict(frame(s.png, 1280, 720, dx, dy), 1280, 720), `${s.name} at ${dx},${dy}`);
+    }
+    const big = resize(s.png, 1.125);
+    assert.strictEqual(WorldUi.detect(frame(big, 1440, 810), 1440, 810), verdict(frame(big, 1440, 810), 1440, 810), s.name);
+  }
+});
+
+test('a corner that is too small for the interface says no, and does not read outside the buffer', () => {
+  assert(!WorldUi.detect(new Uint8Array(100 * 60 * 4), 100, 60, 1080));
+  assert(!WorldUi.detect(new Uint8Array(420 * 30 * 4), 420, 30, 1080));
+});
+
+// What it has said over time (Watch): present / gone / neither
+const { Watch } = WorldUi;
+const feed = (w, samples) => samples.forEach(([hit, t]) => w.sample(hit, t));
+
+test('Watch: nothing said yet, or never seen: not present, and never "gone" (a game whose icons are not found keeps its hints)', () => {
+  const w = new Watch();
+  assert(!w.present(0) && !w.gone(0));
+  feed(w, [[false, 0], [false, 100], [false, 500], [false, 2000]]);
+  assert(!w.present(2000));
+  assert(!w.gone(2000), 'never seen in this session: no claim that it is gone');
+  feed(w, [[true, 2100]]);
+  assert(!w.present(2100), 'one hit alone says nothing');
+  assert(!w.gone(2100));
+});
+
+test('Watch: two hits in a row make it present for 1.5 s; then a run of misses makes it gone', () => {
+  const w = new Watch();
+  feed(w, [[true, 0], [true, 66]]);
+  assert(w.present(66) && !w.gone(66));
+  assert(w.present(66 + WorldUi.SEEN_HOLD_MS - 1) && !w.present(66 + WorldUi.SEEN_HOLD_MS));
+  feed(w, [[false, 133], [false, 200]]);
+  assert(!w.gone(200), 'two misses 67 ms apart are not enough: one dropped frame is not a menu');
+  assert(!w.gone(300));
+  assert(w.gone(133 + WorldUi.GONE_AFTER_MS), 'misses for 300 ms: gone');
+  assert(w.gone(5000));
+});
+
+test('Watch: a single hit in a run of misses does not bring it back, two in a row do', () => {
+  const w = new Watch();
+  feed(w, [[true, 0], [true, 66], [false, 133], [false, 200], [true, 266], [false, 333], [false, 400]]);
+  assert(w.gone(450), 'a lone false hit inside a menu');
+  feed(w, [[true, 466], [true, 533]]);
+  assert(!w.gone(533) && w.present(533));
+});
+
+test('Watch: after the map closed or a loading screen ended it is not called gone until the interface had time to fade in', () => {
+  const w = new Watch();
+  feed(w, [[true, 0], [true, 66], [false, 133], [false, 200], [false, 500]]);
+  assert(w.gone(500));
+  w.grace(1000);
+  assert(!w.gone(1000), 'the map just closed: whatever was said before counts for nothing');
+  feed(w, [[false, 1066], [false, 1133], [false, 2000], [false, 2400]]);
+  assert(!w.gone(2400), 'still inside the grace time');
+  feed(w, [[false, 2600], [false, 2700]]);
+  assert(!w.gone(2700));
+  assert(w.gone(2600 + WorldUi.GONE_AFTER_MS));
+  // and when the interface does come back, all is well
+  w.grace(5000);
+  feed(w, [[false, 5100], [true, 5200], [true, 5266]]);
+  assert(!w.gone(5300) && w.present(5300));
+});
+
+test('Watch: reset forgets everything, including that it was ever seen', () => {
+  const w = new Watch();
+  feed(w, [[true, 0], [true, 66], [false, 133], [false, 500]]);
+  assert(w.gone(500));
+  w.reset();
+  assert(!w.gone(500) && !w.present(500));
+  feed(w, [[false, 600], [false, 1200]]);
+  assert(!w.gone(1200));
+});
+
 console.log(`${count} tests passed`);

@@ -3,6 +3,10 @@
 // world view, whatever is behind them, and none of them shows in menus, the map, the login screen, loading screens, dialogues or
 // cutscenes, which is what the hint "Position unknown, open the map" must not sit on top of. Without it the app can only say
 // something after a loading screen it recognised; at the first launch it said nothing (see minimap-status.js, worldUi).
+// It answers two questions: is the world on screen (the hint "Position unknown" after the game started), and has it positively
+// gone (the ring and the hints beside the minimap must not sit on the Paimon menu, a quest list, the big map or a loading screen,
+// where the minimap is not there). The tracker asks it of the minimap corner it grabs anyway (all three icons lie inside it) and of
+// the whole frame when it reads one; nothing extra is captured.
 // Pure pixel logic without Electron: tracker.js asks it for frames it grabs anyway, tools/world-ui-test.js checks it against
 // real corner strips of the game (tools/samples/worldui).
 //
@@ -126,17 +130,24 @@
     return best;
   }
 
-  // Correlation of each piece, in the order of PIECES (a frame too small for the pieces gives -1)
-  function scores(data, width, height) {
+  // The four sampling phases: one pixel (of a 720p frame) in each direction, because the 2x2 averaging cuts the picture at a
+  // different place when the interface sits an odd number of pixels off
+  function phases(k) {
+    return [[0, 0], [k, 0], [0, k], [k, k]];
+  }
+
+  // Correlation of each piece, in the order of PIECES (a frame too small for the pieces gives -1). data is the whole frame, or
+  // just its top-left part (the minimap corner the tracker grabs anyway): then scaleHeight is the height of the whole frame
+  // the part was cut from, and width x height the size of the part
+  function scores(data, width, height, scaleHeight = height) {
     const pieces = decoded();
-    const k = height / 720;
+    const k = scaleHeight / 720;
     const step = 2 * k;
     if (!(step > 0) || width < 160 * k || height < 40) return pieces.map(() => -1);
     const cols = Math.ceil(Math.max(...pieces.map((p) => p.x + p.w + SEARCH)));
     const rows = Math.ceil(Math.max(...pieces.map((p) => p.y + p.h + SEARCH)));
-    // one pixel (of a 720p frame) in each direction: the 2x2 averaging cuts the picture at a different place
     const best = pieces.map(() => -1);
-    for (const [sx, sy] of [[0, 0], [k, 0], [0, k], [k, k]]) {
+    for (const [sx, sy] of phases(k)) {
       const grid = edges(cells(data, width, height, cols, rows, step, sx, sy), cols, rows);
       pieces.forEach((p, i) => {
         const v = bestScore(p, grid, cols, rows);
@@ -146,10 +157,93 @@
     return best;
   }
 
-  // data: RGBA → true when the interface of the game world is on screen
-  function detect(data, width, height) {
-    return scores(data, width, height).filter((s) => s >= MIN_SCORE).length >= MIN_PIECES;
+  // data: RGBA → true when the interface of the game world is on screen. The same verdict as scores() gives, but it stops at the
+  // first sampling phase that has enough pieces: in the world that is mostly the first one, a quarter of the work
+  function detect(data, width, height, scaleHeight = height) {
+    const pieces = decoded();
+    const k = scaleHeight / 720;
+    const step = 2 * k;
+    if (!(step > 0) || width < 160 * k || height < 40) return false;
+    const cols = Math.ceil(Math.max(...pieces.map((p) => p.x + p.w + SEARCH)));
+    const rows = Math.ceil(Math.max(...pieces.map((p) => p.y + p.h + SEARCH)));
+    const best = pieces.map(() => -1);
+    for (const [sx, sy] of phases(k)) {
+      const grid = edges(cells(data, width, height, cols, rows, step, sx, sy), cols, rows);
+      pieces.forEach((p, i) => {
+        const v = bestScore(p, grid, cols, rows);
+        if (v > best[i]) best[i] = v;
+      });
+      if (best.filter((v) => v >= MIN_SCORE).length >= MIN_PIECES) return true;
+    }
+    return false;
   }
 
-  return { detect, scores, MIN_SCORE, MIN_PIECES };
+  // What the detector has said over time. Three questions for the tracker: has the world just been on screen (`present`: the
+  // hint "Position unknown" may come up), has it positively gone (`gone`: a menu, the map or a loading screen covers it, so the
+  // ring and the hints beside the minimap must not be drawn), and neither (after the map was closed or a loading screen ended,
+  // while the interface fades back in). `gone` needs proof and stays false until the interface was seen once this session, so a
+  // game whose icons the detector cannot find (another version, another layout) keeps showing the hints as before.
+  // A hit counts after two in a row (one odd frame says nothing), a miss run is not broken by a single hit either.
+  const SEEN_HOLD_MS = 1500; // `present` this long after the last sure sighting
+  const GONE_AFTER_MS = 300; // misses this long (and at least 2) make `gone`
+  const GRACE_MS = 1500; // after `grace()`: no claim that it is gone: the interface of a world that just came back takes a moment
+  class Watch {
+    constructor() {
+      this.reset();
+    }
+
+    reset() {
+      this.streak = 0;
+      this.seenAt = -Infinity;
+      this.everSeen = false;
+      this.missSince = null;
+      this.misses = 0;
+      this.graceUntil = -Infinity;
+    }
+
+    // A loading screen starts: what was seen no longer holds. (That the interface was seen in this session stays)
+    forget() {
+      this.streak = 0;
+      this.seenAt = -Infinity;
+      this.missSince = null;
+      this.misses = 0;
+      this.graceUntil = -Infinity;
+    }
+
+    // The world is known to be coming back (big map closed, loading screen ended): forget what the last frames said, and don't
+    // call it gone until it had time to fade in
+    grace(now) {
+      this.streak = 0;
+      this.missSince = null;
+      this.misses = 0;
+      this.graceUntil = now + GRACE_MS;
+    }
+
+    // hit: the detector found the interface in this frame
+    sample(hit, now) {
+      if (hit) {
+        if (++this.streak >= 2) {
+          this.seenAt = now;
+          this.everSeen = true;
+          this.missSince = null;
+          this.misses = 0;
+        }
+        return;
+      }
+      this.streak = 0;
+      if (now < this.graceUntil) return;
+      this.missSince ??= now;
+      this.misses++;
+    }
+
+    present(now) {
+      return now - this.seenAt < SEEN_HOLD_MS;
+    }
+
+    gone(now) {
+      return this.everSeen && this.missSince !== null && this.misses >= 2 && now - this.missSince >= GONE_AFTER_MS;
+    }
+  }
+
+  return { detect, scores, Watch, MIN_SCORE, MIN_PIECES, SEEN_HOLD_MS, GONE_AFTER_MS, GRACE_MS };
 });
