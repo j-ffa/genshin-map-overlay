@@ -18,14 +18,15 @@ function Install-Loc($hive) {
   return $null
 }
 function Run-Installer($installerArgs) {
-  $p = Start-Process -FilePath $script:exe -ArgumentList $installerArgs -Wait -PassThru
+  $p = Start-Process -FilePath $script:exe -ArgumentList $installerArgs -PassThru
+  if (-not $p.WaitForExit(120000)) { Write-Host 'installer did not finish in 120 s, killing it'; $p.Kill(); return -1 }
   return $p.ExitCode
 }
 function Uninstall-User() {
   $loc = Install-Loc 'HKCU:'
   if ($loc) {
     $u = Get-ChildItem $loc -Filter 'Uninstall*.exe' | Select-Object -First 1
-    if ($u) { Start-Process -FilePath $u.FullName -ArgumentList '/S' -Wait | Out-Null }
+    if ($u) { $p = Start-Process -FilePath $u.FullName -ArgumentList '/S' -PassThru; $p.WaitForExit(60000) | Out-Null }
     Start-Sleep 3
   }
 }

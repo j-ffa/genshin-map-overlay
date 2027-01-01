@@ -9,13 +9,13 @@ public class W {
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
   [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
   [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr h);
-  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, StringBuilder l);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessageTimeout(IntPtr h, int msg, IntPtr w, StringBuilder l, int flags, int timeout, out IntPtr result);
   [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
   [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
-  public static string Text(IntPtr h) { var s = new StringBuilder(2048); SendMessage(h, 0x000D, (IntPtr)2048, s); return s.ToString(); }
+  public static string Text(IntPtr h) { var s = new StringBuilder(2048); IntPtr r; SendMessageTimeout(h, 0x000D, (IntPtr)2048, s, 2, 1000, out r); return s.ToString(); }
   public static string Cls(IntPtr h) { var s = new StringBuilder(256); GetClassName(h, s, 256); return s.ToString(); }
   public static List<IntPtr> Children(IntPtr p) { var l = new List<IntPtr>(); EnumChildWindows(p, (h, x) => { l.Add(h); return true; }, IntPtr.Zero); return l; }
   public static List<IntPtr> Tops(uint pid) { var l = new List<IntPtr>(); EnumWindows((h, x) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h)) l.Add(h); return true; }, IntPtr.Zero); return l; }
@@ -95,7 +95,7 @@ if ($loc) {
   if (Test-Path $lt) { Write-Host ("language.txt = " + (Get-Content $lt)) }
 }
 Check 'GUI1 no machine-wide key' (-not (Install-Loc 'HKLM:')) ''
-Get-Process 'Genshin Map Overlay' -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process 'Genshin Map Overlay' -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
 $guidKey = (Guid-Keys 'HKCU:' | Select-Object -First 1).PSChildName
 Write-Host "guid: $guidKey"
 Uninstall-User
@@ -120,7 +120,7 @@ $loc = Install-Loc 'HKCU:'
 Check 'GUI3 per-user install done' ([bool]$loc) $loc
 Check 'GUI3 not in Program Files' ($loc -and -not $loc.StartsWith('C:\Program Files', 'OrdinalIgnoreCase')) $loc
 Check 'GUI3 machine key untouched' ((Install-Loc 'HKLM:') -eq $fake) ''
-Get-Process 'Genshin Map Overlay' -ErrorAction SilentlyContinue | Stop-Process -Force
+Get-Process 'Genshin Map Overlay' -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
 Uninstall-User
 Remove-Item "HKLM:\Software\$guidKey" -Recurse -Force -ErrorAction SilentlyContinue
 if ($script:failed) { exit 1 }
