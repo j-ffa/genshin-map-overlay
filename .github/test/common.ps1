@@ -17,8 +17,8 @@ function Install-Loc($hive) {
   if ($k) { return (Get-ItemProperty $k.PSPath).InstallLocation }
   return $null
 }
-function Run-Installer($args) {
-  $p = Start-Process -FilePath $script:exe -ArgumentList $args -Wait -PassThru
+function Run-Installer($installerArgs) {
+  $p = Start-Process -FilePath $script:exe -ArgumentList $installerArgs -Wait -PassThru
   return $p.ExitCode
 }
 function Uninstall-User() {

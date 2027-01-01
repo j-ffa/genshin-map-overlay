@@ -1,92 +1,126 @@
 . "$PSScriptRoot\common.ps1"
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
-$UIA = [System.Windows.Automation.AutomationElement]
-$scope = [System.Windows.Automation.TreeScope]
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -TypeDefinition @'
+using System; using System.Text; using System.Runtime.InteropServices; using System.Collections.Generic;
+public class W {
+  public delegate bool EnumProc(IntPtr h, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumWindows(EnumProc p, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool EnumChildWindows(IntPtr parent, EnumProc p, IntPtr l);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetClassName(IntPtr h, StringBuilder s, int n);
+  [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr h);
+  [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, StringBuilder l);
+  [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
+  [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+  [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
+  public static string Text(IntPtr h) { var s = new StringBuilder(2048); SendMessage(h, 0x000D, (IntPtr)2048, s); return s.ToString(); }
+  public static string Cls(IntPtr h) { var s = new StringBuilder(256); GetClassName(h, s, 256); return s.ToString(); }
+  public static List<IntPtr> Children(IntPtr p) { var l = new List<IntPtr>(); EnumChildWindows(p, (h, x) => { l.Add(h); return true; }, IntPtr.Zero); return l; }
+  public static List<IntPtr> Tops(uint pid) { var l = new List<IntPtr>(); EnumWindows((h, x) => { uint p; GetWindowThreadProcessId(h, out p); if (p == pid && IsWindowVisible(h)) l.Add(h); return true; }, IntPtr.Zero); return l; }
+}
+'@
 
-function Shot($name) {
-  $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-  $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+function Shot($name, $h) {
+  $r = New-Object W+RECT
+  [W]::GetWindowRect($h, [ref]$r) | Out-Null
+  $w = $r.R - $r.L; $hh = $r.B - $r.T
+  if ($w -le 0 -or $hh -le 0) { return }
+  $bmp = New-Object System.Drawing.Bitmap $w, $hh
   $g = [System.Drawing.Graphics]::FromImage($bmp)
-  $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
-  $bmp.Save("$PWD\shots\$name.png")
+  $g.CopyFromScreen($r.L, $r.T, 0, 0, (New-Object System.Drawing.Size $w, $hh))
+  $ms = New-Object System.IO.MemoryStream
+  $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
   $g.Dispose(); $bmp.Dispose()
+  Write-Host "SHOT-BEGIN $name"
+  $b64 = [Convert]::ToBase64String($ms.ToArray())
+  for ($i = 0; $i -lt $b64.Length; $i += 200) { Write-Host ("SHOT " + $b64.Substring($i, [Math]::Min(200, $b64.Length - $i))) }
+  Write-Host "SHOT-END $name"
 }
-function Find-Win($pattern, $timeout = 60) {
-  $end = (Get-Date).AddSeconds($timeout)
-  while ((Get-Date) -lt $end) {
-    foreach ($w in $UIA::RootElement.FindAll($scope::Children, [System.Windows.Automation.Condition]::TrueCondition)) {
-      if ($w.Current.Name -match $pattern) { return $w }
-    }
-    Start-Sleep -Milliseconds 500
+function Dump($h, $label) {
+  Write-Host "--- $label | title: '$([W]::Text($h))'"
+  foreach ($c in [W]::Children($h)) {
+    if (-not [W]::IsWindowVisible($c)) { continue }
+    $t = [W]::Text($c) -replace "`r?`n", ' / '
+    Write-Host ("  [{0}] '{1}' enabled={2}" -f [W]::Cls($c), $t, [W]::IsWindowEnabled($c))
+  }
+}
+function Click-Button($h, $pattern) {
+  foreach ($c in [W]::Children($h)) {
+    if ([W]::Cls($c) -ne 'Button' -or -not [W]::IsWindowVisible($c) -or -not [W]::IsWindowEnabled($c)) { continue }
+    $n = [W]::Text($c) -replace '&', ''
+    if ($n -match $pattern) { [W]::SendMessage($c, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null; return $n }
   }
   return $null
 }
-function Controls($win, $type) {
-  $c = New-Object System.Windows.Automation.PropertyCondition($UIA::ControlTypeProperty, $type)
-  return $win.FindAll($scope::Descendants, $c)
-}
-function Dump($win, $label) {
-  Write-Host "--- $label | window: $($win.Current.Name)"
-  foreach ($t in (Controls $win ([System.Windows.Automation.ControlType]::Text))) { if ($t.Current.Name) { Write-Host "  text: $($t.Current.Name -replace "`r?`n", ' / ')" } }
-  foreach ($t in (Controls $win ([System.Windows.Automation.ControlType]::RadioButton))) { Write-Host "  radio: $($t.Current.Name)" }
-  foreach ($t in (Controls $win ([System.Windows.Automation.ControlType]::CheckBox))) { Write-Host "  checkbox: $($t.Current.Name)" }
-  foreach ($t in (Controls $win ([System.Windows.Automation.ControlType]::Button))) { Write-Host "  button: $($t.Current.Name) enabled=$($t.Current.IsEnabled)" }
-}
-function Click-Button($win, $pattern) {
-  foreach ($b in (Controls $win ([System.Windows.Automation.ControlType]::Button))) {
-    $n = $b.Current.Name -replace '&', ''
-    if ($b.Current.IsEnabled -and $n -match $pattern) {
-      $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-      return $n
+function Uncheck-Run($h) {
+  foreach ($c in [W]::Children($h)) {
+    if ([W]::Cls($c) -eq 'Button' -and [W]::IsWindowVisible($c) -and ([W]::Text($c) -match 'Run ')) {
+      [W]::SendMessage($c, 0x00F1, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
     }
   }
-  return $null
+}
+function Drive($proc, $tag, $buttonPattern, $maxSteps) {
+  $last = ''
+  for ($i = 1; $i -le $maxSteps; $i++) {
+    Start-Sleep -Milliseconds 1500
+    if ($proc.HasExited) { Write-Host "installer exited ($($proc.ExitCode))"; return }
+    $tops = [W]::Tops($proc.Id)
+    if ($tops.Count -eq 0) { continue }
+    $h = $tops[0]
+    # skip identical consecutive states (waiting for the install to finish)
+    $state = (([W]::Children($h) | Where-Object { [W]::IsWindowVisible($_) } | ForEach-Object { [W]::Text($_) + '|' + [W]::IsWindowEnabled($_) }) -join ';') + [W]::Text($h)
+    if ($state -ne $last) {
+      $last = $state
+      Dump $h "$tag step $i"
+      Shot ("{0}-step{1:00}" -f $tag, $i) $h
+    }
+    Uncheck-Run $h
+    $clicked = Click-Button $h $buttonPattern
+    if ($clicked) { Write-Host "  clicked: $clicked" }
+  }
 }
 
 # Scenario 1: fresh GUI install, pages in order
 Write-Host "=== GUI 1: fresh install"
 $proc = Start-Process -FilePath $exe -PassThru
-$pages = @()
-for ($i = 1; $i -le 60; $i++) {
-  $win = Find-Win 'Setup' 20
-  if (-not $win) { Write-Host 'no setup window (closed)'; break }
-  Start-Sleep -Milliseconds 800
-  Shot ("gui1-step{0:00}" -f $i)
-  Dump $win ("step $i")
-  # uncheck "run after finish" so the app does not start
-  foreach ($cb in (Controls $win ([System.Windows.Automation.ControlType]::CheckBox))) {
-    try { $tp = $cb.GetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern); if ($tp.Current.ToggleState -eq 'On') { $tp.Toggle() } } catch {}
-  }
-  $clicked = Click-Button $win '^(Next|Install|Finish)'
-  Write-Host "  clicked: $clicked"
-  Start-Sleep -Seconds 2
-  if ($proc.HasExited) { break }
-}
+Drive $proc 'gui1' '^(Next|Install|Finish)' 50
 $proc.WaitForExit(30000) | Out-Null
 $loc = Install-Loc 'HKCU:'
 Check 'GUI1 per-user install done' ([bool]$loc) $loc
-if ($loc) { Check 'GUI1 language.txt written' (Test-Path (Join-Path $loc 'language.txt')) ''; if (Test-Path (Join-Path $loc 'language.txt')) { Write-Host ("language.txt = " + (Get-Content (Join-Path $loc 'language.txt'))) } }
+if ($loc) {
+  $lt = Join-Path $loc 'language.txt'
+  Check 'GUI1 language.txt written' (Test-Path $lt) ''
+  if (Test-Path $lt) { Write-Host ("language.txt = " + (Get-Content $lt)) }
+}
 Check 'GUI1 no machine-wide key' (-not (Install-Loc 'HKLM:')) ''
 Get-Process 'Genshin Map Overlay' -ErrorAction SilentlyContinue | Stop-Process -Force
+$guidKey = (Guid-Keys 'HKCU:' | Select-Object -First 1).PSChildName
+Write-Host "guid: $guidKey"
 Uninstall-User
 
 # Scenario 2: seeded all-users copy, GUI => prompt, click No
-Write-Host "=== GUI 2: all-users copy present"
-$guidKey = (Get-Content shots\guid.txt).Trim()
+Write-Host "=== GUI 2: all-users copy present, answer No"
 $fake = 'C:\Program Files\Genshin Map Overlay'
 New-Item "HKLM:\Software\$guidKey" -Force | Out-Null
 New-ItemProperty "HKLM:\Software\$guidKey" -Name InstallLocation -Value $fake -PropertyType String -Force | Out-Null
 $proc = Start-Process -FilePath $exe -PassThru
-$win = Find-Win 'Setup' 30
-if ($win) {
-  Start-Sleep -Milliseconds 800
-  Shot 'gui2-prompt'
-  Dump $win 'prompt'
-  Write-Host ("  clicked: " + (Click-Button $win '^No$'))
-}
+Drive $proc 'gui2' '^No$' 8
 $proc.WaitForExit(30000) | Out-Null
-Write-Host "exit code after No: $($proc.ExitCode)"
-Check 'GUI2 prompt declined: exit 3' ($proc.ExitCode -eq 3) "exit=$($proc.ExitCode)"
+Check 'GUI2 answered No: exit 3' ($proc.ExitCode -eq 3) "exit=$($proc.ExitCode)"
 Check 'GUI2 nothing installed per-user' (-not (Install-Loc 'HKCU:')) ''
+
+# Scenario 3: same, answer Yes => installs for the user next to it
+Write-Host "=== GUI 3: all-users copy present, answer Yes, then the normal pages"
+$proc = Start-Process -FilePath $exe -PassThru
+Drive $proc 'gui3' '^(Yes|Next|Install|Finish)' 50
+$proc.WaitForExit(30000) | Out-Null
+$loc = Install-Loc 'HKCU:'
+Check 'GUI3 per-user install done' ([bool]$loc) $loc
+Check 'GUI3 not in Program Files' ($loc -and -not $loc.StartsWith('C:\Program Files', 'OrdinalIgnoreCase')) $loc
+Check 'GUI3 machine key untouched' ((Install-Loc 'HKLM:') -eq $fake) ''
+Get-Process 'Genshin Map Overlay' -ErrorAction SilentlyContinue | Stop-Process -Force
+Uninstall-User
 Remove-Item "HKLM:\Software\$guidKey" -Recurse -Force -ErrorAction SilentlyContinue
 if ($script:failed) { exit 1 }
