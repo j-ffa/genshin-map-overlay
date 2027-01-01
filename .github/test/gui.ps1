@@ -11,6 +11,7 @@ public class W {
   [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr h);
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessageTimeout(IntPtr h, int msg, IntPtr w, StringBuilder l, int flags, int timeout, out IntPtr result);
   [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
   [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out RECT r);
   [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
@@ -50,14 +51,14 @@ function Click-Button($h, $pattern) {
   foreach ($c in [W]::Children($h)) {
     if ([W]::Cls($c) -ne 'Button' -or -not [W]::IsWindowVisible($c) -or -not [W]::IsWindowEnabled($c)) { continue }
     $n = [W]::Text($c) -replace '&', ''
-    if ($n -match $pattern) { [W]::SendMessage($c, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null; return $n }
+    if ($n -match $pattern) { [W]::PostMessage($c, 0x00F5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null; return $n }
   }
   return $null
 }
 function Uncheck-Run($h) {
   foreach ($c in [W]::Children($h)) {
     if ([W]::Cls($c) -eq 'Button' -and [W]::IsWindowVisible($c) -and ([W]::Text($c) -match 'Run ')) {
-      [W]::SendMessage($c, 0x00F1, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+      [W]::PostMessage($c, 0x00F1, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
     }
   }
 }

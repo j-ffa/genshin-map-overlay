@@ -44,11 +44,16 @@ $loc = Install-Loc 'HKCU:'
 Check 'E /currentuser exits 0' ($code -eq 0) "exit=$code"
 Check 'E per-user install present' ([bool]$loc) $loc
 Check 'E machine key untouched' ((Install-Loc 'HKLM:') -eq $fake) ''
+Write-Host "before E uninstall: HKCU=$(Install-Loc 'HKCU:') HKLM=$(Install-Loc 'HKLM:')"
 Uninstall-User
+for ($i = 0; $i -lt 30 -and (Install-Loc 'HKCU:'); $i++) { Start-Sleep 1 }
+Write-Host "E uninstall waited $i s; HKCU still: $(Install-Loc 'HKCU:')"
+Get-ChildItem "$env:TEMP" -Filter '*uninst*' -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "temp: $($_.Name)" }
 
 # clean up seeded keys
 Remove-Item "HKLM:\Software\$guidKey" -Recurse -Force -ErrorAction SilentlyContinue
 Remove-Item $uk -Recurse -Force -ErrorAction SilentlyContinue
+Write-Host "after E uninstall: HKCU=$(Install-Loc 'HKCU:') HKLM=$(Install-Loc 'HKLM:')"
 Check 'cleanup: no per-user, no machine' ((-not (Install-Loc 'HKCU:')) -and (-not (Install-Loc 'HKLM:'))) ''
 $guidKey | Out-File shots\guid.txt
 if ($script:failed) { exit 1 }
