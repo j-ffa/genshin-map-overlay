@@ -36,6 +36,7 @@ Check 'no machine-wide key created' (-not (Loc 'HKLM:')) ''
 Check 'profiles.json untouched' ((Get-Content (Join-Path $data 'profiles.json')) -eq '{"marker":"keep-me-profiles"}') ''
 Check 'settings.json untouched' ((Get-Content (Join-Path $data 'settings.json')) -eq '{"marker":"keep-me-settings"}') ''
 Check 'backups untouched' ((Get-Content (Join-Path $data 'backups\b1.json')) -eq '{"marker":"keep-me-backup"}') ''
-$u = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -eq 'Genshin Map Overlay' }
+$u = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | Where-Object { $_.DisplayName -like 'Genshin Map Overlay*' }
+Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' | ForEach-Object { Write-Host "apps entry: $($_.DisplayName)" }
 Check 'one Apps entry' (@($u).Count -eq 1) "count=$(@($u).Count)"
 if ($script:failed) { exit 1 }
