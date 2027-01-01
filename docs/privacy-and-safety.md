@@ -17,7 +17,8 @@ window. It presses no keys and moves no mouse.
 
 ## What it downloads
 
-The overlay uploads nothing. Screen captures stay on your PC and are never saved. It downloads:
+The overlay uploads nothing. Screen captures are read in memory and thrown away, apart from a few debug pictures
+(see below). It downloads:
 
 - **Marker data, photos and the map recognition** from the original's data server,
   `genshin-map-overlay.pages.dev`. That copy is a snapshot from November 2026.
@@ -33,4 +34,18 @@ Everything it downloads is cached in `%APPDATA%\Genshin Map Overlay\cache`.
 ## What it saves on your PC
 
 Settings, profiles, found markers, backups and the log (`overlay.log`) are in `%APPDATA%\Genshin Map Overlay`.
-The overlay never sends them anywhere. If you post a log or a screenshot in an issue, look at it first.
+The overlay never sends them anywhere.
+
+### Debug pictures
+
+To find out why the minimap or a teleport wasn't recognised, the overlay saves a few pictures in
+`%APPDATA%\Genshin Map Overlay\minimap-debug`. At most 40 are kept, the oldest are deleted, and you can delete the
+folder whenever you like.
+
+- **Minimap comparison sheets:** the minimap corner of the screen next to the map art, up to 24 per session. They
+  show nothing else of the screen.
+- **Teleport pictures:** the whole screen, at most 4 per session, saved when the teleport selection bar was on
+  screen but the waypoint or the map wasn't recognised. The map screen shows your **UID** in its bottom-right corner,
+  so these pictures can contain it.
+
+They stay on your PC. If you attach one to an issue, cover the UID and anything else personal first.

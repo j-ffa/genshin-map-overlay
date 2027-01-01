@@ -16,4 +16,5 @@
 - **Markers look off:** open an issue on this repository with a screenshot of the open map
   (`Win` + `Print`).
 - **A floor or special map isn't recognised:** `overlay.log` (in `%APPDATA%\Genshin Map Overlay`) has lines
-  starting with `layers:` that say what the overlay saw. Attach them to the issue.
+  starting with `layers:` that say what the overlay saw. Attach them to the issue. If you also attach pictures from
+  the `minimap-debug` folder, cover your UID first ([privacy-and-safety.md](privacy-and-safety.md)).
