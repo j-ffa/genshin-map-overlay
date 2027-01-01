@@ -9,6 +9,7 @@
   "scripts": {
     "start": "electron .",
     "test:match": "node tools/match-test.js",
+    "test:renderer": "node tools/renderer-scripts-test.js",
     "test:layers": "node tools/layer-test.js",
     "test:gamewatch": "node tools/game-watch-test.js",
     "test:minimapstatus": "node tools/minimap-status-test.js",
