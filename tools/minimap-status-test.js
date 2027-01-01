@@ -32,7 +32,7 @@ function timeline(phases, status = new MinimapStatus()) {
   for (const [seconds, state] of phases) {
     for (let t = 0; t < seconds * SEC; t += 100) {
       const out = status.update({ ...IDLE, ...state, now });
-      const shown = out ? out.kind + (out.area ? `:${out.area}` : '') + (out.long ? '+' : '') : 'none';
+      const shown = out ? out.kind + (out.area ? `:${out.area}` : '') + (out.long ? '+' : '') + (out.quiet ? '~' : '') : 'none';
       if (shown !== last) {
         changes.push([now / SEC, shown]);
         last = shown;
@@ -61,7 +61,7 @@ test('loading screen without a known waypoint: the advice comes with the world a
 test('open the map, close it: advice, nothing while the map is read, "determining", then markers', () => {
   assert.deepStrictEqual(
     timeline([[3, loading], [5, {}], [2, mapOpen], [1.5, searching], [10, tracking]]),
-    [[3, 'needs-map'], [8, 'none'], [10 + DELAY, 'locating'], [11.5, 'none']],
+    [[3, 'needs-map'], [8, 'none'], [10, 'locating~'], [10 + DELAY, 'locating'], [11.5, 'none']],
   );
 });
 
@@ -86,14 +86,14 @@ test('lost while walking: "determining", then the advice, which stays until the 
 test('teleport with a known waypoint: nothing while loading, "determining" on arrival, then markers', () => {
   assert.deepStrictEqual(
     timeline([[5, tracking], [3, loading], [2, searching], [5, tracking]]),
-    [[8 + DELAY, 'locating'], [10, 'none']],
+    [[8, 'locating~'], [8 + DELAY, 'locating'], [10, 'none']],
   );
 });
 
 test('the arrival check fails and the tracker stops: the advice follows and stays', () => {
   assert.deepStrictEqual(
     timeline([[5, tracking], [3, loading], [5, searching], [600, {}]]),
-    [[8 + DELAY, 'locating'], [13, 'needs-map']],
+    [[8, 'locating~'], [8 + DELAY, 'locating'], [13, 'needs-map']],
   );
 });
 
@@ -129,7 +129,7 @@ test('the map gets read after a while: the hint goes at once, "determining" and 
   assert.deepStrictEqual(
     timeline([[2, loading], [1, {}], [30, mapUnread], [3, mapOpen], [2, searching], [3, tracking]]),
     [[2, 'needs-map'], [3, 'none'], [3 + UNREAD, 'map-unrecognised'], [3 + UNREAD_LONG, 'map-unrecognised+'], [33, 'none'],
-      [36 + DELAY, 'locating'], [38, 'none']],
+      [36, 'locating~'], [36 + DELAY, 'locating'], [38, 'none']],
   );
 });
 
@@ -152,6 +152,46 @@ test('reset forgets the advice', () => {
   assert.deepStrictEqual(timeline([[2, loading], [1, {}]], status), [[2, 'needs-map']]);
   status.reset();
   assert.strictEqual(status.update({ ...IDLE, now: 3500 }), null);
+});
+
+test('the ring starts the moment the map closes (before the words), and only then', () => {
+  // the "~" stage is what the overlay shows as a ring alone: no gap between closing the map and the first sign of work
+  assert.deepStrictEqual(
+    timeline([[2, mapOpen], [3, searching], [3, tracking]]),
+    [[2, 'locating~'], [2 + DELAY, 'locating'], [5, 'none']],
+  );
+});
+
+test('markers show within the first moment: the ring goes without the words ever coming', () => {
+  assert.deepStrictEqual(
+    timeline([[2, mapOpen], [0.3, searching], [3, tracking]]),
+    [[2, 'locating~'], [2.3, 'none']],
+  );
+});
+
+test('the map closes with no starting point: no ring (nothing is being worked on)', () => {
+  assert.deepStrictEqual(timeline([[2, { mapOpen: true, mapUi: true }], [5, {}]]), []);
+});
+
+test('a lost position while walking gets no ring before the words: a weak frame must not flicker', () => {
+  assert.deepStrictEqual(
+    timeline([[5, tracking], [0.3, searching], [0.2, tracking], [0.3, searching], [0.2, tracking]]),
+    [],
+  );
+});
+
+test('the ring starts again at every close, also when the words were already there before', () => {
+  assert.deepStrictEqual(
+    timeline([[2, mapOpen], [3, searching], [2, mapOpen], [2, searching], [2, tracking]]),
+    [[2, 'locating~'], [2 + DELAY, 'locating'], [5, 'none'], [7, 'locating~'], [7 + DELAY, 'locating'], [9, 'none']],
+  );
+});
+
+test('the big map on screen but unread: no ring, the map hint as before', () => {
+  assert.deepStrictEqual(
+    timeline([[2, mapOpen], [10, { ...searching, ...mapUnread }]]),
+    [[2 + UNREAD, 'map-unrecognised']],
+  );
 });
 
 console.log(`${count} tests passed`);

@@ -517,8 +517,12 @@ function drawMinimap() {
 function renderMinimapStatus() {
   const el = $('minimap-status');
   const show = !!minimapStatus && !minimap && !target && settings.minimap !== false;
-  el.hidden = !show;
-  if (!show) return;
+  // The ring is the sign that the app is working on the position (from the moment the map closed); it has no words, so it
+  // needs no translation, and it goes when the work is over: markers show, or the advice takes over ("open the map")
+  $('minimap-ring').classList.toggle('on', show && minimapStatus.kind === 'locating');
+  // the first moment after closing the map: the ring alone, the words come 0.4 s later if it takes that long
+  el.hidden = !show || !!minimapStatus.quiet;
+  if (!show || minimapStatus.quiet) return;
   const { kind, area } = minimapStatus;
   el.dataset.kind = kind;
   const titles = { locating: 'ui.minimapLocating', lost: 'ui.minimapLost', 'needs-map': 'ui.minimapNeedsMap', 'map-unrecognised': 'ui.mapUnrecognised' };

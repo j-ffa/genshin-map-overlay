@@ -125,6 +125,35 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .minimap-status[data-kind='locating'] .minimap-status-dot { animation: minimap-status-pulse 1.2s ease-in-out infinite; }
 @keyframes minimap-status-pulse { 50% { opacity: 0.25; } }
+
+/* Faint ring just outside the game's minimap (its circle is 100 wide at 1080p, see MINIMAP in overlay.js): shown while the app works on
+   the position. It fades in and out as a whole and breathes slowly inside, nothing sharp, nothing over the map itself */
+.minimap-ring {
+  position: fixed;
+  left: calc((168 - 106) * var(--u));
+  top: calc((125 - 106) * var(--u));
+  width: calc(212 * var(--u));
+  height: calc(212 * var(--u));
+  z-index: 5;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease-out;
+}
+.minimap-ring.on { opacity: 1; }
+.minimap-ring::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: max(1.5px, calc(2 * var(--u))) solid rgba(211, 188, 142, 0.9);
+  /* a thin dark edge outside keeps it visible on a bright sky, the gold glow on a dark cave */
+  box-shadow: 0 0 0 max(1px, calc(1 * var(--u))) rgba(30, 40, 60, 0.3), 0 0 calc(10 * var(--u)) rgba(211, 188, 142, 0.5);
+  animation: minimap-ring-breathe 1.6s ease-in-out infinite;
+}
+@keyframes minimap-ring-breathe { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.85; } }
+@media (prefers-reduced-motion: reduce) { .minimap-ring::after { animation: none; opacity: 0.6; } }
 .hud { display: flex; align-items: center; gap: calc(12 * var(--u)); }
 .hud-bar { width: calc(120 * var(--u)); height: calc(4 * var(--u)); border-radius: calc(2 * var(--u)); background: rgba(255, 255, 255, 0.15); overflow: hidden; }
 .hud-bar span { display: block; height: 100%; width: 0; background: var(--gold); transition: width 0.3s; }

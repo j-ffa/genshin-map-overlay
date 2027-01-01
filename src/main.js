@@ -1518,13 +1518,14 @@ ipcMain.on('tracker:minimap', (event, pos) => {
   sendToOverlay('minimap', pos);
 });
 
-// What the minimap is doing while it shows no markers ({ kind, area, long } or null); the overlay turns it into a hint next to the minimap
+// What the minimap is doing while it shows no markers ({ kind, area, long, quiet } or null); the overlay turns it into a hint next to the minimap
+// (and, while it is working on the position, a faint ring around it; `quiet` = the ring alone, the words follow)
 ipcMain.on('tracker:minimap-status', (event, status) => {
   if (!fromTracker(event)) return;
   const kinds = ['locating', 'lost', 'needs-map', 'map-unrecognised'];
   const ok = status && kinds.includes(status.kind);
   sendToOverlay('minimap-status', ok
-    ? { kind: status.kind, area: typeof status.area === 'string' ? status.area : null, long: status.long === true }
+    ? { kind: status.kind, area: typeof status.area === 'string' ? status.area : null, long: status.long === true, quiet: status.quiet === true }
     : null);
 });
 
