@@ -42,6 +42,11 @@ jobs:
 
       - run: npm ci
 
+      # Die Skripte des Tracker-Fensters ohne Node-Objekte (process, require) laden, wie im echten Fenster: Ein Skript, das dort
+      # eines braucht, setzt sein Global nie, und die App scheitert erst beim ersten Aufbau der Kartenerkennung.
+      - name: Tracker-Skripte wie im Fenster laden
+        run: npm run test:renderer
+
       # Fertige Erkennungsdaten der Zusatzebenen (Zusatzkarten, Stockwerke) kommen mit in den Installer, sonst baut die App
       # sie beim ersten Start selbst (einige Minuten). Zwischengespeichert nach Kartendaten und Verfahren; scheitert der
       # Schritt (Netz), geht es ohne weiter und die App baut sie selbst.

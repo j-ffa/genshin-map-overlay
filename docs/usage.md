@@ -14,14 +14,29 @@
 You can change the keys under **Settings** in the panel.
 
 - **Left-click a marker:** the spot card opens with the photo or video. Click the photo to enlarge it.
-- **Right-click a marker:** mark it as found (or not found again).
+- **Right-click a marker:** mark it as found (or not found again). **Alt+E** has no undo of its own: take it back from
+  **Settings → Recently marked** (below) or right-click the marker.
 - **Panel:** pick a category tile to unfold its marker types, tick which ones to show, search by name.
-  **Settings** at the bottom: size, opacity, minimap markers, screenshots and keys.
+  **Settings** at the bottom: recently marked markers (with **Undo**), size, opacity, minimap markers, screenshots
+  and keys.
   You can also open it with the **Markers** tab on the right edge of the map.
 - Clicks next to markers go to the game as usual (drag, zoom, set waypoints).
 - Outside the map the game locks the mouse. Hold **Alt** to click in the panel there.
 
 Found markers are saved only on your PC (`%APPDATA%\Genshin Map Overlay\found.json`).
+
+## Recently marked (undo)
+
+At the top of **Settings** in the panel, **Recently marked** lists the markers you marked one by one since the
+overlay started (right-click, the spot card's button or **Alt+E**), newest first, at most 20. Each entry shows the
+type, the name, how long ago, and an **Undo** button. Move the mouse over an entry and its marker is ringed on the
+map. The list is kept per profile and starts empty after a restart. A quest list import has its own **Undo**.
+
+## Which version and build do I have?
+
+The line under the panel's title reads, for example, `Version 1.1.5-fork.1 · Build 6cbf67f`. The tray menu shows the
+same text above **Quit**, and the start line of `overlay.log` names the build. The build is the short commit the
+installer was made from. Please say it when you report a problem.
 
 ## When you close the game
 
@@ -58,7 +73,7 @@ Tray menu → **Advanced** → **Open settings file**, then **Reload settings**.
 | `hotkeys` | Keys, e.g. `"F7"`, `"Alt+M"`, `"Ctrl+Shift+F1"` (easier: panel → **Settings**) |
 | `markerSize` | Marker size in pixels at 1080p (also in the panel settings) |
 | `language` | `"en"` or `"de"`; empty = from the setup or Windows |
-| `showInCaptures` | `true` = overlay shows up in screenshots, recordings and streams (also in the panel settings) |
+| `showInCaptures` | `true` = overlay shows up in screenshots, recordings and streams (also in the panel settings). Meant for debugging: while it is on the minimap markers follow you less reliably and can drift |
 | `minimap` | `true` = markers on the minimap, off by default (also in the panel settings and tray menu) |
 | `nearbyRadius` | How close a marker must be for the Alt+E prompt, in map pixels (default 7) |
 | `askProfile` | `false` = don't ask for the profile on start (also in the profile window) |

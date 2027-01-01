@@ -17,6 +17,9 @@ let markerIndexById = new Map();
 let markersByType = [];
 let enabled = new Set();
 let found = new Set();
+// Recently marked (settings view): [{ id, at }] newest first from the main process; recentHover = id ringed on the map
+let recent = [];
+let recentHover = -1;
 let foundByType = new Uint32Array(0);
 let trackerStatus = { phase: 'starting', message: '', progress: 0 };
 // Zusatzebenen werden im Hintergrund vorbereitet (Teyvat läuft schon): null oder { message, progress }
@@ -390,6 +393,7 @@ function paint() {
     ctx.arc(x, cy, half + 3 * u, 0, Math.PI * 2);
     ctx.stroke();
   }
+  if (recentHover >= 0) drawRecentRing(recentHover, { ax, bx, ay, by, mx, my, layerOf, showLayer, half, u, W, H });
   if (spot) {
     const x = ax * mx[spot.index] + bx;
     const cy = ay * my[spot.index] + by - half;
@@ -401,6 +405,35 @@ function paint() {
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
+}
+
+// Ring around a marker of the Recently marked list while the mouse is over its row. A marker the map does not show right now
+// (found markers hidden, its type switched off) is drawn faintly inside the ring, so the spot is still visible
+function drawRecentRing(id, g) {
+  const i = markerIndexById.get(id);
+  if (i === undefined || !g.showLayer[g.layerOf[i]]) return;
+  const x = g.ax * g.mx[i] + g.bx;
+  const y = g.ay * g.my[i] + g.by;
+  const cy = y - g.half;
+  if (x < -g.half || y < 0 || x > g.W + g.half || y > g.H + g.half * 2) return;
+  const type = data.markers.type[i];
+  ctx.globalAlpha = visibility;
+  if (settings.hideFound || !enabled.has(type)) {
+    const icon = iconBitmap(data.types[type].key);
+    if (icon) {
+      ctx.globalAlpha = visibility * 0.8;
+      ctx.drawImage(icon, Math.round(x - g.half), Math.round(y - g.half * 2), Math.round(g.half * 2), Math.round(g.half * 2));
+      ctx.globalAlpha = visibility;
+    }
+  }
+  ctx.fillStyle = 'rgba(255, 230, 178, 0.22)';
+  ctx.strokeStyle = '#ffe6b2';
+  ctx.lineWidth = 3 * g.u;
+  ctx.beginPath();
+  ctx.arc(x, cy, g.half + 7 * g.u, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.globalAlpha = 1;
 }
 
 // Minimap (Weltansicht): Marker im Kreis oben links, kleiner, ohne Klicks.
@@ -484,8 +517,12 @@ function drawMinimap() {
 function renderMinimapStatus() {
   const el = $('minimap-status');
   const show = !!minimapStatus && !minimap && !target && settings.minimap !== false;
-  el.hidden = !show;
-  if (!show) return;
+  // The ring is the sign that the app is working on the position (from the moment the map closed); it has no words, so it
+  // needs no translation, and it goes when the work is over: markers show, or the advice takes over ("open the map")
+  $('minimap-ring').classList.toggle('on', show && minimapStatus.kind === 'locating');
+  // the first moment after closing the map: the ring alone, the words come 0.4 s later if it takes that long
+  el.hidden = !show || !!minimapStatus.quiet;
+  if (!show || minimapStatus.quiet) return;
   const { kind, area } = minimapStatus;
   el.dataset.kind = kind;
   const titles = { locating: 'ui.minimapLocating', lost: 'ui.minimapLost', 'needs-map': 'ui.minimapNeedsMap', 'map-unrecognised': 'ui.mapUnrecognised' };
@@ -659,6 +696,81 @@ function setFound(id, isFound) {
   if (spot && data.markers.id[spot.index] === id) renderSpotFound();
   requestDraw();
 }
+
+// ---------- Recently marked (settings view) ----------
+
+// "just now", "5 minutes ago", "2 hours ago", "3 days ago"
+function agoText(at) {
+  const seconds = Math.max(0, Math.round((Date.now() - at) / 1000));
+  if (seconds < 45) return tt('ui.recentJustNow');
+  const rtf = new Intl.RelativeTimeFormat(I18n.locale(settings.language), { numeric: 'always' });
+  const minutes = Math.max(1, Math.floor(seconds / 60));
+  if (minutes < 60) return rtf.format(-minutes, 'minute');
+  const hours = Math.floor(minutes / 60);
+  return hours < 24 ? rtf.format(-hours, 'hour') : rtf.format(-Math.floor(hours / 24), 'day');
+}
+
+function setRecentHover(id) {
+  if (recentHover === id) return;
+  recentHover = id;
+  requestDraw();
+}
+
+function renderRecent() {
+  setRecentHover(-1);
+  if (!settingsOpen || !data) return;
+  const list = $('recent-list');
+  list.textContent = '';
+  // an id missing from the loaded data (refreshed since) has no name to show
+  const rows = recent.filter((entry) => markerIndexById.has(entry.id));
+  for (const entry of rows) {
+    const type = data.types[data.markers.type[markerIndexById.get(entry.id)]];
+    const row = document.createElement('div');
+    row.className = 'pill recent-row';
+    const icon = document.createElement('img');
+    icon.className = 'recent-icon';
+    icon.alt = '';
+    iconUrl(type.key).then((url) => {
+      if (url) icon.src = url;
+    });
+    const text = document.createElement('span');
+    text.className = 'setting-name';
+    const name = document.createElement('span');
+    name.className = 'recent-name';
+    name.textContent = type.name;
+    const time = document.createElement('span');
+    time.className = 'recent-time';
+    time.dataset.at = String(entry.at);
+    time.textContent = agoText(entry.at);
+    text.append(name, time);
+    const undo = document.createElement('button');
+    undo.type = 'button';
+    undo.className = 'pill-btn';
+    undo.textContent = tt('ui.recentUndo');
+    undo.title = tt('ui.recentUndoTitle');
+    undo.addEventListener('click', () => undoRecent(entry.id));
+    row.addEventListener('mouseenter', () => setRecentHover(entry.id));
+    row.addEventListener('mouseleave', () => setRecentHover(-1));
+    row.append(icon, text, undo);
+    list.append(row);
+  }
+  const key = (settings.hotkeys || {}).markNearby || 'Alt+E';
+  $('recent-hint').textContent = rows.length ? tt('ui.recentHint') : tt('ui.recentEmpty', { key });
+}
+
+// Only takes the mark away (the main process ignores it when the marker is not found)
+function undoRecent(id) {
+  setFound(id, false);
+  api.undoFound(id);
+  recent = recent.filter((entry) => entry.id !== id);
+  renderRecent();
+}
+
+// The times move on while the list is open; the rows stay as they are (the mouse may be on one)
+setInterval(() => {
+  if (!settingsOpen) return;
+  for (const el of document.querySelectorAll('#recent-list .recent-time')) el.textContent = agoText(Number(el.dataset.at));
+}, 15000);
 
 // ---------- Fundort-Karte ----------
 
@@ -856,6 +968,7 @@ function setPanel(open, byMap = false) {
   if (!open) {
     $('search').blur();
     stopCapture();
+    setRecentHover(-1);
   }
   // Außerhalb der Karte hält Genshin den Mauszeiger fest, ans Panel nur mit Alt.
   if (open && !target) showToast(tt('ui.altHint'));
@@ -1037,6 +1150,7 @@ function setSettingsView(open) {
   $('open-settings').classList.toggle('active', open);
   $('settings-label').textContent = tt(open ? 'ui.back' : 'ui.settings');
   if (open) renderKeys();
+  renderRecent();
 }
 
 function renderKeys() {
@@ -1179,6 +1293,7 @@ function renderStatus() {
 function renderSettings() {
   $('hide-found').checked = settings.hideFound;
   $('show-captures').checked = !!settings.showInCaptures;
+  $('captures-warning').hidden = !settings.showInCaptures;
   $('minimap').checked = settings.minimap !== false;
   $('game-close-row').hidden = !settings.onGameClose;
   if (settings.onGameClose) $('game-close').textContent = tt(`gameClosed.mode.${settings.onGameClose}`);
@@ -1189,6 +1304,7 @@ function renderSettings() {
   updateRangeFill($('opacity'));
   updateRangeFill($('size'));
   $('profile-info').textContent = settings.profile || '';
+  $('build-info').textContent = settings.build || '';
   $('kbd-found').textContent = (settings.hotkeys || {}).toggleFound || '';
   $('settings-label').textContent = tt(settingsOpen ? 'ui.back' : 'ui.settings');
   if (settingsOpen) renderKeys();
@@ -1278,6 +1394,7 @@ api.on('settings', (next) => {
     renderDataInfo();
     renderSpot();
     renderSpotFound();
+    renderRecent();
   }
   if (data) {
     enabled = new Set(settings.enabledTypes.map((k) => typeIndexByKey.get(k)).filter((t) => t !== undefined));
@@ -1304,6 +1421,7 @@ api.on('data:markers', (payload) => {
   recountFound();
   buildPanel();
   renderDataInfo();
+  renderRecent();
   requestDraw();
 });
 
@@ -1315,6 +1433,10 @@ api.on('found:all', (ids) => {
 });
 
 api.on('found:changed', ({ id, found: isFound }) => setFound(id, isFound));
+api.on('found:recent', (list) => {
+  recent = Array.isArray(list) ? list.map((entry) => ({ id: Number(entry.id), at: Number(entry.at) })) : [];
+  renderRecent();
+});
 
 api.on('tracker:status', (next) => {
   trackerStatus = next;

@@ -24,6 +24,10 @@ What changed in this fork compared with the original's version 1.1.5 (Snezhnaya 
 - **Better minimap tracking**, from [w1ldy0uth](https://github.com/w1ldy0uth)'s pull request #5 on the original:
   it keeps tracking after menus, recovers after losing the map, resets during loading screens and finds you
   again after some teleports.
+- **Recently marked list with Undo** under **Settings**, for markers marked by mistake (including with **Alt+E**).
+  It starts empty after a restart.
+- **Version and build** under the panel's title and in the tray menu, so you can see which installer you run.
+- **A faint ring around the minimap** while the overlay works out your position.
 - **A question when you close the game**: keep the overlay in the tray or quit, with **Remember my choice**.
   Windows only.
 - **A Windows build workflow** and draft releases, see [docs/building.md](docs/building.md).
@@ -35,6 +39,11 @@ What changed in this fork compared with the original's version 1.1.5 (Snezhnaya 
   own minimap icons (those icons are left out of the match).
 - Floors that lie next to each other are told apart better on the minimap and on the big map.
 - A missing file on the data server no longer wipes a good cached copy and stops all markers from loading.
+- **Map recognition could not be built** on a first start without saved data (and when run from source): the
+  overlay said "ReferenceBuilder is not defined" (issue #23, reported by Arthra-X). It builds now.
+- The Shrines of Depths were listed as "Mondstadt" in the Chests category. They are named **Shrine of Depths**
+  (**Schrein der Tiefe**) now; found marks are untouched.
+- **Visible in screenshots** now carries a warning that it is for debugging (minimap markers drift with it on).
 
 ### Known gaps
 

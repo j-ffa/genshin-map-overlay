@@ -55,6 +55,9 @@ Installing over the original overlay keeps your found markers and profiles.
 Switch the minimap markers on under **Settings** in the panel. After a teleport, open the map once with **M** and
 close it again so the overlay knows where you are.
 
+Marked one by mistake? **Settings → Recently marked** lists the markers you marked since the overlay started, newest
+first, each with an **Undo** button. The panel's title line also tells you which version and build you run.
+
 ## Good to know
 
 - Windows 10 (2004 or newer) or 11, with Genshin in **borderless or window mode**, not exclusive fullscreen.

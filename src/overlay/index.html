@@ -26,6 +26,9 @@
     <div class="nearby-text"><strong id="nearby-name"></strong><span id="nearby-action"></span></div>
   </div>
 
+  <!-- Faint ring around the minimap while the app works on the position: there is always a sign of work, also before the words -->
+  <div id="minimap-ring" class="minimap-ring" aria-hidden="true"></div>
+
   <!-- Hint next to the minimap while it has no markers: determining the position, or open the map once -->
   <div id="minimap-status" class="nearby minimap-status" hidden>
     <span class="minimap-status-dot" aria-hidden="true"></span>
@@ -56,9 +59,13 @@
 
   <aside id="panel" class="panel" data-i18n-aria="ui.title">
     <header class="panel-head">
-      <div class="title">
-        <img src="../../assets/icon.png" alt="" width="22" height="22">
-        <span data-i18n="ui.title"></span>
+      <div class="title-block">
+        <div class="title">
+          <img src="../../assets/icon.png" alt="" width="22" height="22">
+          <span data-i18n="ui.title"></span>
+        </div>
+        <!-- Version and build (commit) of the running app -->
+        <div id="build-info" class="build-info"></div>
       </div>
       <button id="close-panel" class="close-btn" type="button" data-i18n-title="ui.closePanel" data-i18n-aria="ui.closePanel">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.1 6.3 13.4 12l5.7 5.7-1.4 1.4-5.7-5.7-5.7 5.7-1.4-1.4 5.7-5.7-5.7-5.7 1.4-1.4 5.7 5.7 5.7-5.7z"/></svg>
@@ -90,6 +97,11 @@
 
     <!-- Einstellungen: ersetzt die Liste, Kopf und Fuß bleiben -->
     <div id="settings-view" class="panel-scroll" hidden>
+      <!-- Markers marked one by one since the overlay started, newest first, each with Undo -->
+      <div class="section-head"><h2 data-i18n="ui.sectionRecent"></h2></div>
+      <div id="recent-list"></div>
+      <p id="recent-hint" class="hint"></p>
+
       <div class="section-head"><h2 data-i18n="ui.sectionDisplay"></h2></div>
       <label class="pill setting">
         <span class="setting-name" data-i18n="ui.opacity"></span>
@@ -105,6 +117,8 @@
         <span class="setting-name" data-i18n="ui.showInCaptures"></span>
         <input id="show-captures" type="checkbox">
       </label>
+      <!-- Nur solange „In Screenshots sichtbar“ an ist (overlay.js renderSettings) -->
+      <p id="captures-warning" class="hint warn" data-i18n="ui.showInCapturesWarning" hidden></p>
       <label class="pill setting" data-i18n-title="ui.minimapHint">
         <span class="setting-name" data-i18n="ui.minimap"></span>
         <input id="minimap" type="checkbox">

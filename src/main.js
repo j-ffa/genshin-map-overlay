@@ -11,6 +11,7 @@ const config = require('./config');
 const I18n = require('./shared/i18n');
 const { DataStore } = require('./data/store');
 const { FoundStore } = require('./data/found');
+const { FoundHistory } = require('./data/found-history');
 const { ProfileStore } = require('./data/profiles');
 const backup = require('./data/backup');
 const QuestImport = require('./data/quest-import');
@@ -20,6 +21,7 @@ const LAYERS = require('./data/layers.json');
 const Layers = require('./shared/layers');
 const hotkeyHelper = require('./hotkey-helper');
 const { GameWatch, MODES: GAME_CLOSE_MODES } = require('./game-watch');
+const BuildInfo = require('./build-info');
 
 const ICON_PATH = path.join(__dirname, '..', 'assets', 'icon.png');
 // Windows: Admin-/UIPI-Themen, Tasten-Helfer, Genshin-Start. macOS: Panel über Vollbild, Aufnahme-Freigabe
@@ -33,12 +35,15 @@ let lang = 'en';
 let store;
 let profiles;
 let found;
+// Markers marked one by one since the app started (overlay: Settings → Recently marked), memory only
+const foundHistory = new FoundHistory();
 let markerData = null;
 let overlayWin;
 let trackerWin;
 let profileWin = null;
 let gameClosedWin = null;
 let tray;
+let build;
 let quitting = false;
 let saveTimer;
 let gameWatchTimer = null;
@@ -60,6 +65,9 @@ const state = {
 };
 
 const tr = (key, params) => I18n.t(lang, key, params);
+
+// Version and commit of this build for the panel and the tray menu (in the current language)
+const buildLabel = () => BuildInfo.label(build, tr);
 
 // Beim Beenden laufen Timer evtl. noch, obwohl die Fenster schon zerstört sind
 const alive = (win) => !!win && !win.isDestroyed();
@@ -136,6 +144,7 @@ function resolveLanguage() {
 async function start() {
   Menu.setApplicationMenu(null);
   if (IS_MAC) app.dock.hide();
+  build = BuildInfo.load({ version: app.getVersion(), packaged: app.isPackaged });
   cfg = config.load();
   lang = resolveLanguage();
   if (cfg.tileset) Object.assign(TILESET, cfg.tileset);
@@ -143,7 +152,7 @@ async function start() {
   profiles = new ProfileStore(app.getPath('userData'));
   openFound();
   state.isAdmin = isAdmin();
-  log(`start: Version ${app.getVersion()}, Electron ${process.versions.electron}, Sprache ${lang}, Admin ${state.isAdmin}, Bildschirme ${screen.getAllDisplays().map((d) => `${d.id}:${d.size.width}x${d.size.height}@${d.scaleFactor}`).join(' ')}`);
+  log(`start: Version ${app.getVersion()}, Build ${build.commit ? build.commit + (build.dirty ? '-dirty' : '') : 'unbekannt'}${build.source ? ' (Quellcode)' : ''}, Electron ${process.versions.electron}, Sprache ${lang}, Admin ${state.isAdmin}, Bildschirme ${screen.getAllDisplays().map((d) => `${d.id}:${d.size.width}x${d.size.height}@${d.scaleFactor}`).join(' ')}`);
 
   setupCapture();
   createOverlay();
@@ -279,6 +288,7 @@ function createOverlay() {
     overlayWin.setIgnoreMouseEvents(true, { forward: true });
     sendToOverlay('settings', publicSettings());
     sendToOverlay('found:all', found.list());
+    sendRecent();
     sendToOverlay('tracker:status', localizedStatus());
     sendToOverlay('tracker:extras', localizedExtras());
     if (markerData) sendToOverlay('data:markers', markerData);
@@ -418,6 +428,7 @@ function publicSettings() {
     markerSize: cfg.markerSize,
     active: cfg.active,
     profile: profileName(profiles.active),
+    build: buildLabel(),
     // Genshin beobachten gibt es nur unter Windows, dort auch die Einstellung zeigen
     onGameClose: IS_WIN ? cfg.onGameClose : null,
   };
@@ -439,6 +450,12 @@ function trackerSettings() {
 
 function sendToOverlay(channel, payload) {
   if (alive(overlayWin)) overlayWin.webContents.send(channel, payload);
+}
+
+// The overlay's Recently marked list: ids still found, newest first, with the time they were marked
+function sendRecent() {
+  if (!found || !profiles) return;
+  sendToOverlay('found:recent', foundHistory.list(profiles.active, (id) => found.ids.has(id)));
 }
 
 function sendToTracker(channel, payload) {
@@ -658,6 +675,7 @@ function openFound() {
     notify(recovered.stamp ? tr('notice.foundRecovered', { date }) : tr('notice.foundLost'));
   }
   sendToOverlay('found:all', found.list());
+  sendRecent();
   logMissingFound();
 }
 
@@ -694,6 +712,7 @@ function removeProfile(id) {
   if (wasActive) found.flush();
   const removed = editProfiles(() => profiles.remove(id, backupDir()));
   if (removed) {
+    foundHistory.clearProfile(id);
     log(`profile: ${id} gelöscht`);
     if (wasActive) openFound();
   }
@@ -799,7 +818,10 @@ function changeFound(id, ids, mode) {
   });
   const changed = mode === 'add' ? target.addMany(ids) : target.removeMany(ids);
   target.flush();
-  if (active) sendToOverlay('found:all', found.list());
+  if (active) {
+    sendToOverlay('found:all', found.list());
+    sendRecent();
+  }
   return changed;
 }
 
@@ -993,7 +1015,9 @@ function markNearby() {
   const id = state.nearby;
   if (id === null || found.ids.has(id)) return;
   found.toggle(id);
+  foundHistory.record(profiles.active, id);
   sendToOverlay('found:changed', { id, found: true });
+  sendRecent();
   sendToOverlay('nearby:done', id);
 }
 
@@ -1173,6 +1197,8 @@ function updateTrayMenu() {
       ],
     },
     { type: 'separator' },
+    // Which build runs, without opening the installer's file name; greyed out, it is only information
+    { label: buildLabel().replace(/&/g, '&&'), enabled: false },
     { label: tr('tray.quit'), click: () => app.quit() },
   ]));
 }
@@ -1253,7 +1279,23 @@ ipcMain.on('overlay:settings', (event, patch) => {
 ipcMain.on('overlay:found-toggle', (event, id) => {
   if (!fromOverlay(event)) return;
   const isFound = found.toggle(id);
+  if (isFound) foundHistory.record(profiles.active, id);
+  else foundHistory.forget(profiles.active, id);
   sendToOverlay('found:changed', { id: Number(id), found: isFound });
+  sendRecent();
+});
+
+// Undo from the Recently marked list: only ever takes a mark away, never sets one (a stale click cannot mark anything)
+ipcMain.on('overlay:found-undo', (event, id) => {
+  if (!fromOverlay(event)) return;
+  const n = Number(id);
+  if (found.ids.has(n)) {
+    found.toggle(n);
+    log(`found: Marker ${n} über „Zuletzt markiert“ zurückgenommen`);
+  }
+  foundHistory.forget(profiles.active, n);
+  sendToOverlay('found:changed', { id: n, found: false });
+  sendRecent();
 });
 
 ipcMain.on('overlay:profiles', (event) => {
@@ -1485,13 +1527,14 @@ ipcMain.on('tracker:minimap', (event, pos) => {
   sendToOverlay('minimap', pos);
 });
 
-// What the minimap is doing while it shows no markers ({ kind, area, long } or null); the overlay turns it into a hint next to the minimap
+// What the minimap is doing while it shows no markers ({ kind, area, long, quiet } or null); the overlay turns it into a hint next to the minimap
+// (and, while it is working on the position, a faint ring around it; `quiet` = the ring alone, the words follow)
 ipcMain.on('tracker:minimap-status', (event, status) => {
   if (!fromTracker(event)) return;
   const kinds = ['locating', 'lost', 'needs-map', 'map-unrecognised'];
   const ok = status && kinds.includes(status.kind);
   sendToOverlay('minimap-status', ok
-    ? { kind: status.kind, area: typeof status.area === 'string' ? status.area : null, long: status.long === true }
+    ? { kind: status.kind, area: typeof status.area === 'string' ? status.area : null, long: status.long === true, quiet: status.quiet === true }
     : null);
 });
 
