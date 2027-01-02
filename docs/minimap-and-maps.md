@@ -8,7 +8,7 @@
   The map opens centered on you, so the overlay knows where you are and shows the ticked marker
   types on the minimap. Sometimes it locks on by itself right after a teleport, sometimes it needs this.
 - While the minimap has no markers, a hint next to it says why. **Determining position …** means the overlay
-  is working it out, and a purple-pink ring breathes around the minimap while it does (the ring starts the
+  is working it out, and a rose ring pulses around the minimap while it does, with waves travelling outward (the ring starts the
   moment you close the map, the words follow a moment later). It takes a few seconds, so there is no need to
   open the map again. **Position unknown** (after a loading screen, or when you start the game and nothing has
   been found yet) and **Position not found** mean it needs the big map: open it with **M**, wait until its

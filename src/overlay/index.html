@@ -26,8 +26,9 @@
     <div class="nearby-text"><strong id="nearby-name"></strong><span id="nearby-action"></span></div>
   </div>
 
-  <!-- Faint ring around the minimap while the app works on the position: there is always a sign of work, also before the words -->
-  <div id="minimap-ring" class="minimap-ring" aria-hidden="true"></div>
+  <!-- Ring on the rim of the minimap while the app works on the position: there is always a sign of work, also before the words.
+       The two .wave elements are the rings that travel outward from it (overlay.css) -->
+  <div id="minimap-ring" class="minimap-ring" aria-hidden="true"><i class="wave"></i><i class="wave"></i></div>
 
   <!-- Hint next to the minimap while it has no markers: determining the position, or open the map once -->
   <div id="minimap-status" class="nearby minimap-status" hidden>
