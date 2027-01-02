@@ -1493,7 +1493,7 @@ ipcMain.on('tracker:view', (event, view) => {
     state.locked = view.locked;
     log(view.locked
       ? `map-lock: acquired mode=${view.mode} inliers=${view.inliers}`
-      : `map-lock: lost reason=${view.closed ? 'scene-cut' : 'tracking-loss-or-reset'}`);
+      : `map-lock: lost reason=${view.reason || (view.closed ? 'scene-cut' : 'tracking-loss-or-reset')}`);
     if (tray) tray.setToolTip(tr('tray.tooltip', { status: tr(view.locked ? 'tray.locked' : 'tray.searching') }));
   }
   sendToOverlay('view', view);

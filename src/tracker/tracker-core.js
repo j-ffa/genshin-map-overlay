@@ -28,6 +28,13 @@
     layerChecks: 2,
     // (img, now) → Ergebnis wie Matcher.locate oder null: letzter Versuch, wenn die Suche nichts fand (Stockwerke)
     hint: null,
+    // (img) → true when the frame shows the game world's own interface (Paimon and the icons at the top left, world-ui.js). That
+    // is never the big map, so a match on such a frame is refused, and a held lock is let go when it is seen twice in a row
+    // (asked every worldUiEveryMs). Without this a weak match on the world itself (sea, sky) stayed for a minute: the optical
+    // flow follows a world that stands still just like a map that stands still. null = off
+    worldUi: null,
+    worldUiEveryMs: 150,
+    worldUiReleaseHits: 2,
   };
 
   // Grobe Farbverteilung (4×4×4 Fächer), jedes 8. Pixel
@@ -83,6 +90,8 @@
       this.driftHits = 0;
       this.pending = null;
       this.correction = null;
+      this.worldHits = 0;
+      this.worldAt = -Infinity;
       this.flow.reset();
     }
 
@@ -104,6 +113,7 @@
         this.recovery = null;
       }
       let res = this.prior && this.flow.active ? this.follow(img, now) : null;
+      if (res && res.ok && this.worldUiHeld(img, now)) return this.letGoForWorld();
       if (!res || !res.ok) {
         if (this.recovery && now >= this.recovery.next) {
           this.recovery.next = now + this.o.recoverIntervalMs;
@@ -117,7 +127,13 @@
           const hinted = this.o.hint(img, now);
           if (hinted && hinted.ok) res = hinted;
         }
-        if (res.ok) this.anchor(img, res, now);
+        if (res.ok && this.o.worldUi && this.o.worldUi(img)) return this.letGoForWorld(res);
+        if (res.ok) {
+          this.anchor(img, res, now);
+          // The frame was just looked at: the held lock is asked again after worldUiEveryMs
+          this.worldHits = 0;
+          this.worldAt = now;
+        }
       }
       if (res.ok) {
         this.recovery = null;
@@ -147,7 +163,23 @@
       this.hist = null;
       this.pending = null;
       this.correction = null;
+      this.worldHits = 0;
       this.flow.reset();
+    }
+
+    // A held lock while the frame shows the game world's interface (worldUi): true after worldUiReleaseHits sightings in a row
+    worldUiHeld(img, now) {
+      if (!this.o.worldUi || !this.prior || now - this.worldAt < this.o.worldUiEveryMs) return false;
+      this.worldAt = now;
+      this.worldHits = this.o.worldUi(img) ? this.worldHits + 1 : 0;
+      return this.worldHits >= this.o.worldUiReleaseHits;
+    }
+
+    // Not the map: what a search found (res) or what was held is dropped, as if the map had closed
+    letGoForWorld(res) {
+      this.recovery = null;
+      this.lose();
+      return { ok: false, scene: true, world: true, refused: !!res, mode: res ? res.mode : undefined, inliers: res ? res.inliers : 0, spread: res ? res.spread : undefined };
     }
 
     anchor(img, res, now) {
