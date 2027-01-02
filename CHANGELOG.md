@@ -67,6 +67,14 @@ What changed in this fork compared with the original's version 1.1.5 (Snezhnaya 
 - The Shrines of Depths were listed as "Mondstadt" in the Chests category. They are named **Shrine of Depths**
   (**Schrein der Tiefe**) now; found marks are untouched.
 - **Visible in screenshots** now carries a warning that it is for debugging (minimap markers drift with it on).
+- **Big-map markers hung over the game** for about a minute while walking around Petrichor, with the map closed.
+  The overlay believed the big map was open (a weak match against one spot on it) and held that until the view
+  changed. It no longer accepts a frame as the big map while the game's own interface (Paimon, the icons top left)
+  is on screen, and lets go of a map lock that sees it. The floor search no longer accepts a match on Teyvat with
+  its looser limits.
+- **Minimap markers stayed top left over a menu** (seen in the artifact menu, in Petrichor: the minimap tracker
+  kept a position while the menu covered the minimap). The minimap markers now hide while the game's interface is
+  gone, as the ring and the hints already did, and come back with it.
 
 ### Known gaps
 
