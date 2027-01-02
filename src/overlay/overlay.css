@@ -126,14 +126,21 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .minimap-status[data-kind='locating'] .minimap-status-dot { animation: minimap-status-pulse 1.2s ease-in-out infinite; }
 @keyframes minimap-status-pulse { 50% { opacity: 0.25; } }
 
-/* Faint ring just outside the game's minimap (its circle is 100 wide at 1080p, see MINIMAP in overlay.js): shown while the app works on
-   the position. It fades in and out as a whole and breathes slowly inside, nothing sharp, nothing over the map itself */
+/* Ring on the rim of the game's minimap: the game draws a thin bright line 106 units from its centre at 1080p (measured on real
+   pictures, centre 168/125, see MINIMAP in overlay.js; the map itself ends at 100), and the ring sits on it, 2 units wide, so it looks
+   like the game's own ring lit up. The glow goes outward only, nothing over the map. Shown while the app works on the position; it fades
+   in and out as a whole and breathes inside. Purple-pink on purpose: it is the app's own sign of work, so it must not look like part
+   of the game's interface. Colour, width and glow are the variables below, nothing else in the file has to change with them. */
 .minimap-ring {
+  --ring: 197, 139, 255; /* colour (r, g, b) */
+  --ring-radius: 106; /* units from the minimap centre to the middle of the line */
+  --ring-width: 2; /* units */
+  --ring-glow: 18; /* units: bright part of the glow; the soft part reaches about three times as far */
   position: fixed;
-  left: calc((168 - 106) * var(--u));
-  top: calc((125 - 106) * var(--u));
-  width: calc(212 * var(--u));
-  height: calc(212 * var(--u));
+  left: calc((168 - var(--ring-radius) - var(--ring-width) / 2) * var(--u));
+  top: calc((125 - var(--ring-radius) - var(--ring-width) / 2) * var(--u));
+  width: calc((2 * var(--ring-radius) + var(--ring-width)) * var(--u));
+  height: calc((2 * var(--ring-radius) + var(--ring-width)) * var(--u));
   z-index: 5;
   border-radius: 50%;
   pointer-events: none;
@@ -147,13 +154,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
   inset: 0;
   box-sizing: border-box;
   border-radius: 50%;
-  border: max(1.5px, calc(2 * var(--u))) solid rgba(211, 188, 142, 0.9);
-  /* a thin dark edge outside keeps it visible on a bright sky, the gold glow on a dark cave */
-  box-shadow: 0 0 0 max(1px, calc(1 * var(--u))) rgba(30, 40, 60, 0.3), 0 0 calc(10 * var(--u)) rgba(211, 188, 142, 0.5);
-  animation: minimap-ring-breathe 1.6s ease-in-out infinite;
+  border: max(2px, calc(var(--ring-width) * var(--u))) solid rgba(var(--ring), 0.95);
+  /* a thin dark edge keeps it visible on a bright sky, the glows (near, far) on a dark cave */
+  box-shadow: 0 0 0 max(1px, calc(1 * var(--u))) rgba(30, 20, 60, 0.4), 0 0 calc(var(--ring-glow) * var(--u)) rgba(var(--ring), 0.8), 0 0 calc(var(--ring-glow) * 3 * var(--u)) rgba(var(--ring), 0.42);
+  animation: minimap-ring-breathe 1.4s ease-in-out infinite;
 }
-@keyframes minimap-ring-breathe { 0%, 100% { opacity: 0.3; } 50% { opacity: 0.85; } }
-@media (prefers-reduced-motion: reduce) { .minimap-ring::after { animation: none; opacity: 0.6; } }
+@keyframes minimap-ring-breathe { 0%, 100% { opacity: 0.45; } 50% { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .minimap-ring::after { animation: none; opacity: 0.85; } }
 .hud { display: flex; align-items: center; gap: calc(12 * var(--u)); }
 .hud-bar { width: calc(120 * var(--u)); height: calc(4 * var(--u)); border-radius: calc(2 * var(--u)); background: rgba(255, 255, 255, 0.15); overflow: hidden; }
 .hud-bar span { display: block; height: 100%; width: 0; background: var(--gold); transition: width 0.3s; }

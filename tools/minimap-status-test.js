@@ -1,7 +1,7 @@
 // Checks the decision logic behind the hint next to the minimap (src/tracker/minimap-status.js) without Electron and without
 // the game: made-up timelines of what the minimap tracker is doing → what the player is told.
 const assert = require('assert');
-const { MinimapStatus, SHOW_DELAY_MS, LOST_AFTER_MS, UNRECOGNISED_AFTER_MS, UNRECOGNISED_LONG_MS } = require('../src/tracker/minimap-status');
+const { MinimapStatus, SHOW_DELAY_MS, LOST_AFTER_MS, UNRECOGNISED_AFTER_MS, UNRECOGNISED_LONG_MS, WORLD_UI_AFTER_MS } = require('../src/tracker/minimap-status');
 
 let count = 0;
 function test(name, fn) {
@@ -15,8 +15,9 @@ const DELAY = SHOW_DELAY_MS / SEC;
 const LOST = LOST_AFTER_MS / SEC;
 const UNREAD = UNRECOGNISED_AFTER_MS / SEC;
 const UNREAD_LONG = UNRECOGNISED_LONG_MS / SEC;
+const WORLD = WORLD_UI_AFTER_MS / SEC;
 
-const IDLE = { enabled: true, mapOpen: false, mapUi: false, loading: false, tracking: false, searching: false, area: null };
+const IDLE = { enabled: true, mapOpen: false, mapUi: false, worldUi: false, worldGone: false, loading: false, tracking: false, searching: false, area: null };
 const tracking = { tracking: true, searching: true };
 const searching = { searching: true };
 const loading = { loading: true };
@@ -191,6 +192,97 @@ test('the big map on screen but unread: no ring, the map hint as before', () => 
   assert.deepStrictEqual(
     timeline([[2, mapOpen], [10, { ...searching, ...mapUnread }]]),
     [[2 + UNREAD, 'map-unrecognised']],
+  );
+});
+
+// the interface of the game world (Paimon and the icons beside the minimap) is on screen
+const world = { worldUi: true };
+
+test('first start of the game: no loading screen was seen, the world is on screen: "open the map" after a moment', () => {
+  assert.deepStrictEqual(timeline([[60, world]]), [[WORLD, 'needs-map']]);
+});
+
+test('the world flashes by for a moment (loading in, a menu closing): nothing is said', () => {
+  assert.deepStrictEqual(timeline([[1.5, world], [3, {}], [1.5, world], [3, {}]]), []);
+});
+
+test('first start: opening a menu takes the hint away, closing it brings it back after the same moment', () => {
+  assert.deepStrictEqual(
+    timeline([[5, world], [10, {}], [5, world]]),
+    [[WORLD, 'needs-map'], [5, 'none'], [15 + WORLD, 'needs-map']],
+  );
+});
+
+test('first start: the map opened, read and closed: "determining", then the markers, and no hint on the way', () => {
+  assert.deepStrictEqual(
+    timeline([[5, world], [3, mapOpen], [1.5, { ...searching, ...world }], [10, { ...tracking, ...world }]]),
+    [[WORLD, 'needs-map'], [5, 'none'], [8, 'locating~'], [8 + DELAY, 'locating'], [9.5, 'none']],
+  );
+});
+
+test('markers showing: the world interface says nothing', () => {
+  assert.deepStrictEqual(timeline([[30, { ...tracking, ...world }]]), []);
+});
+
+test('the big map on screen but unread: the map hint, not the world one, and no world hint at the edges', () => {
+  assert.deepStrictEqual(
+    timeline([[3, world], [10, { ...mapUnread }]]),
+    [[WORLD, 'needs-map'], [3, 'none'], [3 + UNREAD, 'map-unrecognised']],
+  );
+});
+
+test('loading screen with the world interface still in the last frames: nothing while loading', () => {
+  assert.deepStrictEqual(timeline([[5, { ...loading, ...world }]]), []);
+});
+
+test('minimap switched off: the world interface says nothing', () => {
+  assert.deepStrictEqual(timeline([[30, { enabled: false, ...world }]]), []);
+});
+
+// the interface of the game world is positively gone: a menu, a dialogue or the opening map covers the minimap
+const gone = { worldGone: true };
+
+test('a menu opens while markers show: no ring, no words, however long it stays open', () => {
+  assert.deepStrictEqual(timeline([[5, tracking], [60, { ...searching, ...gone }]]), []);
+});
+
+test('the menu closes again and the markers do not come back: the ring follows after its moment, not at once', () => {
+  assert.deepStrictEqual(
+    timeline([[5, tracking], [30, { ...searching, ...gone }], [10, searching]]),
+    [[35 + DELAY, 'locating'], [35 + LOST, 'lost']],
+  );
+});
+
+test('the waiting time starts again when the interface is back: a long menu does not turn into "not found" the moment it closes', () => {
+  const changes = timeline([[5, searching], [LOST + 2, { ...searching, ...gone }], [2, searching]]);
+  assert.deepStrictEqual(changes, [[DELAY, 'locating'], [5, 'none'], [5 + LOST + 2 + DELAY, 'locating']]);
+});
+
+test('the advice "open the map" (after a loading screen) hides in menus and comes back with the interface', () => {
+  assert.deepStrictEqual(
+    timeline([[5, tracking], [4, loading], [5, {}], [20, gone], [5, {}]]),
+    [[9, 'needs-map'], [14, 'none'], [34, 'needs-map']],
+  );
+});
+
+test('the map hint is about the map screen: the interface being gone (it always is there) changes nothing', () => {
+  assert.deepStrictEqual(
+    timeline([[3, { ...mapUnread, ...gone }], [10, { ...mapUnread, ...gone }]]),
+    [[UNREAD, 'map-unrecognised']],
+  );
+});
+
+test('the map just closed: the ring is there at once, the tracker has not called the interface gone (it fades back in)', () => {
+  assert.deepStrictEqual(
+    timeline([[2, mapOpen], [1, searching]]),
+    [[2, 'locating~'], [2 + DELAY, 'locating']],
+  );
+});
+
+test('the interface goes while the ring is up (a menu opens during the search): the ring goes with it', () => {
+  assert.deepStrictEqual(
+    timeline([[3, searching], [3, { ...searching, ...gone }]]),
+    [[DELAY, 'locating'], [3, 'none']],
   );
 });
 
