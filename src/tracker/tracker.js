@@ -52,6 +52,7 @@ const FLOOR_LEVELS = Layers.FLOOR_LEVELS;
 const FLOOR_SEARCH_INTERVAL_MS = 1000;
 const FLOOR_SEARCH_MAX_AGE_MS = 120000;
 const FLOOR_SEARCH_RADIUS = 400;
+const REFUSAL_LOG_MS = 10000;
 // Minimap-Ecke als Anteil des Bildes (420×330 bei 1920×1080): zeigt das Stockwerk auch ohne offene Karte → nicht als Karte werten
 const MINIMAP_AREA = [0, 0, 0.23, 0.32];
 
@@ -524,6 +525,7 @@ function rememberPosition(x, y, now, layer) {
 }
 
 let lastFloorSearch = -Infinity;
+let lastFloorRefusalLog = -Infinity;
 
 // Die Suche fand nichts (Karte zeigt kein Teyvat und keine Zusatzkarte): Stockwerke nahe der letzten Position,
 // im ganzen Bild und mit voller Auflösung. Selten und nur, wo es Stockwerke gibt → kostet sonst nichts.
@@ -539,7 +541,20 @@ function floorHint(img, now) {
   for (const index of near) layerOk[index] = 1;
   const res = matcher.locate(img.data, img.width, img.height, null, false, null,
     { layerOk, x: lastKnown.x, y: lastKnown.y, radius: Infinity, exclude: [MINIMAP_AREA] });
-  if (res.ok) api.log(`layers: Stockwerk gefunden ${registry.layers[res.layer].key} inliers=${res.inliers} (${near.length} Kandidaten, ${res.ms} ms)`);
+  if (!res.ok) return res;
+  const spread = `${res.spread[0].toFixed(2)}/${res.spread[1].toFixed(2)}`;
+  // This search is for floors, with the looser limits of a small floor picture. A match that the inliers place on Teyvat or
+  // a special map is not one: the normal search looked at the same frame with its own limits and found nothing. (2027-01-02,
+  // Petrichor: such a match, 16 inliers on Teyvat, stood as the big map for a minute with the map closed)
+  if (registry.layers[res.layer].kind !== 'floor') {
+    // The same weak match comes up every second while the player stands still: say it now and then
+    if (now - lastFloorRefusalLog >= REFUSAL_LOG_MS) {
+      lastFloorRefusalLog = now;
+      api.log(`layers: floor search matched ${registry.layers[res.layer].key}, not accepted (inliers=${res.inliers} spread=${spread}, ${near.length} candidates)`);
+    }
+    return null;
+  }
+  api.log(`layers: Stockwerk gefunden ${registry.layers[res.layer].key} inliers=${res.inliers} spread=${spread} (${near.length} Kandidaten, ${res.ms} ms)`);
   return res;
 }
 
@@ -556,7 +571,15 @@ function installMatcher(ref, bytes, withLayers) {
   layersLoaded = withLayers;
   matcher = new MatcherCore.Matcher(cv, ref, options);
   if (core) core.reset();
-  core = new TrackerCore.TrackerCore(cv, matcher, { exclude: Hud.trackerRects, mask: MASK, trustInliers: 30, checkMs: CHECK_MS_INLINE, hint: floorHint });
+  core = new TrackerCore.TrackerCore(cv, matcher, {
+    exclude: Hud.trackerRects,
+    mask: MASK,
+    trustInliers: 30,
+    checkMs: CHECK_MS_INLINE,
+    hint: floorHint,
+    // The big map never shows the game world's interface: no map lock while it is on screen (tracker-core.js)
+    worldUi: (img) => WorldUi.detect(img.data, img.width, img.height),
+  });
   startChecker(bytes, options);
   // Ebenen prüfen/wechseln erst, wenn die Referenz sie kennt
   const layers = withLayers ? registry : null;
@@ -931,9 +954,21 @@ function report(res, width, height) {
     });
   } else if (locked) {
     // closed: ganz anderes Bild (Karte sicher zu), nicht nur kurz beim Ziehen verloren
-    api.view({ locked: false, closed: !!(res && res.scene) });
+    api.view({ locked: false, closed: !!(res && res.scene), reason: res && res.world ? 'game-interface' : undefined });
   }
   locked = nowLocked;
+}
+
+// A match on a frame that shows the game world's own interface was refused (tracker-core.js, worldUi): the log says so at most
+// every few seconds, with how many there were, because the search keeps finding the same thing while the player stands still
+let lastRefusalLog = -Infinity;
+let refusals = 0;
+function logRefusedLock(res, now) {
+  refusals++;
+  if (now - lastRefusalLog < REFUSAL_LOG_MS) return;
+  lastRefusalLog = now;
+  const spread = res.spread ? ` spread=${res.spread.map((v) => v.toFixed(2)).join('/')}` : '';
+  api.log(`map-lock: refused, the game's interface is on screen (mode=${res.mode} inliers=${res.inliers}${spread}, ${refusals} so far)`);
 }
 
 async function loop() {
@@ -1024,6 +1059,7 @@ async function loop() {
         }
         const prior = core.prior;
         const res = core.step(img, performance.now());
+        if (res.refused) logRefusedLock(res, now);
         if (res.ok && !wasLocked && !scanAfterMap && !recentlyLocked) {
           teleportSelectionStats = newTeleportSelectionStats();
         }
@@ -1093,7 +1129,11 @@ async function loop() {
           }
           if (pos.ok) endTeleportArrival(true);
         }
-        reportMinimap(pos);
+        // A menu or a dialogue covers the place of the minimap (world-ui.js says the interface is positively gone): nothing to
+        // point at, so no markers and no position to remember. The tracker goes on looking (it finds its place again when the
+        // minimap is back). 2027-01-02, Petrichor: the tracker kept a position while the artifact menu covered the minimap, and
+        // the markers stood over the menu
+        reportMinimap(worldWatch.gone(now) ? null : pos);
       }
       publishMinimapStatus(performance.now());
       if (failures) status('ready', 'status.ready');
