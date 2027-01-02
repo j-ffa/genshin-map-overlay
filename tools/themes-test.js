@@ -9,7 +9,8 @@ const SRC = path.join(__dirname, '..', 'src');
 const Themes = require('../src/shared/themes');
 const I18n = require('../src/shared/i18n');
 const { THEMES, build } = require('./gen-themes');
-const read = (...parts) => fs.readFileSync(path.join(SRC, ...parts), 'utf8');
+// Windows checks files out with CRLF line endings; the generator writes LF
+const read = (...parts) => fs.readFileSync(path.join(SRC, ...parts), 'utf8').replace(/\r\n/g, '\n');
 
 // 1. themes.css is what the generator writes
 const css = read('shared', 'themes.css');
