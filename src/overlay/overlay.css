@@ -1,36 +1,11 @@
-/* Look of the overlay: plum panel, dark glass rows, rose accent, soft corners, rose ring with travelling waves.
-   Every colour comes from the variables below (the canvas in overlay.js reads --mark), the ring from its own variables further down,
-   so a new look changes these two places. profiles.css (profile window, quit prompt) repeats the colour variables. */
+/* Look of the overlay: dark glass rows, soft corners, a ring with travelling waves. The colours are not here: every colour comes
+   from the variables of the current theme (shared/themes.css; overlay.js reads --accent and --mark for the canvas). */
 :root {
-  --panel-bg: linear-gradient(180deg, rgba(74, 42, 74, 0.96), rgba(46, 26, 52, 0.96));
-  --scrim: 46, 22, 48; /* r, g, b: the dark strips and pills behind hints on the map */
-  --accent: #ff9fc6; /* titles, links, icons, dots */
-  --accent-rgb: 255, 159, 198;
-  --accent-line: rgba(255, 159, 198, 0.45);
-  --accent-hover: #ffd0e3;
-  --on-accent: #3a1a35; /* text and ticks on an accent fill */
-  --glow: rgba(255, 214, 232, 0.75);
-  --glow-rgb: 255, 214, 232;
-  --mark: #ffd0e3; /* rings around markers on the map */
-  --mark-rgb: 255, 208, 227;
-  --text: #fff3f7;
-  --ink: #f0eaff; /* text on rows and buttons */
-  --ink-soft: rgba(240, 234, 255, 0.56);
-  --muted: rgba(240, 234, 255, 0.68);
-  --row: rgba(255, 255, 255, 0.075);
-  --row-line: rgba(255, 255, 255, 0.1);
-  --row-on: rgba(255, 255, 255, 0.1);
-  --row-off: rgba(255, 255, 255, 0.035);
-  --row-hover: rgba(255, 255, 255, 0.13);
-  --ok: #8ccf6c;
-  --warn: #f2b27a;
-  --danger: #e8735c;
   /* 1 Einheit = 1 px bei 1080p, skaliert mit der Bildschirmhöhe wie die Genshin-UI */
   --u: calc(100vh / 1080);
   --radius: calc(7 * var(--u));
   --radius-tile: calc(9 * var(--u));
   --radius-panel: calc(12 * var(--u));
-  color-scheme: dark;
 }
 
 ::selection { background: rgba(var(--accent-rgb), 0.35); color: #fff; }
@@ -170,8 +145,6 @@ button { font: inherit; color: inherit; cursor: pointer; }
    Cheap to draw: only transform and opacity change, each layer is drawn once and then moved by the graphics card, and nothing runs
    while the ring is off (the animations only exist under .on). */
 .minimap-ring {
-  --ring: 255, 88, 154; /* colour (r, g, b) */
-  --ring-edge: 92, 18, 60; /* thin dark edge on both sides of the line: visible on a bright sky */
   --ring-radius: 106; /* units from the minimap centre to the middle of the line */
   --ring-width: 2; /* units */
   --ring-glow: 16; /* units: bright part of the glow; the soft part reaches about two and a half times as far */
@@ -388,12 +361,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
   padding: 0 calc(14 * var(--u)) 0 calc(36 * var(--u));
   border: max(1px, calc(1 * var(--u))) solid var(--row-line);
   border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.09) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23f0eaff' d='M10 3a7 7 0 0 1 5.6 11.2l4.6 4.6-1.4 1.4-4.6-4.6A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z'/%3E%3C/svg%3E") no-repeat calc(12 * var(--u)) center / calc(16 * var(--u));
-  color: #f6f1ff;
+  background: rgba(255, 255, 255, 0.09) var(--icon-search) no-repeat calc(12 * var(--u)) center / calc(16 * var(--u));
+  color: #fff;
   font: inherit;
   outline: none;
 }
-.search::placeholder { color: rgba(240, 234, 255, 0.5); }
+.search::placeholder { color: rgba(var(--ink-rgb), 0.5); }
 .search:focus { box-shadow: 0 0 0 calc(2 * var(--u)) rgba(var(--accent-rgb), 0.55); }
 .search::-webkit-search-cancel-button { filter: invert(1) brightness(0.8); }
 
@@ -418,6 +391,49 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .setting:hover { background: var(--row-hover); box-shadow: 0 0 0 max(1px, calc(1 * var(--u))) rgba(var(--accent-rgb), 0.55); }
 .setting-name { flex: 1; min-width: 0; }
 
+/* Theme picker (Settings): a tile per theme. The swatch carries its own data-theme (index.html), so var(--bg) and var(--accent)
+   in it are that theme's, not the current one's */
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(7 * var(--u));
+  margin-bottom: calc(4 * var(--u));
+}
+.theme-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(5 * var(--u));
+  padding: calc(6 * var(--u)) calc(4 * var(--u));
+  border: max(1px, calc(1 * var(--u))) solid var(--row-line);
+  border-radius: var(--radius-tile);
+  background: var(--row);
+  color: var(--ink);
+  font-size: calc(11.5 * var(--u));
+  font-weight: 700;
+}
+.theme-tile:hover { background: var(--row-hover); border-color: rgba(var(--accent-rgb), 0.6); }
+.theme-tile[aria-checked="true"] { border-color: var(--accent); box-shadow: 0 0 calc(10 * var(--u)) rgba(var(--accent-rgb), 0.3); color: #fff; }
+.theme-swatch {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: calc(34 * var(--u));
+  overflow: hidden;
+  border: max(1px, calc(1 * var(--u))) solid rgba(255, 255, 255, 0.25);
+  border-radius: calc(5 * var(--u));
+  background: var(--bg);
+}
+.theme-swatch i {
+  position: absolute;
+  left: calc(7 * var(--u));
+  display: block;
+  height: calc(6 * var(--u));
+  border-radius: calc(3 * var(--u));
+}
+.theme-swatch i:nth-child(1) { top: calc(8 * var(--u)); width: 46%; background: var(--accent); }
+.theme-swatch i:nth-child(2) { top: calc(19 * var(--u)); width: 72%; background: rgba(255, 255, 255, 0.3); }
+
 .value-box {
   min-width: calc(50 * var(--u));
   padding: max(1px, calc(1 * var(--u))) calc(6 * var(--u));
@@ -433,7 +449,7 @@ kbd {
   padding: max(1px, calc(1 * var(--u))) calc(6 * var(--u));
   border: max(1px, calc(1 * var(--u))) solid rgba(255, 255, 255, 0.25);
   border-radius: var(--radius);
-  color: rgba(240, 234, 255, 0.75);
+  color: rgba(var(--ink-rgb), 0.75);
   font: 600 calc(11 * var(--u))/1.4 "Cascadia Mono", Consolas, monospace;
 }
 kbd:empty { display: none; }
@@ -447,18 +463,18 @@ input[type="checkbox"] {
   width: calc(18 * var(--u));
   height: calc(18 * var(--u));
   margin: 0;
-  border: calc(2 * var(--u)) solid rgba(240, 234, 255, 0.5);
+  border: calc(2 * var(--u)) solid rgba(var(--ink-rgb), 0.5);
   border-radius: var(--radius);
   background: transparent;
   cursor: pointer;
 }
 input[type="checkbox"]:checked {
   border-color: transparent;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5 6.5 11.5 12.5 4.5' fill='none' stroke='%233a1a35' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / calc(14 * var(--u)) no-repeat var(--accent);
+  background: var(--icon-tick) center / calc(14 * var(--u)) no-repeat var(--accent);
 }
 input[type="checkbox"]:indeterminate {
   border-color: transparent;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8h8' stroke='%233a1a35' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") center / calc(14 * var(--u)) no-repeat var(--accent);
+  background: var(--icon-dash) center / calc(14 * var(--u)) no-repeat var(--accent);
 }
 
 /* --fill setzt overlay.js */
@@ -474,7 +490,7 @@ input[type="range"] {
 input[type="range"]::-webkit-slider-runnable-track {
   height: calc(4 * var(--u));
   border-radius: calc(2 * var(--u));
-  background: linear-gradient(90deg, var(--accent) var(--fill), rgba(240, 234, 255, 0.2) var(--fill));
+  background: linear-gradient(90deg, var(--accent) var(--fill), rgba(var(--ink-rgb), 0.2) var(--fill));
 }
 input[type="range"]::-webkit-slider-thumb {
   appearance: none;
@@ -482,7 +498,7 @@ input[type="range"]::-webkit-slider-thumb {
   height: calc(20 * var(--u));
   margin-top: calc(-8 * var(--u));
   border: 0;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M10 1.5 18.5 10 10 18.5 1.5 10z' fill='%23ffffff' stroke='%23ff9fc6' stroke-width='1.5'/%3E%3Cpath d='M10 6.2 13.8 10 10 13.8 6.2 10z' fill='none' stroke='%23ff9fc6' stroke-width='1.3'/%3E%3C/svg%3E") center / contain no-repeat;
+  background: var(--icon-thumb) center / contain no-repeat;
 }
 
 /* ---------- Kategorien: Kacheln, 3 je Reihe ---------- */
@@ -569,9 +585,9 @@ input[type="range"]::-webkit-slider-thumb {
 }
 
 /* Grundstil = ausgeschaltet, :checked hebt hervor */
-.type-row { padding: 0 calc(12 * var(--u)) 0 calc(6 * var(--u)); gap: calc(8 * var(--u)); cursor: pointer; border-color: rgba(255, 255, 255, 0.06); background: var(--row-off); color: rgba(240, 234, 255, 0.5); }
+.type-row { padding: 0 calc(12 * var(--u)) 0 calc(6 * var(--u)); gap: calc(8 * var(--u)); cursor: pointer; border-color: rgba(255, 255, 255, 0.06); background: var(--row-off); color: rgba(var(--ink-rgb), 0.5); }
 .type-row img { opacity: 0.6; }
-.type-row:has(input:checked) { background: var(--row-on); color: #f6f1ff; box-shadow: inset calc(3 * var(--u)) 0 0 var(--accent); }
+.type-row:has(input:checked) { background: var(--row-on); color: #fff; box-shadow: inset calc(3 * var(--u)) 0 0 var(--accent); }
 .type-row:has(input:checked) img { opacity: 1; }
 .type-row:hover { background: var(--row-hover); box-shadow: 0 0 0 max(1px, calc(1 * var(--u))) rgba(var(--accent-rgb), 0.55); }
 .type-row:has(input:checked):hover { box-shadow: inset calc(3 * var(--u)) 0 0 var(--accent), 0 0 0 max(1px, calc(1 * var(--u))) rgba(var(--accent-rgb), 0.55); }
@@ -622,7 +638,7 @@ input[type="range"]::-webkit-slider-thumb {
 .recent-row:hover { background: var(--row-hover); box-shadow: 0 0 0 max(1px, calc(1 * var(--u))) rgba(var(--accent-rgb), 0.55); }
 .recent-icon { flex: none; width: calc(22 * var(--u)); height: calc(22 * var(--u)); object-fit: contain; }
 .recent-name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.recent-time { display: block; color: rgba(240, 234, 255, 0.55); font-size: calc(11 * var(--u)); font-weight: 500; }
+.recent-time { display: block; color: rgba(var(--ink-rgb), 0.55); font-size: calc(11 * var(--u)); font-weight: 500; }
 
 .info-row { cursor: default; font-size: calc(12 * var(--u)); }
 #game-close-row { font-size: inherit; }
@@ -705,7 +721,7 @@ input[type="range"]::-webkit-slider-thumb {
   min-height: calc(120 * var(--u));
   padding: 0;
   overflow: hidden;
-  border: calc(2 * var(--u)) solid rgba(240, 234, 255, 0.85);
+  border: calc(2 * var(--u)) solid rgba(var(--ink-rgb), 0.85);
   border-radius: var(--radius);
   background: rgba(255, 255, 255, 0.1);
   box-shadow: 0 calc(4 * var(--u)) calc(14 * var(--u)) rgba(0, 0, 0, 0.35);
@@ -820,7 +836,7 @@ input[type="range"]::-webkit-slider-thumb {
   align-items: center;
   justify-content: center;
   gap: calc(12 * var(--u));
-  background: rgba(24, 10, 28, 0.74);
+  background: rgba(var(--backdrop), 0.74);
   cursor: zoom-out;
 }
 .lightbox img {

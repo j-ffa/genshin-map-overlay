@@ -40,6 +40,10 @@ What changed in this fork compared with the original's version 1.1.5 (Snezhnaya 
   and soft corners, in the side panel, Settings, the spot card, the hints, the quit question and the profile
   window. The **Alt+E** prompt is a pill with the key in its own box. The installer's app icon and the tray
   icon are unchanged.
+- **Five colour themes** under **Settings → Theme**: Rosé (the default, the look above), Graphite, Lagoon,
+  Amethyst and Ember. A theme changes the colours of the panel, the hints, the ring around the minimap, the
+  rings on the map, the profile window and the quit question, all at once; shapes and layout stay the same.
+  The app icon and the tray icon keep their colours.
 - **A question when you close the game**: keep the overlay in the tray or quit, with **Remember my choice**.
   Windows only.
 - **A Windows build workflow** and draft releases, see [docs/building.md](docs/building.md).

@@ -72,6 +72,7 @@ function render() {
 function update(next) {
   if (!next) return;
   state = next;
+  Themes.apply(state.theme);
   render();
 }
 
