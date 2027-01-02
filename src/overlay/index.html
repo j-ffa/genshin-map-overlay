@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' blob: data:; style-src 'self'; script-src 'self'">
   <title>Genshin Map Overlay</title>
+  <link rel="stylesheet" href="../shared/themes.css">
   <link rel="stylesheet" href="overlay.css">
 </head>
 <body>
@@ -103,6 +104,31 @@
       <div id="recent-list"></div>
       <p id="recent-hint" class="hint"></p>
 
+      <!-- Colour theme: each swatch carries its theme's data-theme, so it shows that theme's colours (shared/themes.css) -->
+      <div class="section-head"><h2 data-i18n="ui.sectionTheme"></h2></div>
+      <div class="theme-grid" role="radiogroup" data-i18n-aria="ui.sectionTheme">
+        <button class="theme-tile" type="button" role="radio" data-pick="rose">
+          <span class="theme-swatch" data-theme="rose" aria-hidden="true"><i></i><i></i></span>
+          <span data-i18n="ui.theme.rose"></span>
+        </button>
+        <button class="theme-tile" type="button" role="radio" data-pick="graphite">
+          <span class="theme-swatch" data-theme="graphite" aria-hidden="true"><i></i><i></i></span>
+          <span data-i18n="ui.theme.graphite"></span>
+        </button>
+        <button class="theme-tile" type="button" role="radio" data-pick="lagoon">
+          <span class="theme-swatch" data-theme="lagoon" aria-hidden="true"><i></i><i></i></span>
+          <span data-i18n="ui.theme.lagoon"></span>
+        </button>
+        <button class="theme-tile" type="button" role="radio" data-pick="amethyst">
+          <span class="theme-swatch" data-theme="amethyst" aria-hidden="true"><i></i><i></i></span>
+          <span data-i18n="ui.theme.amethyst"></span>
+        </button>
+        <button class="theme-tile" type="button" role="radio" data-pick="ember">
+          <span class="theme-swatch" data-theme="ember" aria-hidden="true"><i></i><i></i></span>
+          <span data-i18n="ui.theme.ember"></span>
+        </button>
+      </div>
+
       <div class="section-head"><h2 data-i18n="ui.sectionDisplay"></h2></div>
       <label class="pill setting">
         <span class="setting-name" data-i18n="ui.opacity"></span>
@@ -164,6 +190,7 @@
   </div>
 
   <script src="../shared/i18n.js"></script>
+  <script src="../shared/themes.js"></script>
   <script src="../shared/media.js"></script>
   <script src="../shared/hud.js"></script>
   <script src="../shared/layers.js"></script>

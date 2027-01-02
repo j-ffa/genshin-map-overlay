@@ -22,6 +22,7 @@
     "data:import-layers": "node tools/import-layers.js",
     "data:layer-ref": "node tools/build-layer-ref.js",
     "test:buildinfo": "node tools/build-info-test.js",
+    "test:themes": "node tools/themes-test.js",
     "predist": "node tools/write-build-info.js",
     "dist": "electron-builder --win nsis",
     "data:build": "node server/tools/build-data.js",

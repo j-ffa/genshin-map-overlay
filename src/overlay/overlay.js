@@ -1,11 +1,13 @@
 // Overlay: Marker auf der Ingame-Karte + Panel.
 // Maus nur über Marker/Panel abfangen, sonst geht alles ans Spiel (ziehen, zoomen, Wegpunkte).
-/* global I18n, Media, Hud, Layers */
+/* global I18n, Themes, Media, Hud, Layers */
 const api = window.overlayApi;
 const $ = (id) => document.getElementById(id);
-// Colours of the rings and dots drawn on the canvas come from overlay.css (--accent, --mark), so the look lives in one file
+// Colours of the rings and dots drawn on the canvas come from the theme (--accent, --mark in shared/themes.css), so the look lives
+// in the stylesheets; read again when the theme changes (applyTheme)
 const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-const COLOR = { accent: cssVar('--accent'), mark: cssVar('--mark'), markFill: `rgba(${cssVar('--mark-rgb')}, 0.22)` };
+const readColors = () => ({ accent: cssVar('--accent'), mark: cssVar('--mark'), markFill: `rgba(${cssVar('--mark-rgb')}, 0.22)` });
+let COLOR = readColors();
 
 const canvas = $('markers');
 const ctx = canvas.getContext('2d');
@@ -1064,7 +1066,8 @@ function typeRow(t) {
 // Kategorien als Kacheln, 3 je Reihe; Klick klappt die Liste unter der Reihe auf (immer nur eine)
 const GRID_COLUMNS = 3;
 // „Weitere“: drei Rauten statt eines zufälligen Markers
-const MORE_ICON = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="#2e1a34" stroke="#ff9fc6" stroke-width="2"/><path d="M11 20l3-3 3 3-3 3zM17 20l3-3 3 3-3 3zM23 20l3-3 3 3-3 3z" fill="#f0eaff"/></svg>')}`;
+// in the colours of the current theme
+const moreIcon = () => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><circle cx="20" cy="20" r="17" fill="${cssVar('--window-bg')}" stroke="${cssVar('--accent')}" stroke-width="2"/><path d="M11 20l3-3 3 3-3 3zM17 20l3-3 3 3-3 3zM23 20l3-3 3 3-3 3z" fill="${cssVar('--ink')}"/></svg>`)}`;
 const catLists = [];
 let openCat = 0;
 
@@ -1081,7 +1084,8 @@ function buildPanel() {
     tile.querySelector('.cat-title').textContent = cat.title;
     const icon = tile.querySelector('.cat-icon');
     if (cat.icon === null) {
-      icon.src = MORE_ICON;
+      icon.dataset.more = '1';
+      icon.src = moreIcon();
     } else {
       icon.dataset.key = data.types[cat.icon ?? cat.types[0]].key;
       iconObserver.observe(icon);
@@ -1303,7 +1307,20 @@ function renderStatus() {
   $('hud-progress').style.width = `${Math.round((trackerStatus.progress || 0) * 100)}%`;
 }
 
+// The colour theme: the stylesheets follow data-theme on <html>; what is drawn with script colours is redone here
+function applyTheme(id) {
+  Themes.apply(id);
+  COLOR = readColors();
+  for (const icon of document.querySelectorAll('.cat-icon[data-more]')) icon.src = moreIcon();
+}
+
+function renderThemes() {
+  const current = Themes.resolve(settings.theme);
+  for (const tile of document.querySelectorAll('.theme-tile')) tile.setAttribute('aria-checked', String(tile.dataset.pick === current));
+}
+
 function renderSettings() {
+  renderThemes();
   $('hide-found').checked = settings.hideFound;
   $('show-captures').checked = !!settings.showInCaptures;
   $('captures-warning').hidden = !settings.showInCaptures;
@@ -1340,6 +1357,9 @@ $('keys-reset').addEventListener('click', async () => {
   keyNote = null;
   await api.resetHotkeys();
 });
+for (const tile of document.querySelectorAll('.theme-tile')) {
+  tile.addEventListener('click', () => api.saveSettings({ theme: tile.dataset.pick }));
+}
 $('panel-handle').addEventListener('click', () => setPanel(true));
 $('close-spot').addEventListener('click', closeSpot);
 $('lightbox').addEventListener('click', closeLightbox);
@@ -1400,7 +1420,9 @@ search.addEventListener('input', applySearch);
 
 api.on('settings', (next) => {
   const languageChanged = next.language !== settings.language;
+  const themeChanged = Themes.resolve(next.theme) !== document.documentElement.dataset.theme;
   settings = next;
+  if (themeChanged) applyTheme(next.theme);
   if (languageChanged) {
     applyStaticTexts();
     renderStatus();

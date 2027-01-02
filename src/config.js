@@ -4,6 +4,7 @@ const path = require('path');
 const { app } = require('electron');
 const { writeAtomic } = require('./data/backup');
 const { MODES: GAME_CLOSE_MODES } = require('./game-watch');
+const Themes = require('./shared/themes');
 
 const DEFAULTS = {
   hotkeys: {
@@ -22,6 +23,8 @@ const DEFAULTS = {
   onGameClose: 'ask',
   // null = Setup bzw. Windows-Sprache
   language: null,
+  // Farbschema (shared/themes.js); Einstellung im Panel, alles Unbekannte wird zum Standard
+  theme: Themes.DEFAULT,
   // Oculi. Teleporter/Statuen nicht, die zeigt die Ingame-Karte schon
   enabledTypes: ['o5', 'o6', 'o141', 'o194', 'o403', 'o508', 'o626', 'o694', 'o833'],
   hideFound: false,
@@ -57,6 +60,7 @@ function clamp(value, min, max, fallback) {
 function normalize(raw) {
   const cfg = { ...DEFAULTS, ...raw, hotkeys: { ...DEFAULTS.hotkeys, ...(raw && raw.hotkeys) } };
   if (!GAME_CLOSE_MODES.includes(cfg.onGameClose)) cfg.onGameClose = DEFAULTS.onGameClose;
+  cfg.theme = Themes.resolve(cfg.theme);
   cfg.opacity = clamp(cfg.opacity, 0.2, 1, DEFAULTS.opacity);
   if (!Array.isArray(cfg.opacitySteps) || !cfg.opacitySteps.length) cfg.opacitySteps = DEFAULTS.opacitySteps;
   cfg.opacitySteps = cfg.opacitySteps.map((v) => clamp(v, 0.2, 1, 1));

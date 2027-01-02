@@ -9,6 +9,7 @@ const {
 } = require('electron');
 const config = require('./config');
 const I18n = require('./shared/i18n');
+const Themes = require('./shared/themes');
 const { DataStore } = require('./data/store');
 const { FoundStore } = require('./data/found');
 const { FoundHistory } = require('./data/found-history');
@@ -426,6 +427,7 @@ function publicSettings() {
     nearbyRadius: cfg.nearbyRadius,
     opacity: cfg.opacity,
     markerSize: cfg.markerSize,
+    theme: cfg.theme,
     active: cfg.active,
     profile: profileName(profiles.active),
     build: buildLabel(),
@@ -560,6 +562,25 @@ function setLanguage(code) {
   notify(tr('notice.languageChanged'));
 }
 
+// The colour theme (Settings in the panel). The overlay changes itself from the new settings; the two small windows get it here
+// when they are open, and a colour for their edges until they have drawn
+function syncWindowsTheme() {
+  sendProfiles();
+  if (alive(gameClosedWin)) {
+    gameClosedWin.setBackgroundColor(Themes.windowColor(cfg.theme));
+    gameClosedWin.webContents.send('gameclosed:theme', cfg.theme);
+  }
+  if (alive(profileWin)) profileWin.setBackgroundColor(Themes.windowColor(cfg.theme));
+}
+
+function setTheme(id) {
+  const theme = Themes.resolve(id);
+  if (theme === cfg.theme) return;
+  log(`theme: ${theme}`);
+  updateSettings({ theme });
+  syncWindowsTheme();
+}
+
 function setDisplay(id) {
   updateSettings({ displayId: id });
   placeOverlay();
@@ -630,6 +651,7 @@ function reloadSettings() {
   cfg = config.load();
   lang = resolveLanguage();
   sendToOverlay('settings', publicSettings());
+  syncWindowsTheme();
   sendToTracker('tracker:settings', trackerSettings());
   registerHotkeys();
   placeOverlay();
@@ -727,6 +749,7 @@ function openBackups() {
 function profileState() {
   return {
     language: lang,
+    theme: cfg.theme,
     active: profiles.active,
     ask: cfg.askProfile !== false,
     list: profiles.list.map((p) => ({
@@ -759,7 +782,7 @@ function showProfiles() {
     maximizable: false,
     fullscreenable: false,
     alwaysOnTop: true,
-    backgroundColor: '#2e1a34',
+    backgroundColor: Themes.windowColor(cfg.theme),
     title: 'Genshin Map Overlay',
     icon: ICON_PATH,
     webPreferences: {
@@ -971,7 +994,7 @@ function showGameClosed() {
     maximizable: false,
     fullscreenable: false,
     alwaysOnTop: true,
-    backgroundColor: '#2e1a34',
+    backgroundColor: Themes.windowColor(cfg.theme),
     title: 'Genshin Map Overlay',
     icon: ICON_PATH,
     webPreferences: {
@@ -1272,6 +1295,7 @@ ipcMain.on('overlay:settings', (event, patch) => {
   if (Number.isFinite(patch.opacity)) allowed.opacity = Math.min(1, Math.max(0.2, patch.opacity));
   if (Number.isFinite(patch.markerSize)) allowed.markerSize = Math.min(48, Math.max(14, patch.markerSize));
   updateSettings(allowed);
+  if (typeof patch.theme === 'string') setTheme(patch.theme);
   if (typeof patch.minimap === 'boolean') setMinimap(patch.minimap);
   if (IS_WIN && typeof patch.onGameClose === 'string') setOnGameClose(patch.onGameClose);
 });
@@ -1602,7 +1626,7 @@ function fromGameClosed(event) {
   return alive(gameClosedWin) && event.sender === gameClosedWin.webContents;
 }
 
-ipcMain.handle('gameclosed:state', (event) => (fromGameClosed(event) ? { language: lang } : null));
+ipcMain.handle('gameclosed:state', (event) => (fromGameClosed(event) ? { language: lang, theme: cfg.theme } : null));
 
 ipcMain.on('gameclosed:choose', (event, choice, remember) => {
   if (!fromGameClosed(event) || (choice !== 'tray' && choice !== 'quit')) return;
