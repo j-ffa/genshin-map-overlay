@@ -17,8 +17,8 @@ You can change the keys under **Settings** in the panel.
 - **Right-click a marker:** mark it as found (or not found again). **Alt+E** has no undo of its own: take it back from
   **Settings → Recently marked** (below) or right-click the marker.
 - **Panel:** pick a category tile to unfold its marker types, tick which ones to show, search by name.
-  **Settings** at the bottom: recently marked markers (with **Undo**), size, opacity, minimap markers, screenshots
-  and keys.
+  **Settings** at the bottom: recently marked markers (with **Undo**), colour theme, size, opacity, minimap markers,
+  screenshots and keys.
   You can also open it with the **Markers** tab on the right edge of the map.
 - Clicks next to markers go to the game as usual (drag, zoom, set waypoints).
 - Outside the map the game locks the mouse. Hold **Alt** to click in the panel there.
@@ -31,6 +31,12 @@ At the top of **Settings** in the panel, **Recently marked** lists the markers y
 overlay started (right-click, the spot card's button or **Alt+E**), newest first, at most 20. Each entry shows the
 type, the name, how long ago, and an **Undo** button. Move the mouse over an entry and its marker is ringed on the
 map. The list is kept per profile and starts empty after a restart. A quest list import has its own **Undo**.
+
+## Colour theme
+
+Under **Settings → Theme** pick a look: **Rosé** (the default), **Graphite**, **Lagoon**, **Amethyst** or **Ember**.
+The panel, the hints, the ring around the minimap, the rings on the map, the profile window and the question when you
+close the game all change at once, and the choice is kept. Only colours change; the shapes and the layout are the same.
 
 ## Which version and build do I have?
 
@@ -81,6 +87,7 @@ Tray menu → **Advanced** → **Open settings file**, then **Reload settings**.
 | `hotkeys` | Keys, e.g. `"F7"`, `"Alt+M"`, `"Ctrl+Shift+F1"` (easier: panel → **Settings**) |
 | `markerSize` | Marker size in pixels at 1080p (also in the panel settings) |
 | `language` | `"en"` or `"de"`; empty = from the setup or Windows |
+| `theme` | `"rose"` (default), `"graphite"`, `"lagoon"`, `"amethyst"` or `"ember"` (also in the panel settings); anything else = `"rose"` |
 | `showInCaptures` | `true` = overlay shows up in screenshots, recordings and streams (also in the panel settings). Meant for debugging: while it is on the minimap markers follow you less reliably and can drift |
 | `minimap` | `true` = markers on the minimap, off by default (also in the panel settings and tray menu) |
 | `nearbyRadius` | How close a marker must be for the Alt+E prompt, in map pixels (default 7) |

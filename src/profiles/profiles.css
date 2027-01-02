@@ -1,32 +1,17 @@
-/* Profil-Abfrage im Look des Panels (overlay.css): plum, dark glass, rose accent, Rauten. The colour variables repeat overlay.css,
-   with the same names and values. Corners are soft like in the panel (the card itself stays square: it is the whole window). */
+/* Profil-Abfrage im Look des Panels (overlay.css): dark glass, Rauten. The colours come from the current theme (shared/themes.css),
+   the same variables as in the panel. Corners are soft like in the panel (the card itself stays square: it is the whole window). */
 :root {
-  --bg: linear-gradient(180deg, #4a2a4a, #2e1a34);
-  --accent: #ff9fc6;
-  --accent-rgb: 255, 159, 198;
-  --accent-line: rgba(255, 159, 198, 0.45);
-  --accent-hover: #ffd0e3;
-  --on-accent: #3a1a35;
-  --glow: rgba(255, 214, 232, 0.75);
-  --text: #fff3f7;
-  --ink: #f0eaff;
-  --muted: rgba(240, 234, 255, 0.68);
-  --row: rgba(255, 255, 255, 0.075);
-  --row-line: rgba(255, 255, 255, 0.1);
-  --row-hover: rgba(255, 255, 255, 0.13);
-  --danger: #e8735c;
   --radius: 7px;
-  color-scheme: dark;
 }
 
-::selection { background: rgba(255, 159, 198, 0.35); color: #fff; }
+::selection { background: rgba(var(--accent-rgb), 0.35); color: #fff; }
 
 * { box-sizing: border-box; }
 
 html, body {
   margin: 0;
   overflow: hidden;
-  background: #2e1a34;
+  background: var(--window-bg);
   color: var(--text);
   font: 600 13px/1.35 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   user-select: none;
@@ -154,7 +139,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
 .name { overflow: hidden; font-size: 14px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .count { color: var(--muted); font-size: 12px; font-weight: 500; }
-.row.selected .count { color: rgba(255, 243, 247, 0.75); }
+.row.selected .count { color: rgba(var(--text-rgb), 0.75); }
 
 .icon-btn {
   display: grid;
@@ -201,7 +186,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   flex: none;
   height: 30px;
   padding: 0 12px;
-  border: 1px solid rgba(240, 234, 255, 0.4);
+  border: 1px solid rgba(var(--ink-rgb), 0.4);
   border-radius: 15px;
   background: none;
 }
@@ -232,7 +217,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .import-title { margin: 2px 0 0; color: var(--accent); font-size: 15px; font-weight: 700; }
 .import-line { margin: 0; color: var(--ink); font-size: 12.5px; font-weight: 500; }
 .import-line.muted { color: var(--muted); }
-.import-line.warn { color: #f2b27a; }
+.import-line.warn { color: var(--warn); }
 .import-line.ask { margin-top: 2px; font-size: 13.5px; font-weight: 700; }
 .import-regions {
   display: flex;
@@ -248,7 +233,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   list-style: none;
 }
 .import-regions li { display: flex; justify-content: space-between; gap: 10px; }
-.import-regions li.warn { color: #f2b27a; }
+.import-regions li.warn { color: var(--warn); }
 .import-regions .rname { font-weight: 700; }
 .import-buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .small.primary-small { border-color: transparent; background: var(--accent); color: var(--on-accent); font-weight: 700; }
@@ -283,14 +268,14 @@ input[type="checkbox"] {
   width: 18px;
   height: 18px;
   margin: 0;
-  border: 2px solid rgba(240, 234, 255, 0.5);
+  border: 2px solid rgba(var(--ink-rgb), 0.5);
   border-radius: var(--radius);
   background: transparent;
   cursor: pointer;
 }
 input[type="checkbox"]:checked {
   border-color: transparent;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5 6.5 11.5 12.5 4.5' fill='none' stroke='%233a1a35' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat var(--accent);
+  background: var(--icon-tick) center / 14px no-repeat var(--accent);
 }
 
 /* Bestätigen: Pille mit Akzentfüllung, Häkchen im dunklen Kreis */

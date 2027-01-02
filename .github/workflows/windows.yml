@@ -47,6 +47,10 @@ jobs:
       - name: Tracker-Skripte wie im Fenster laden
         run: npm run test:renderer
 
+      # Farbschemata: Liste, Farbtabelle, themes.css, Auswahl im Panel und Namen gehören zusammen
+      - name: Farbschemata prüfen
+        run: npm run test:themes
+
       # Fertige Erkennungsdaten der Zusatzebenen (Zusatzkarten, Stockwerke) kommen mit in den Installer, sonst baut die App
       # sie beim ersten Start selbst (einige Minuten). Zwischengespeichert nach Kartendaten und Verfahren; scheitert der
       # Schritt (Netz), geht es ohne weiter und die App baut sie selbst.

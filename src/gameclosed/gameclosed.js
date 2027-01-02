@@ -22,9 +22,11 @@ document.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') api.close();
 });
 
+api.onTheme((theme) => Themes.apply(theme));
 api.state().then((state) => {
   if (!state) return;
   language = state.language;
+  Themes.apply(state.theme);
   applyTexts();
   // Höhe misst die Seite selbst; erst danach zeigt der Hauptprozess das Fenster
   api.height(Math.ceil($('card').getBoundingClientRect().height));
